@@ -201,12 +201,6 @@ int main() {
     glfwPollEvents();
   }
 
-  GLint nExtensions;
-  glGetIntegerv(GL_NUM_EXTENSIONS, &nExtensions);
-  for (int i{}; i < nExtensions; i++) {
-    std::cout << glGetStringi(GL_EXTENSIONS, i) << "\n";
-  }
-
   glfwDestroyWindow(window);
   glfwTerminate();
   return EXIT_SUCCESS;

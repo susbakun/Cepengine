@@ -1,3 +1,0 @@
-/Users/amir/Graphics Shit/shd4/build/CMakeFiles/shd4.dir
-/Users/amir/Graphics Shit/shd4/build/CMakeFiles/edit_cache.dir
-/Users/amir/Graphics Shit/shd4/build/CMakeFiles/rebuild_cache.dir
