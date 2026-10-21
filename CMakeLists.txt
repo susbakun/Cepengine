@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(shd4)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+find_package(glfw3 CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
+find_package(glm CONFIG REQUIRED)
+
+add_executable(${CMAKE_PROJECT_NAME} src/main.cpp external/glad/src/gl.c)
+
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE external/glad/include)
+
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE glfw OpenGL::GL glm::glm)

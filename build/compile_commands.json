@@ -1,0 +1,14 @@
+[
+{
+  "directory": "/Users/amir/Graphics Shit/shd4/build",
+  "command": "/opt/homebrew/opt/llvm/bin/clang++ -I\"/Users/amir/Graphics Shit/shd4/external/glad/include\" -isystem /opt/homebrew/include -iframework /Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk/System/Library/Frameworks -g -std=gnu++23 -arch arm64 -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk -o CMakeFiles/shd4.dir/src/main.cpp.o -c \"/Users/amir/Graphics Shit/shd4/src/main.cpp\"",
+  "file": "/Users/amir/Graphics Shit/shd4/src/main.cpp",
+  "output": "CMakeFiles/shd4.dir/src/main.cpp.o"
+},
+{
+  "directory": "/Users/amir/Graphics Shit/shd4/build",
+  "command": "/opt/homebrew/opt/llvm/bin/clang -I\"/Users/amir/Graphics Shit/shd4/external/glad/include\" -isystem /opt/homebrew/include -iframework /Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk/System/Library/Frameworks -g -arch arm64 -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk -o CMakeFiles/shd4.dir/external/glad/src/gl.c.o -c \"/Users/amir/Graphics Shit/shd4/external/glad/src/gl.c\"",
+  "file": "/Users/amir/Graphics Shit/shd4/external/glad/src/gl.c",
+  "output": "CMakeFiles/shd4.dir/external/glad/src/gl.c.o"
+}
+]
