@@ -10,7 +10,7 @@ find_package(glfw3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(glm CONFIG REQUIRED)
 
-add_executable(${CMAKE_PROJECT_NAME} src/main.cpp external/glad/src/gl.c)
+add_executable(${CMAKE_PROJECT_NAME} external/glad/src/gl.c src/main.cpp src/glslprogram.cpp)
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE external/glad/include)
 
