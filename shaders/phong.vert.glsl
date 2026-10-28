@@ -25,11 +25,7 @@ uniform mat3 NormalMatrix;
 uniform mat4 ProjectionMatrix;
 uniform mat4 MVP; // Projection * ModelView
 
-void main() {
-    // Convert normal and position to eye coords
-    vec3 tnorm = normalize(NormalMatrix * VertexNormal);
-    vec4 camCoords = ModelViewMatrix * vec4(VertexPosition, 1.0);
-
+vec3 phongModel(vec3 tnorm, vec4 camCoords) {
     // ambient
     vec3 ambient = Light.La * Material.Ka;
     
@@ -38,15 +34,22 @@ void main() {
     float sDotN = max(dot(s, tnorm), 0.0);
     vec3 diffuse = Light.Ld * Material.Kd * sDotN;
 
-    vec3 spec = vec3(0.0);
-    if (sDotN > 0.0) {
-        vec3 v = normalize(-camCoords.xyz);
-        vec3 r = reflect(-s, tnorm);
-        
-        spec = Light.Ls * Material.Ks * pow(max(dot(r, v), 0.0), Material.Shininess);
-    }
+    // Specular
+    vec3 v = normalize(-camCoords.xyz);
+    vec3 r = reflect(-s, tnorm);    
+    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(r, v), 0.0), Material.Shininess) * sDotN;
 
-    LightIntensity = ambient + diffuse + spec;
+    return ambient + diffuse + spec;
+}
+
+void main() {
+    // Convert normal and position to eye coords
+    vec3 tnorm = normalize(NormalMatrix * VertexNormal);
+    vec4 camCoords = ModelViewMatrix * vec4(VertexPosition, 1.0);
+
+    
+
+    LightIntensity = phongModel(tnorm, camCoords);
 
     // Convert position to clip coordinates and pass along
     gl_Position = MVP * vec4(VertexPosition, 1.0);
