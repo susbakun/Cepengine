@@ -9,7 +9,10 @@
 #include <cstring>
 #include <iostream>
 
+#include "camera.hpp"
+#include "check.hpp"
 #include "glslprogram.hpp"
+#include "window.hpp"
 
 void initCube(GLuint &vaoHandle, GLsizei &indexCount) {
   // clang-format off
@@ -82,45 +85,22 @@ void initCube(GLuint &vaoHandle, GLsizei &indexCount) {
   glBindVertexArray(0);
 }
 
-void checkGL(const char *where) {
-  GLenum err;
-  while ((err = glGetError()) != GL_NO_ERROR) {
-    std::cerr << "GL error 0x" << std::hex << err << std::dec
-              << " at: " << where << "\n";
-  }
+void renderPass(GLSLProgram &program, const glm::mat4 &projectionMatrix,
+                const glm::mat4 &viewMatrix, const glm::mat4 &modelMatrix) {
+
+  glm::mat4 mv{viewMatrix * modelMatrix};
+  glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
+
+  // Matrices
+  program.setUniform("ModelMatrix", modelMatrix);
+  program.setUniform("ViewMatrix", viewMatrix);
+  program.setUniform("NormalMatrix", normalMatrix);
+  program.setUniform("ProjectionMatrix", projectionMatrix);
 }
 
 int main() {
-  if (!glfwInit()) {
-    std::cerr << "Unable to initialize GLFW!\n";
-    return EXIT_FAILURE;
-  }
-
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-  glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-  glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-
-  GLFWwindow *window = glfwCreateWindow(800, 600, "shd4", nullptr, nullptr);
-
-  if (!window) {
-    std::cerr << "Unable to create window!\n";
-    glfwTerminate();
-    return EXIT_FAILURE;
-  }
-
-  glfwMakeContextCurrent(window);
-
-  int w, h;
-  glfwGetFramebufferSize(window, &w, &h);
-
-  if (!gladLoadGL((GLADloadfunc)glfwGetProcAddress)) {
-    std::cerr << "Unable to load OpenGL functions!\n";
-    glfwDestroyWindow(window);
-    glfwTerminate();
-    return EXIT_FAILURE;
-  }
-  checkGL("after gladLoadGL");
+  Window mainWindow{};
+  mainWindow.initilize();
 
   GLuint vaoHandle;
   GLsizei indexCount;
@@ -138,25 +118,20 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  glEnable(GL_DEPTH_TEST);
+  Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
+             glm::vec3{0.0f, 1.0f, 0.0f},
+             -90.0f,
+             0.0f,
+             45.0f,
+             3.5f,
+             1.0f};
 
   glm::mat4 model{glm::mat4(1.0f)};
   model = glm::rotate(model, glm::radians(-35.0f), glm::vec3(1.0f, 0.0f, 0.0f));
   model = glm::rotate(model, glm::radians(35.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 
-  glm::mat4 view{glm::lookAt(glm::vec3(0.0f, 0.0f, 2.0f),
-                             glm::vec3(0.0f, 0.0f, 0.0f),
-                             glm::vec3(0.0f, 1.0f, 0.0f))};
-
-  glm::mat4 projection{glm::perspective(
-      glm::radians(70.0f), static_cast<float>(w) / h, 0.3f, 100.0f)};
-
-  glm::mat4 mv = view * model;
-  glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
-
   // LightInfo
-  program.setUniform("Light.Position",
-                     view * glm::vec4(5.0f, 5.0f, 2.0f, 1.0f));
+  program.setUniform("Light.Position", glm::vec4(5.0f, 5.0f, 2.0f, 1.0f));
   program.setUniform("Light.La", 0.4f, 0.4f, 0.4f);
   program.setUniform("Light.Ld", 1.0f, 1.0f, 1.0f);
   program.setUniform("Light.Ls", 1.0f, 1.0f, 1.0f);
@@ -167,29 +142,41 @@ int main() {
   program.setUniform("Material.Ks", 0.8f, 0.8f, 0.8f);
   program.setUniform("Material.Shininess", 100.0f);
 
-  // Matrices
-  program.setUniform("ModelViewMatrix", mv);
-  program.setUniform("NormalMatrix", normalMatrix);
-  program.setUniform("ProjectionMatrix", projection);
-  program.setUniform("MVP", projection * mv);
+  double deltaTime{0.0};
+  double lastTime{0.0};
 
-  while (!glfwWindowShouldClose(window)) {
+  while (!mainWindow.getShouldClose()) {
+    const auto now{glfwGetTime()};
+    deltaTime = now - lastTime;
+    lastTime = now;
+
     // draw first and then render
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    glfwPollEvents();
+
+    cam.keyControl(mainWindow.getKeys(), static_cast<float>(deltaTime));
+    cam.mouseControl(mainWindow.getXChange(), mainWindow.getYChange());
+    cam.scrollControl(mainWindow.getYScroll());
 
     glBindVertexArray(vaoHandle);
     checkGL("after bind vao");
 
+    glm::mat4 projectionMatrix{
+        glm::perspective(glm::radians(cam.getCameraFOV()),
+                         static_cast<float>(mainWindow.getBufferWidth()) /
+                             mainWindow.getBufferHeight(),
+                         0.1f, 100.0f)};
+
+    renderPass(program, projectionMatrix, cam.calculateViewMatrix(), model);
+
     glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, nullptr);
     checkGL("after draw");
 
-    glfwSwapBuffers(window);
-    glfwPollEvents();
+    mainWindow.swapBuffers();
 
     glBindVertexArray(0);
   }
-
-  glfwDestroyWindow(window);
   glfwTerminate();
   return EXIT_SUCCESS;
 }

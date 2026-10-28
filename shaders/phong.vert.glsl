@@ -6,7 +6,7 @@ layout (location = 1) in vec3 VertexNormal;
 out vec3 LightIntensity;
 
 uniform struct LightInfo {
-    vec4 Position; // Light position in camera coords
+    vec4 Position; // Light position in world space
     vec3 La; // Ambient Intensity    
     vec3 Ld; // Diffuse Intensity
     vec3 Ls; // Specular Intensity
@@ -20,17 +20,18 @@ uniform struct MaterialInfo {
     float Shininess; // Specular shininess factor
 } Material;
 
-uniform mat4 ModelViewMatrix;
+uniform mat4 ModelMatrix;
+uniform mat4 ViewMatrix;
 uniform mat3 NormalMatrix;
 uniform mat4 ProjectionMatrix;
-uniform mat4 MVP; // Projection * ModelView
 
 vec3 phongModel(vec3 tnorm, vec4 camCoords) {
+    vec4 lightPos = ViewMatrix * Light.Position;
     // ambient
     vec3 ambient = Light.La * Material.Ka;
     
     // Diffuse
-    vec3 s = normalize(vec3(Light.Position - camCoords));
+    vec3 s = normalize(vec3(lightPos - camCoords));
     float sDotN = max(dot(s, tnorm), 0.0);
     vec3 diffuse = Light.Ld * Material.Kd * sDotN;
 
@@ -45,12 +46,10 @@ vec3 phongModel(vec3 tnorm, vec4 camCoords) {
 void main() {
     // Convert normal and position to eye coords
     vec3 tnorm = normalize(NormalMatrix * VertexNormal);
-    vec4 camCoords = ModelViewMatrix * vec4(VertexPosition, 1.0);
-
-    
+    vec4 camCoords = ViewMatrix * ModelMatrix * vec4(VertexPosition, 1.0);
 
     LightIntensity = phongModel(tnorm, camCoords);
 
     // Convert position to clip coordinates and pass along
-    gl_Position = MVP * vec4(VertexPosition, 1.0);
+    gl_Position = ProjectionMatrix * ViewMatrix * ModelMatrix * vec4(VertexPosition, 1.0);
 }
