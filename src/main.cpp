@@ -129,8 +129,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/diffuse.vert.glsl");
-    program.compileShader("shaders/diffuse.frag.glsl");
+    program.compileShader("shaders/phong.vert.glsl");
+    program.compileShader("shaders/phong.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -154,9 +154,20 @@ int main() {
   glm::mat4 mv = view * model;
   glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
 
-  program.setUniform("LightPosition", view * glm::vec4(5.0f, 5.0f, 2.0f, 1.0f));
-  program.setUniform("Ld", 1.0f, 1.0f, 1.0f);
-  program.setUniform("Kd", 0.9f, 0.5f, 0.3f);
+  // LightInfo
+  program.setUniform("Light.Position",
+                     view * glm::vec4(5.0f, 5.0f, 2.0f, 1.0f));
+  program.setUniform("Light.La", 0.4f, 0.4f, 0.4f);
+  program.setUniform("Light.Ld", 1.0f, 1.0f, 1.0f);
+  program.setUniform("Light.Ls", 1.0f, 1.0f, 1.0f);
+
+  // MaterialInfo
+  program.setUniform("Material.Ka", 0.9f, 0.5f, 0.3f);
+  program.setUniform("Material.Kd", 0.9f, 0.5f, 0.3f);
+  program.setUniform("Material.Ks", 0.8f, 0.8f, 0.8f);
+  program.setUniform("Material.Shininess", 100.0f);
+
+  // Matrices
   program.setUniform("ModelViewMatrix", mv);
   program.setUniform("NormalMatrix", normalMatrix);
   program.setUniform("ProjectionMatrix", projection);
