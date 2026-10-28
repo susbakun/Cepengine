@@ -49,7 +49,7 @@ private:
   GLfloat m_xChange{};
   GLfloat m_yChange{};
 
-  bool m_mouseFirstMoved{};
+  bool m_mouseFirstMoved{true};
 
   void setCallbacks() const;
 

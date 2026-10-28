@@ -26,6 +26,12 @@ void Camera::keyControl(const std::array<bool, 1024> &keys, GLfloat deltaTime) {
   if (keys[GLFW_KEY_D]) {
     moveDirection += m_right;
   }
+  if (keys[GLFW_KEY_Q]) {
+    moveDirection -= m_worldUp;
+  }
+  if (keys[GLFW_KEY_E]) {
+    moveDirection += m_worldUp;
+  }
 
   if (glm::length(moveDirection) > 0.0f) {
     moveDirection = glm::normalize(moveDirection);
