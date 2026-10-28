@@ -178,6 +178,6 @@ int main() {
 
     glBindVertexArray(0);
   }
-  glfwTerminate();
+
   return EXIT_SUCCESS;
 }
