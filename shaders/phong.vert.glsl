@@ -3,7 +3,8 @@
 layout (location = 0) in vec3 VertexPosition;
 layout (location = 1) in vec3 VertexNormal;
 
-out vec3 LightIntensity;
+out vec3 FrontColor;
+out vec3 BackColor;
 
 uniform struct LightInfo {
     vec4 Position; // Light position in world space
@@ -48,7 +49,8 @@ void main() {
     vec3 tnorm = normalize(NormalMatrix * VertexNormal);
     vec4 camCoords = ViewMatrix * ModelMatrix * vec4(VertexPosition, 1.0);
 
-    LightIntensity = phongModel(tnorm, camCoords);
+    FrontColor = phongModel(tnorm, camCoords);
+    BackColor = phongModel(-tnorm, camCoords);
 
     // Convert position to clip coordinates and pass along
     gl_Position = ProjectionMatrix * ViewMatrix * ModelMatrix * vec4(VertexPosition, 1.0);
