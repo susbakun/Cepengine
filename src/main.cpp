@@ -12,78 +12,8 @@
 #include "camera.hpp"
 #include "check.hpp"
 #include "glslprogram.hpp"
+#include "model.hpp"
 #include "window.hpp"
-
-void initCube(GLuint &vaoHandle, GLsizei &indexCount) {
-  // clang-format off
-  float vertexData[] = {
-    // x, y, z          nx, ny, nz
-    // front (+Z)
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-     0.5f, -0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-     0.5f,  0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-    -0.5f,  0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-    // back (-Z)
-     0.5f, -0.5f, -0.5f,  0.0f, 0.0f, -1.0f,
-    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f, -1.0f,
-    -0.5f,  0.5f, -0.5f,  0.0f, 0.0f, -1.0f,
-     0.5f,  0.5f, -0.5f,  0.0f, 0.0f, -1.0f,
-    // right (+X)
-     0.5f, -0.5f,  0.5f,  1.0f, 0.0f, 0.0f,
-     0.5f, -0.5f, -0.5f,  1.0f, 0.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  1.0f, 0.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 0.0f, 0.0f,
-    // left (-X)
-    -0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
-    -0.5f, -0.5f,  0.5f, -1.0f, 0.0f, 0.0f,
-    -0.5f,  0.5f,  0.5f, -1.0f, 0.0f, 0.0f,
-    -0.5f,  0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
-    // top (+Y)
-    -0.5f,  0.5f,  0.5f,  0.0f, 1.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  0.0f, 1.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  0.0f, 1.0f, 0.0f,
-    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f, 0.0f,
-    // bottom (-Y)
-    -0.5f, -0.5f, -0.5f,  0.0f, -1.0f, 0.0f,
-     0.5f, -0.5f, -0.5f,  0.0f, -1.0f, 0.0f,
-     0.5f, -0.5f,  0.5f,  0.0f, -1.0f, 0.0f,
-    -0.5f, -0.5f,  0.5f,  0.0f, -1.0f, 0.0f,
-  };
-
-  unsigned int indices[] = {
-     0,  1,  2,   0,  2,  3,   // front
-     4,  5,  6,   4,  6,  7,   // back
-     8,  9, 10,   8, 10, 11,   // right
-    12, 13, 14,  12, 14, 15,   // left
-    16, 17, 18,  16, 18, 19,   // top
-    20, 21, 22,  20, 22, 23,   // bottom
-  };
-  // clang-format on
-  indexCount = 36;
-
-  glGenVertexArrays(1, &vaoHandle);
-  glBindVertexArray(vaoHandle);
-
-  GLuint vbo;
-  glGenBuffers(1, &vbo);
-  glBindBuffer(GL_ARRAY_BUFFER, vbo);
-  glBufferData(GL_ARRAY_BUFFER, sizeof(vertexData), vertexData, GL_STATIC_DRAW);
-
-  GLuint ebo;
-  glGenBuffers(1, &ebo);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo); // recorded inside the VAO
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices,
-               GL_STATIC_DRAW);
-
-  glEnableVertexAttribArray(0); // VertexPosition
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(float) * 6, nullptr);
-
-  glEnableVertexAttribArray(1); // VertexNormal
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(float) * 6,
-                        (void *)(sizeof(float) * 3));
-
-  glBindVertexArray(0);
-}
 
 void renderPass(GLSLProgram &program, const glm::mat4 &projectionMatrix,
                 const glm::mat4 &viewMatrix, const glm::mat4 &modelMatrix) {
@@ -102,10 +32,8 @@ int main() {
   Window mainWindow{};
   mainWindow.initilize();
 
-  GLuint vaoHandle;
-  GLsizei indexCount;
-  initCube(vaoHandle, indexCount);
-  checkGL("after vao initVao");
+  Model teapot;
+  teapot.loadModel("Models/teapot.obj");
 
   GLSLProgram program;
   try {
@@ -160,9 +88,6 @@ int main() {
     cam.mouseControl(mainWindow.getXChange(), mainWindow.getYChange());
     cam.scrollControl(mainWindow.getYScroll());
 
-    glBindVertexArray(vaoHandle);
-    checkGL("after bind vao");
-
     glm::mat4 projectionMatrix{
         glm::perspective(glm::radians(cam.getCameraFOV()),
                          static_cast<float>(mainWindow.getBufferWidth()) /
@@ -171,7 +96,7 @@ int main() {
 
     renderPass(program, projectionMatrix, cam.calculateViewMatrix(), model);
 
-    glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, nullptr);
+    teapot.renderModel();
     checkGL("after draw");
 
     mainWindow.swapBuffers();
