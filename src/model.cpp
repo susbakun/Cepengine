@@ -9,7 +9,8 @@ void Model::loadModel(const std::string &fileName) {
   const aiScene *scene{importer.ReadFile(
       fileName, aiProcess_Triangulate | aiProcess_GenSmoothNormals |
                     aiProcess_JoinIdenticalVertices)};
-  if (!scene) {
+  if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) ||
+      !scene->mRootNode) {
     std::println("Model {} failed to load {}", fileName,
                  importer.GetErrorString());
     return;
