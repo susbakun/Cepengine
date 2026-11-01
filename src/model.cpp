@@ -41,6 +41,13 @@ void Model::loadMesh(const aiMesh *mesh) {
 
     vertices.insert(vertices.end(), {position.x, position.y, position.z});
     vertices.insert(vertices.end(), {normals.x, normals.y, normals.z});
+
+    if (mesh->mTextureCoords[0]) {
+      auto &textureCoords{mesh->mTextureCoords[0][i]};
+      vertices.insert(vertices.end(), {textureCoords.x, textureCoords.y});
+    } else {
+      vertices.insert(vertices.end(), {0.0f, 0.0f});
+    }
   }
 
   for (std::size_t i{}; i < mesh->mNumFaces; i++) {
