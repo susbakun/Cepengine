@@ -43,8 +43,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/perfrag.vert.glsl");
-    program.compileShader("shaders/perfrag.frag.glsl");
+    program.compileShader("shaders/blinnphong.vert.glsl");
+    program.compileShader("shaders/blinnphong.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
