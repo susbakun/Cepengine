@@ -21,6 +21,12 @@ void setMatrices(GLSLProgram &program, const glm::mat4 &projectionMatrix,
   glm::mat4 mv{viewMatrix * modelMatrix};
   glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
 
+  // Light
+  float angle{0.957283f};
+  program.setUniform("Light.Position",
+                     viewMatrix * glm::vec4(10.0f * cos(angle), 3.0f,
+                                            10.0f * sin(angle), 1.0f));
+
   // Matrices
   program.setUniform("ModelMatrix", modelMatrix);
   program.setUniform("ViewMatrix", viewMatrix);
@@ -37,8 +43,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/phong.vert.glsl");
-    program.compileShader("shaders/phong.frag.glsl");
+    program.compileShader("shaders/perfrag.vert.glsl");
+    program.compileShader("shaders/perfrag.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -58,38 +64,15 @@ int main() {
   model = glm::translate(model, glm::vec3(0.0f, -0.45f, 0.0f));
 
   // LightsInfo
-  float x, z;
-  for (int i = 0; i < 4; i++) {
-    x = 2.0f * cosf((glm::two_pi<float>() / 5) * i);
-    z = 2.0f * sinf((glm::two_pi<float>() / 5) * i);
-    program.setUniform(std::format("lights[{}].Position", i),
-                       glm::vec4(x, 1.2f, z + 1.0f, 1.0f));
-  }
-  program.setUniform("lights[4].Position", glm::vec4(1.0f, 0.0f, 0.0f, 0.0f));
-
-  program.setUniform("lights[0].La", glm::vec3(0.0f, 0.2f, 0.2f));
-  program.setUniform("lights[1].La", glm::vec3(0.0f, 0.0f, 0.2f));
-  program.setUniform("lights[2].La", glm::vec3(0.2f, 0.0f, 0.0f));
-  program.setUniform("lights[3].La", glm::vec3(0.0f, 0.2f, 0.0f));
-  program.setUniform("lights[4].La", glm::vec3(0.2f, 0.2f, 0.2f));
-
-  program.setUniform("lights[0].Ld", glm::vec3(0.0f, 0.8f, 0.8f));
-  program.setUniform("lights[1].Ld", glm::vec3(0.0f, 0.0f, 0.8f));
-  program.setUniform("lights[2].Ld", glm::vec3(0.8f, 0.0f, 0.0f));
-  program.setUniform("lights[3].Ld", glm::vec3(0.0f, 0.8f, 0.0f));
-  program.setUniform("lights[4].Ld", glm::vec3(0.8f, 0.8f, 0.8f));
-
-  program.setUniform("lights[0].Ls", glm::vec3(1.0f, 1.0f, 1.0f));
-  program.setUniform("lights[1].Ls", glm::vec3(1.0f, 1.0f, 1.0f));
-  program.setUniform("lights[2].Ls", glm::vec3(1.0f, 1.0f, 1.0f));
-  program.setUniform("lights[3].Ls", glm::vec3(1.0f, 1.0f, 1.0f));
-  program.setUniform("lights[4].Ls", glm::vec3(1.0f, 1.0f, 1.0f));
+  program.setUniform("Light.La", glm::vec3(0.1f));
+  program.setUniform("Light.Ld", glm::vec3(0.9f));
+  program.setUniform("Light.Ls", glm::vec3(1.0f));
 
   // MaterialInfo
   program.setUniform("Material.Ks", 0.1f, 0.1f, 0.1f);
   program.setUniform("Material.Kd", 0.9f, 0.5f, 0.3f);
   program.setUniform("Material.Ka", 0.9f, 0.5f, 0.3f);
-  program.setUniform("Material.Shininess", 180.0f);
+  program.setUniform("Material.Shininess", 100.0f);
 
   double deltaTime{0.0};
   double lastTime{0.0};
