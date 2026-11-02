@@ -11,6 +11,17 @@ uniform struct LightInfo {
 } Light;
 
 
+uniform struct SpotLightInfo {
+    vec4 Position; // Position in cam coords
+    vec3 La; // Ambient Intensity
+    vec3 Ld; // Diffuse Intensity
+    vec3 Ls; // Specular Intensity
+    vec3 Direction; // Direction of the spotlight in cam coords
+    float Exponent; // Attenuation
+    float Cutoff; // Cutoff angle (between 0 and pi / 2)
+} Spot;
+
+
 uniform struct MaterialInfo {
     vec3 Ka; // Ambient refelectivity
     vec3 Kd; // Diffuse reflectivity
@@ -46,6 +57,35 @@ vec3 phongModel() {
     return ambient + diffuse + spec;
 }
 
+vec3 spotLight() {
+    // ambient
+    vec3 ambient = Spot.La * Material.Ka;
+
+    vec3 diffuse = vec3(0.0);
+    vec3 spec = vec3(0.0);
+    float spotScale = 0.0;
+
+    vec3 s = normalize(vec3(Spot.Position - Position));
+
+    float cosAng = dot(-s, normalize(Spot.Direction));
+    float angle = acos(cosAng);
+    if (angle < Spot.Cutoff) {
+        spotScale = pow(cosAng, Spot.Exponent);
+
+        // Diffuse
+        float sDotN = max(dot(s, Normal), 0.0);
+        diffuse = Spot.Ld * Material.Kd * sDotN;
+
+        // Specular
+        vec3 v = normalize(-Position.xyz);
+        vec3 h = normalize(v + s);
+        spec = Spot.Ls * Material.Ks * pow(max(dot(h, Normal), 0.0), Material.Shininess) * sDotN;
+    }
+
+    return ambient + spotScale * (diffuse + spec);
+}
+
 void main() {
-    FragColor = vec4(phongModel(), 1.0);
+    vec3 color = phongModel() + spotLight();
+    FragColor = vec4(color, 1.0);
 }
