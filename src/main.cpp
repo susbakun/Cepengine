@@ -35,37 +35,6 @@ void getGroundMesh(Mesh &mesh, float halfSize = 10.0f, float uvRepeat = 1.0f) {
   mesh.createMesh(vertices, indices);
 }
 
-void setMatrices(GLSLProgram &program, const glm::mat4 &projectionMatrix,
-                 const glm::mat4 &viewMatrix, const glm::mat4 &modelMatrix,
-                 const Material mat) {
-
-  glm::mat4 mv{viewMatrix * modelMatrix};
-  glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
-
-  // Light
-  float angle{0.957283f};
-  glm::vec4 lightWorldPos{10.0f * cos(angle), 3.0f, 10.0f * sin(angle), 1.0f};
-  program.setUniform("Light.Position", viewMatrix * lightWorldPos);
-
-  // SpotLight
-  glm::vec4 spotWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0};
-  program.setUniform("Spot.Position", glm::vec4(viewMatrix * spotWorldPos));
-  glm::vec3 spotDirWorld{glm::normalize(glm::vec4(0.0f) - spotWorldPos)};
-  program.setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
-
-  // Material
-  program.setUniform("Material.Ka", mat.m_ka);
-  program.setUniform("Material.Kd", mat.m_kd);
-  program.setUniform("Material.Ks", mat.m_ks);
-  program.setUniform("Material.Shininess", mat.m_shininess);
-
-  // Matrices
-  program.setUniform("ModelMatrix", modelMatrix);
-  program.setUniform("ViewMatrix", viewMatrix);
-  program.setUniform("NormalMatrix", normalMatrix);
-  program.setUniform("ProjectionMatrix", projectionMatrix);
-}
-
 int main() {
   Window mainWindow{};
   mainWindow.initilize();
@@ -141,14 +110,13 @@ int main() {
                              mainWindow.getBufferHeight(),
                          0.1f, 100.0f)};
 
-    // phong
-    setMatrices(program, projectionMatrix, cam.calculateViewMatrix(), model,
-                teapotMaterial);
+    program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
+                     teapotMaterial);
     teapot.renderModel();
     checkGL("after draw");
 
-    setMatrices(program, projectionMatrix, cam.calculateViewMatrix(), model,
-                groundMaterial);
+    program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
+                     groundMaterial);
     ground.renderMesh();
     checkGL("after draw");
 

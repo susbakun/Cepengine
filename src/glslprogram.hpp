@@ -1,3 +1,4 @@
+#include "material.hpp"
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -51,6 +52,9 @@ public:
   void setUniform(const std::string &name, bool val);
   void setUniform(const std::string &name, float val);
   void setUniform(const std::string &name, GLuint val);
+
+  void setScene(const glm::mat4 &projectionMatrix, const glm::mat4 &viewMatrix,
+                const glm::mat4 &modelMatrix, const Material &mat);
 
   void findUniformLocations();
 
