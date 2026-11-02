@@ -35,7 +35,15 @@ vec3 phongModel(int light, vec3 tnorm, vec4 camCoords) {
     vec3 ambient = lights[light].La * Material.Ka;
     
     // Diffuse
-    vec3 s = normalize(vec3(lightPos - camCoords));
+    vec3 s;
+    // check if the provided lightPos is a direction or a position
+    // and set s correspondingly
+    if (lightPos.w == 0.0) {
+        s = normalize(lightPos.xyz);
+    } else {
+        s  = normalize(vec3(lightPos - camCoords));
+    }
+
     float sDotN = max(dot(s, tnorm), 0.0);
     vec3 diffuse = lights[light].Ld * Material.Kd * sDotN;
 

@@ -59,12 +59,13 @@ int main() {
 
   // LightsInfo
   float x, z;
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < 4; i++) {
     x = 2.0f * cosf((glm::two_pi<float>() / 5) * i);
     z = 2.0f * sinf((glm::two_pi<float>() / 5) * i);
     program.setUniform(std::format("lights[{}].Position", i),
                        glm::vec4(x, 1.2f, z + 1.0f, 1.0f));
   }
+  program.setUniform("lights[4].Position", glm::vec4(1.0f, 0.0f, 0.0f, 0.0f));
 
   program.setUniform("lights[0].La", glm::vec3(0.0f, 0.2f, 0.2f));
   program.setUniform("lights[1].La", glm::vec3(0.0f, 0.0f, 0.2f));
@@ -85,7 +86,7 @@ int main() {
   program.setUniform("lights[4].Ls", glm::vec3(1.0f, 1.0f, 1.0f));
 
   // MaterialInfo
-  program.setUniform("Material.Kd", 0.1f, 0.1f, 0.1f);
+  program.setUniform("Material.Ks", 0.1f, 0.1f, 0.1f);
   program.setUniform("Material.Kd", 0.9f, 0.5f, 0.3f);
   program.setUniform("Material.Ka", 0.9f, 0.5f, 0.3f);
   program.setUniform("Material.Shininess", 180.0f);
