@@ -4,7 +4,7 @@ in vec4 Position;
 in vec3 Normal;
 
 uniform struct LightInfo {
-    vec4 Position; // Light position in world space
+    vec4 Position; // Light position in cam coords
     vec3 La; // Ambient Intensity    
     vec3 Ld; // Diffuse Intensity
     vec3 Ls; // Specular Intensity
@@ -51,8 +51,8 @@ vec3 phongModel() {
 
     // Specular
     vec3 v = normalize(-Position.xyz);
-    vec3 r = reflect(-s, Normal);    
-    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(r, v), 0.0), Material.Shininess) * sDotN;
+    vec3 h = normalize(v + s); 
+    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(h, n), 0.0), Material.Shininess) * sDotN;
 
     return ambient + diffuse + spec;
 }
