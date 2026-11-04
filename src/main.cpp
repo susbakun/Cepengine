@@ -47,8 +47,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/perfrag.vert.glsl");
-    program.compileShader("shaders/perfrag.frag.glsl");
+    program.compileShader("shaders/fog.vert.glsl");
+    program.compileShader("shaders/fog.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -72,12 +72,17 @@ int main() {
   program.setUniform("Light.Ld", glm::vec3(0.9f));
   program.setUniform("Light.Ls", glm::vec3(1.0f));
 
+  // FogInfo
+  program.setUniform("Fog.MaxDist", 30.0f);
+  program.setUniform("Fog.MinDist", 1.0f);
+  program.setUniform("Fog.Color", glm::vec3(0.5f, 0.5f, 0.5f));
+
   // SpotLightInfo
-  program.setUniform("Spot.La", glm::vec3(0.5f));
-  program.setUniform("Spot.Ld", glm::vec3(0.9f));
-  program.setUniform("Spot.Ls", glm::vec3(1.0f));
-  program.setUniform("Spot.Exponent", 50.0f);
-  program.setUniform("Spot.Cutoff", glm::radians(15.0f));
+  // program.setUniform("Spot.La", glm::vec3(0.5f));
+  // program.setUniform("Spot.Ld", glm::vec3(0.9f));
+  // program.setUniform("Spot.Ls", glm::vec3(1.0f));
+  // program.setUniform("Spot.Exponent", 50.0f);
+  // program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
   Material teapotMaterial{glm::vec3{0.9f, 0.5f, 0.3f},
                           glm::vec3{0.9f, 0.5f, 0.3f},
@@ -89,6 +94,8 @@ int main() {
 
   double deltaTime{0.0};
   double lastTime{0.0};
+
+  glClearColor(0.5f, 0.5f, 0.5f, 1.0f); // same as Fog.Color
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -115,10 +122,10 @@ int main() {
     teapot.renderModel();
     checkGL("after draw");
 
-    program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
-                     groundMaterial);
-    ground.renderMesh();
-    checkGL("after draw");
+    // program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
+    //                  groundMaterial);
+    // ground.renderMesh();
+    // checkGL("after draw");
 
     mainWindow.swapBuffers();
 

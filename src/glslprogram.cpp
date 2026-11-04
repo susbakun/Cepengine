@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+float angle = 0.0f;
+
 namespace GLSLShaderInfo {
 std::map<std::string, GLSLShaderType> extensions = {
     {".vs", GLSLShaderType::VERTEX},
@@ -271,16 +273,20 @@ void GLSLProgram::setScene(const glm::mat4 &projectionMatrix,
   glm::mat4 mv{viewMatrix * modelMatrix};
   glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
 
+  angle += 0.25 * 0.01f;
+  if (angle > glm::two_pi<float>())
+    angle -= glm::two_pi<float>();
+
   // Light
-  float angle{0.957283f};
-  glm::vec4 lightWorldPos{10.0f * cos(angle), 3.0f, 10.0f * sin(angle), 1.0f};
+  glm::vec4 lightWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0f};
   setUniform("Light.Position", viewMatrix * lightWorldPos);
 
   // SpotLight
-  glm::vec4 spotWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0};
-  setUniform("Spot.Position", glm::vec4(viewMatrix * spotWorldPos));
-  glm::vec3 spotDirWorld{glm::normalize(glm::vec4(0.0f) - spotWorldPos)};
-  setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
+  // glm::vec4 spotWorldPos{10.0f * cos(angle), 10.0f, 10.0f *
+  // sin(angle), 1.0}; setUniform("Spot.Position", glm::vec4(viewMatrix *
+  // spotWorldPos)); glm::vec3 spotDirWorld{glm::normalize(glm::vec4(0.0f) -
+  // spotWorldPos)}; setUniform("Spot.Direction", glm::mat3(viewMatrix) *
+  // spotDirWorld);
 
   // Material
   setUniform("Material.Ka", mat.m_ka);
