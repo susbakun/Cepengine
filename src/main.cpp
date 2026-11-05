@@ -43,7 +43,7 @@ int main() {
   getGroundMesh(ground, 10.0f);
 
   Model teapot;
-  teapot.loadModel("Models/teapot.obj");
+  teapot.loadModel("assets/models/teapot.obj");
 
   GLSLProgram program;
   try {
