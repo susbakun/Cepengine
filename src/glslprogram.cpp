@@ -266,13 +266,8 @@ void GLSLProgram::setUniform(const std::string &name, GLuint val) {
   glUniform1ui(loc, val);
 }
 
-void GLSLProgram::setScene(const glm::mat4 &projectionMatrix,
-                           const glm::mat4 &viewMatrix,
-                           const glm::mat4 &modelMatrix, const Material &mat) {
-
-  glm::mat4 mv{viewMatrix * modelMatrix};
-  glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
-
+void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
+                                   const glm::mat4 &viewMatrix) {
   angle += 0.25 * 0.01f;
   if (angle > glm::two_pi<float>())
     angle -= glm::two_pi<float>();
@@ -287,6 +282,17 @@ void GLSLProgram::setScene(const glm::mat4 &projectionMatrix,
   glm::vec3 spotDirWorld{glm::normalize(glm::vec4(0.0f) - spotWorldPos)};
   setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
 
+  // Matrices
+  setUniform("ViewMatrix", viewMatrix);
+  setUniform("ProjectionMatrix", projectionMatrix);
+}
+
+void GLSLProgram::setObjectUniforms(const glm::mat4 &modelMatrix,
+                                    const glm::mat4 &viewMatrix,
+                                    const Material &mat) {
+  glm::mat4 mv{viewMatrix * modelMatrix};
+  glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
+
   // Material
   setUniform("Material.Ka", mat.m_ka);
   setUniform("Material.Kd", mat.m_kd);
@@ -295,9 +301,7 @@ void GLSLProgram::setScene(const glm::mat4 &projectionMatrix,
 
   // Matrices
   setUniform("ModelMatrix", modelMatrix);
-  setUniform("ViewMatrix", viewMatrix);
   setUniform("NormalMatrix", normalMatrix);
-  setUniform("ProjectionMatrix", projectionMatrix);
 }
 
 int GLSLProgram::getUniformLocation(const std::string &name) {

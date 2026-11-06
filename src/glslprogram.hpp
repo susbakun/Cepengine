@@ -53,8 +53,10 @@ public:
   void setUniform(const std::string &name, float val);
   void setUniform(const std::string &name, GLuint val);
 
-  void setScene(const glm::mat4 &projectionMatrix, const glm::mat4 &viewMatrix,
-                const glm::mat4 &modelMatrix, const Material &mat);
+  void setFrameUniforms(const glm::mat4 &projectionMatrix,
+                        const glm::mat4 &viewMatrix);
+  void setObjectUniforms(const glm::mat4 &modelMatrix,
+                         const glm::mat4 &viewMatrix, const Material &mat);
 
   void findUniformLocations();
 

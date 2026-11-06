@@ -83,13 +83,13 @@ int main() {
   program.setUniform("Spot.Exponent", 50.0f);
   program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
-  Material teapotMaterial{glm::vec3{0.9f, 0.5f, 0.3f},
+  Material copperMaterial{glm::vec3{0.9f, 0.5f, 0.3f},
                           glm::vec3{0.9f, 0.5f, 0.3f},
-                          glm::vec3{0.1, 0.1, 0.1f}, 100.0f};
+                          glm::vec3{1.0f, 1.0f, 1.0f}, 128.0f};
 
-  Material groundMaterial{glm::vec3{0.4f, 0.4f, 0.4f},
-                          glm::vec3{0.4f, 0.4f, 0.4f},
-                          glm::vec3{0.1, 0.1, 0.1f}, 100.0f};
+  Material matteMaterial{glm::vec3{0.3f, 0.3f, 0.3f},
+                         glm::vec3{0.4f, 0.4f, 0.4f},
+                         glm::vec3{0.05f, 0.05f, 0.05f}, 4.0f};
 
   double deltaTime{0.0};
   double lastTime{0.0};
@@ -134,8 +134,8 @@ int main() {
                              mainWindow.getBufferHeight(),
                          0.1f, 100.0f)};
 
-    program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
-                     teapotMaterial);
+    program.setFrameUniforms(projectionMatrix, cam.calculateViewMatrix());
+    program.setObjectUniforms(model, cam.calculateViewMatrix(), matteMaterial);
     ogre_t.useTexture();
     ogre_n.useTexture(GL_TEXTURE1);
     ogre.renderModel();
