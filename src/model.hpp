@@ -24,5 +24,6 @@ private:
 
   std::vector<std::unique_ptr<Mesh>> m_meshList{};
   std::vector<std::unique_ptr<Texture>> m_textureList{};
+  std::vector<std::unique_ptr<Texture>> m_normalMapList{};
   std::vector<GLuint> meshToTex{};
 };

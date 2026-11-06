@@ -6,11 +6,14 @@
 #include <memory>
 #include <print>
 
+#include <glm/glm.hpp>
+
 void Model::loadModel(const std::string &fileName) {
   Assimp::Importer importer;
-  const aiScene *scene{importer.ReadFile(
-      fileName, aiProcess_Triangulate | aiProcess_GenSmoothNormals |
-                    aiProcess_JoinIdenticalVertices)};
+  const aiScene *scene{
+      importer.ReadFile(fileName, aiProcess_Triangulate | aiProcess_FlipUVs |
+                                      aiProcess_CalcTangentSpace)};
+
   if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) ||
       !scene->mRootNode) {
     std::println("Model {} failed to load {}", fileName,
@@ -39,6 +42,7 @@ void Model::loadMesh(const aiMesh *mesh) {
   for (std::size_t i{}; i < mesh->mNumVertices; i++) {
     auto &position{mesh->mVertices[i]};
     auto &normals{mesh->mNormals[i]};
+    auto &tangents{mesh->mTangents[i]};
 
     vertices.insert(vertices.end(), {position.x, position.y, position.z});
     vertices.insert(vertices.end(), {normals.x, normals.y, normals.z});
@@ -48,6 +52,19 @@ void Model::loadMesh(const aiMesh *mesh) {
       vertices.insert(vertices.end(), {textureCoords.x, textureCoords.y});
     } else {
       vertices.insert(vertices.end(), {0.0f, 0.0f});
+    }
+
+    if (mesh->HasTangentsAndBitangents()) {
+      const glm::vec3 n{normals.x, normals.y, normals.z};
+      const glm::vec3 t{mesh->mTangents[i].x, mesh->mTangents[i].y,
+                        mesh->mTangents[i].z};
+      const glm::vec3 b{mesh->mBitangents[i].x, mesh->mBitangents[i].y,
+                        mesh->mBitangents[i].z};
+      const float w =
+          glm::dot(glm::cross(n, t), b) < 0.0f ? -1.0f : 1.0f; // handedness
+      vertices.insert(vertices.end(), {t.x, t.y, t.z, w});
+    } else {
+      vertices.insert(vertices.end(), {1.0f, 0.0f, 0.0f, 1.0f});
     }
   }
 
@@ -68,6 +85,7 @@ void Model::loadMesh(const aiMesh *mesh) {
 
 void Model::loadMaterials(const aiScene *scene) {
   m_textureList.reserve(scene->mNumMaterials);
+  m_normalMapList.resize(scene->mNumMaterials);
 
   for (std::size_t i{}; i < scene->mNumMaterials; i++) {
     const aiMaterial *material{scene->mMaterials[i]};
@@ -75,10 +93,21 @@ void Model::loadMaterials(const aiScene *scene) {
     if (material->GetTextureCount(aiTextureType_DIFFUSE)) {
       aiString path;
       if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS) {
-        std::string texturePath{std::format("Textures/{}", path.data)};
+        std::string texturePath{std::format("assets/textures/{}", path.data)};
         m_textureList[i] = std::make_unique<Texture>(texturePath);
 
         if (!m_textureList[i]->loadTexture()) {
+          std::cerr << "Failed to load texutre at: " << texturePath << "\n";
+        }
+      }
+    }
+    if (material->GetTextureCount(aiTextureType_HEIGHT)) {
+      aiString path;
+      if (material->GetTexture(aiTextureType_HEIGHT, 0, &path) == AI_SUCCESS) {
+        std::string texturePath{std::format("assets/textures/{}", path.data)};
+        m_normalMapList[i] = std::make_unique<Texture>(texturePath);
+
+        if (!m_normalMapList[i]->loadTexture()) {
           std::cerr << "Failed to load texutre at: " << texturePath << "\n";
         }
       }
@@ -89,6 +118,11 @@ void Model::loadMaterials(const aiScene *scene) {
 void Model::renderModel() const {
   for (std::size_t i{}; i < m_meshList.size(); i++) {
     GLuint materialIndex{meshToTex[i]};
+
+    if (materialIndex < m_normalMapList.size() &&
+        m_normalMapList[materialIndex]) {
+      m_normalMapList[materialIndex]->useTexture(GL_TEXTURE1);
+    }
 
     if (materialIndex < m_textureList.size() && m_textureList[materialIndex]) {
       m_textureList[materialIndex]->useTexture();

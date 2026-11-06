@@ -4,7 +4,7 @@ void Mesh::createMesh(const std::vector<GLfloat> &vertices,
                       const std::vector<GLuint> &indices) {
 
   m_indexCount = indices.size();
-  m_verticesCount = vertices.size() / 8;
+  m_verticesCount = vertices.size() / 12;
 
   // vao
   glGenVertexArrays(1, &m_vao);
@@ -23,14 +23,18 @@ void Mesh::createMesh(const std::vector<GLfloat> &vertices,
   glBufferData(GL_ARRAY_BUFFER,
                static_cast<GLsizei>(sizeof(GLfloat)) * vertices.size(),
                vertices.data(), GL_STATIC_DRAW);
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * 8, nullptr);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * 12,
+                        nullptr);
   glEnableVertexAttribArray(0);
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * 8,
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * 12,
                         (void *)(sizeof(GLfloat) * 3));
   glEnableVertexAttribArray(1);
-  glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * 8,
+  glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * 12,
                         (void *)(sizeof(GLfloat) * 6));
   glEnableVertexAttribArray(2);
+  glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(GLfloat) * 12,
+                        (void *)(sizeof(GLfloat) * 8));
+  glEnableVertexAttribArray(3);
 
   glBindVertexArray(0);
 }

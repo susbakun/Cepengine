@@ -46,6 +46,9 @@ int main() {
   Model teapot;
   teapot.loadModel("assets/models/teapot.obj");
 
+  Model ogre;
+  ogre.loadModel("assets/models/ogre.obj");
+
   GLSLProgram program;
   try {
     program.compileShader("shaders/perfrag.vert.glsl");
@@ -73,11 +76,6 @@ int main() {
   program.setUniform("Light.Ld", glm::vec3(0.9f));
   program.setUniform("Light.Ls", glm::vec3(1.0f));
 
-  // FogInfo
-  program.setUniform("Fog.MaxDist", 30.0f);
-  program.setUniform("Fog.MinDist", 1.0f);
-  program.setUniform("Fog.Color", glm::vec3(0.5f, 0.5f, 0.5f));
-
   // SpotLightInfo
   program.setUniform("Spot.La", glm::vec3(0.5f));
   program.setUniform("Spot.Ld", glm::vec3(0.9f));
@@ -99,11 +97,22 @@ int main() {
   Texture brick{"assets/textures/brick1.jpg"};
   brick.loadTexture();
 
+  Texture moss{"assets/textures/moss.png"};
+  moss.loadTexture();
+
   // Used when we don't want to use a texture image
   Texture white{"assets/textures/white.png"};
   white.loadTexture();
 
-  program.setUniform("Tex1", 0);
+  Texture ogre_t{"assets/textures/ogre_diffuse.png"};
+  ogre_t.loadTexture();
+
+  // Normal maps
+  Texture ogre_n{"assets/textures/ogre_normalmap.png"};
+  ogre_n.loadTexture();
+
+  program.setUniform("BaseTex", 0);
+  program.setUniform("NormalMap", 1);
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -127,14 +136,9 @@ int main() {
 
     program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
                      teapotMaterial);
-    white.useTexture();
-    teapot.renderModel();
-    checkGL("after draw");
-
-    brick.useTexture();
-    program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
-                     groundMaterial);
-    ground.renderMesh();
+    ogre_t.useTexture();
+    ogre_n.useTexture(GL_TEXTURE1);
+    ogre.renderModel();
     checkGL("after draw");
 
     mainWindow.swapBuffers();

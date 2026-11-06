@@ -1,10 +1,15 @@
 #version 410
 
-in vec4 Position;
-in vec3 Normal;
+in vec3 LightDir; // Tangent space
+in vec3 ObjToSpotDir; // Tangent space
+in vec3 SpotDir; // Tangent space
+in vec3 ViewDir; // Tangent space
 in vec2 TexCoords;
 
-uniform sampler2D Tex1;
+uniform sampler2D BaseTex;
+uniform sampler2D NormalMap;
+
+uniform float Threshold;
 
 uniform struct LightInfo {
     vec4 Position; // Light position in cam coords
@@ -35,32 +40,25 @@ uniform struct MaterialInfo {
 
 out vec4 FragColor;
 
-vec3 phongModel() {
+vec3 phongModel(vec3 n) {
     // ambient
     vec3 ambient = Light.La * Material.Ka;
     
     // Diffuse
-    vec3 s;
-    // check if the provided Light.Position is a direction or a position
-    // and set s correspondingly
-    if (Light.Position.w == 0.0) {
-        s = normalize(Light.Position.xyz);
-    } else {
-        s  = normalize(vec3(Light.Position - Position));
-    }
+    vec3 s = normalize(LightDir);
 
-    float sDotN = max(dot(s, Normal), 0.0);
+    float sDotN = max(dot(s, n), 0.0);
     vec3 diffuse = Light.Ld * Material.Kd * sDotN;
 
     // Specular
-    vec3 v = normalize(-Position.xyz);
+    vec3 v = normalize(ViewDir);
     vec3 h = normalize(v + s); 
-    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(h, Normal), 0.0), Material.Shininess) * sDotN;
+    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(h, n), 0.0), Material.Shininess) * sDotN;
 
     return ambient + diffuse + spec;
 }
 
-vec3 spotLight() {
+vec3 spotLight(vec3 n) {
     // ambient
     vec3 ambient = Spot.La * Material.Ka;
 
@@ -68,28 +66,38 @@ vec3 spotLight() {
     vec3 spec = vec3(0.0);
     float spotScale = 0.0;
 
-    vec3 s = normalize(vec3(Spot.Position - Position));
+    vec3 s = normalize(ObjToSpotDir);
 
-    float cosAng = dot(-s, normalize(Spot.Direction));
+    float cosAng = dot(-s, normalize(SpotDir));
     float angle = acos(cosAng);
     if (angle < Spot.Cutoff) {
         spotScale = pow(cosAng, Spot.Exponent);
 
         // Diffuse
-        float sDotN = max(dot(s, Normal), 0.0);
+        float sDotN = max(dot(s, n), 0.0);
         diffuse = Spot.Ld * Material.Kd * sDotN;
 
         // Specular
-        vec3 v = normalize(-Position.xyz);
+        vec3 v = normalize(ViewDir);
         vec3 h = normalize(v + s);
-        spec = Spot.Ls * Material.Ks * pow(max(dot(h, Normal), 0.0), Material.Shininess) * sDotN;
+        spec = Spot.Ls * Material.Ks * pow(max(dot(h, n), 0.0), Material.Shininess) * sDotN;
     }
 
     return ambient + spotScale * (diffuse + spec);
 }
 
 void main() {
-    vec3 texColor = texture(Tex1, TexCoords).rgb;
-    vec3 color = phongModel() + spotLight();
-    FragColor = vec4(texColor * color, 1.0);
+    vec3 albedo = texture(BaseTex, TexCoords).rgb;
+    vec3 norm = texture(NormalMap, TexCoords).rgb;
+
+    norm = normalize(2.0 * norm - 1.0);
+
+    vec3 color;
+    if (gl_FrontFacing) {
+        color = phongModel(norm) + spotLight(norm);
+    } else{
+        color = phongModel(-norm) + spotLight(-norm);
+    }
+
+    FragColor = vec4(albedo * color, 1.0);
 }
