@@ -9,7 +9,7 @@ public:
 
   bool loadTexture(GLint wrapMode = GL_REPEAT);
 
-  void useTexture(GLuint textureUnit = GL_TEXTURE1) const;
+  void useTexture(GLuint textureUnit = GL_TEXTURE0) const;
   void clearTexture();
 
   ~Texture();

@@ -12,8 +12,8 @@ find_package(glm CONFIG REQUIRED)
 find_package(assimp REQUIRED)
 
 
-add_executable(${CMAKE_PROJECT_NAME} external/glad/src/gl.c src/main.cpp src/glslprogram.cpp src/camera.cpp src/window.cpp src/model.cpp src/mesh.cpp)
+add_executable(${CMAKE_PROJECT_NAME} external/glad/src/gl.c src/main.cpp src/glslprogram.cpp src/camera.cpp src/window.cpp src/model.cpp src/mesh.cpp src/texture.cpp)
 
-target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE external/glad/include)
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE external/glad/include external/stb)
 
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE glfw OpenGL::GL glm::glm assimp::assimp)

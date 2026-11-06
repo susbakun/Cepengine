@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "mesh.hpp"
+#include "texture.hpp"
 
 class Model {
 public:
@@ -19,6 +20,9 @@ public:
 private:
   void loadNode(const aiNode *node, const aiScene *scene);
   void loadMesh(const aiMesh *mesh);
+  void loadMaterials(const aiScene *scene);
 
   std::vector<std::unique_ptr<Mesh>> m_meshList{};
+  std::vector<std::unique_ptr<Texture>> m_textureList{};
+  std::vector<GLuint> meshToTex{};
 };

@@ -14,6 +14,7 @@
 #include "glslprogram.hpp"
 #include "material.hpp"
 #include "model.hpp"
+#include "texture.hpp"
 #include "window.hpp"
 
 void getGroundMesh(Mesh &mesh, float halfSize = 10.0f, float uvRepeat = 1.0f) {
@@ -47,8 +48,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/fog.vert.glsl");
-    program.compileShader("shaders/fog.frag.glsl");
+    program.compileShader("shaders/perfrag.vert.glsl");
+    program.compileShader("shaders/perfrag.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -78,11 +79,11 @@ int main() {
   program.setUniform("Fog.Color", glm::vec3(0.5f, 0.5f, 0.5f));
 
   // SpotLightInfo
-  // program.setUniform("Spot.La", glm::vec3(0.5f));
-  // program.setUniform("Spot.Ld", glm::vec3(0.9f));
-  // program.setUniform("Spot.Ls", glm::vec3(1.0f));
-  // program.setUniform("Spot.Exponent", 50.0f);
-  // program.setUniform("Spot.Cutoff", glm::radians(15.0f));
+  program.setUniform("Spot.La", glm::vec3(0.5f));
+  program.setUniform("Spot.Ld", glm::vec3(0.9f));
+  program.setUniform("Spot.Ls", glm::vec3(1.0f));
+  program.setUniform("Spot.Exponent", 50.0f);
+  program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
   Material teapotMaterial{glm::vec3{0.9f, 0.5f, 0.3f},
                           glm::vec3{0.9f, 0.5f, 0.3f},
@@ -95,7 +96,14 @@ int main() {
   double deltaTime{0.0};
   double lastTime{0.0};
 
-  glClearColor(0.5f, 0.5f, 0.5f, 1.0f); // same as Fog.Color
+  Texture brick{"assets/textures/brick1.jpg"};
+  brick.loadTexture();
+
+  // Used when we don't want to use a texture image
+  Texture white{"assets/textures/white.png"};
+  white.loadTexture();
+
+  program.setUniform("Tex1", 0);
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -119,13 +127,15 @@ int main() {
 
     program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
                      teapotMaterial);
+    white.useTexture();
     teapot.renderModel();
     checkGL("after draw");
 
-    // program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
-    //                  groundMaterial);
-    // ground.renderMesh();
-    // checkGL("after draw");
+    brick.useTexture();
+    program.setScene(projectionMatrix, cam.calculateViewMatrix(), model,
+                     groundMaterial);
+    ground.renderMesh();
+    checkGL("after draw");
 
     mainWindow.swapBuffers();
 

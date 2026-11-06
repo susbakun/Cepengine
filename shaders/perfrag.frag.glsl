@@ -2,6 +2,9 @@
 
 in vec4 Position;
 in vec3 Normal;
+in vec2 TexCoords;
+
+uniform sampler2D Tex1;
 
 uniform struct LightInfo {
     vec4 Position; // Light position in cam coords
@@ -52,7 +55,7 @@ vec3 phongModel() {
     // Specular
     vec3 v = normalize(-Position.xyz);
     vec3 h = normalize(v + s); 
-    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(h, n), 0.0), Material.Shininess) * sDotN;
+    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(h, Normal), 0.0), Material.Shininess) * sDotN;
 
     return ambient + diffuse + spec;
 }
@@ -86,6 +89,7 @@ vec3 spotLight() {
 }
 
 void main() {
+    vec3 texColor = texture(Tex1, TexCoords).rgb;
     vec3 color = phongModel() + spotLight();
-    FragColor = vec4(color, 1.0);
+    FragColor = vec4(texColor * color, 1.0);
 }

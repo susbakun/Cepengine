@@ -282,11 +282,10 @@ void GLSLProgram::setScene(const glm::mat4 &projectionMatrix,
   setUniform("Light.Position", viewMatrix * lightWorldPos);
 
   // SpotLight
-  // glm::vec4 spotWorldPos{10.0f * cos(angle), 10.0f, 10.0f *
-  // sin(angle), 1.0}; setUniform("Spot.Position", glm::vec4(viewMatrix *
-  // spotWorldPos)); glm::vec3 spotDirWorld{glm::normalize(glm::vec4(0.0f) -
-  // spotWorldPos)}; setUniform("Spot.Direction", glm::mat3(viewMatrix) *
-  // spotDirWorld);
+  glm::vec4 spotWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0};
+  setUniform("Spot.Position", glm::vec4(viewMatrix * spotWorldPos));
+  glm::vec3 spotDirWorld{glm::normalize(glm::vec4(0.0f) - spotWorldPos)};
+  setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
 
   // Material
   setUniform("Material.Ka", mat.m_ka);

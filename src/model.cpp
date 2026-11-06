@@ -1,6 +1,8 @@
 #include "model.hpp"
 #include "check.hpp"
+#include "texture.hpp"
 #include <cstddef>
+#include <iostream>
 #include <memory>
 #include <print>
 
@@ -16,9 +18,8 @@ void Model::loadModel(const std::string &fileName) {
     return;
   }
 
-  // TODO: load materials
-
   loadNode(scene->mRootNode, scene);
+  loadMaterials(scene);
 }
 
 void Model::loadNode(const aiNode *node, const aiScene *scene) {
@@ -62,10 +63,36 @@ void Model::loadMesh(const aiMesh *mesh) {
   checkGL("after creating mesh");
 
   m_meshList.push_back(std::move(newMesh));
+  meshToTex.push_back(mesh->mMaterialIndex);
+}
+
+void Model::loadMaterials(const aiScene *scene) {
+  m_textureList.reserve(scene->mNumMaterials);
+
+  for (std::size_t i{}; i < scene->mNumMaterials; i++) {
+    const aiMaterial *material{scene->mMaterials[i]};
+
+    if (material->GetTextureCount(aiTextureType_DIFFUSE)) {
+      aiString path;
+      if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS) {
+        std::string texturePath{std::format("Textures/{}", path.data)};
+        m_textureList[i] = std::make_unique<Texture>(texturePath);
+
+        if (!m_textureList[i]->loadTexture()) {
+          std::cerr << "Failed to load texutre at: " << texturePath << "\n";
+        }
+      }
+    }
+  }
 }
 
 void Model::renderModel() const {
   for (std::size_t i{}; i < m_meshList.size(); i++) {
+    GLuint materialIndex{meshToTex[i]};
+
+    if (materialIndex < m_textureList.size() && m_textureList[materialIndex]) {
+      m_textureList[materialIndex]->useTexture();
+    }
 
     m_meshList[i]->renderMesh();
   }
