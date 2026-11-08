@@ -8,6 +8,7 @@ in vec2 TexCoords;
 
 uniform sampler2D BaseTex;
 uniform sampler2D NormalMap;
+uniform sampler2D HeightMap;
 
 uniform float Threshold;
 
@@ -87,9 +88,14 @@ vec3 spotLight(vec3 n) {
 }
 
 void main() {
-    vec3 albedo = texture(BaseTex, TexCoords).rgb;
-    vec3 norm = texture(NormalMap, TexCoords).rgb;
+    vec3 v = normalize(ViewDir);
+    float bumpScale = 0.015;
+    float height = texture(HeightMap, TexCoords).r;
+    vec2 delta = v.xy * bumpScale * height / v.z;
+    vec2 tc = TexCoords - delta;
+    vec3 albedo = texture(BaseTex, tc).rgb;
 
+    vec3 norm = texture(NormalMap, tc).rgb;
     norm = normalize(2.0 * norm - 1.0);
 
     vec3 color;

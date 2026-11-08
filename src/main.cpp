@@ -69,7 +69,7 @@ int main() {
              1.0f};
 
   glm::mat4 model{glm::mat4(1.0f)};
-  model = glm::translate(model, glm::vec3(0.0f, -0.45f, 0.0f));
+  model = glm::translate(model, glm::vec3(0.0f, 0.0f, -2.0f));
 
   // LightsInfo
   program.setUniform("Light.La", glm::vec3(0.1f));
@@ -94,25 +94,23 @@ int main() {
   double deltaTime{0.0};
   double lastTime{0.0};
 
-  Texture brick{"assets/textures/brick1.jpg"};
-  brick.loadTexture();
-
-  Texture moss{"assets/textures/moss.png"};
-  moss.loadTexture();
-
-  // Used when we don't want to use a texture image
-  Texture white{"assets/textures/white.png"};
-  white.loadTexture();
-
-  Texture ogre_t{"assets/textures/ogre_diffuse.png"};
+  // Diffuse textures
+  Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png"};
   ogre_t.loadTexture();
 
   // Normal maps
-  Texture ogre_n{"assets/textures/ogre_normalmap.png"};
+  Texture ogre_n{"assets/textures/normal/ogre_normalmap.png"};
   ogre_n.loadTexture();
+
+  // Height Maps
+  Texture ogre_h{"assets/textures/height/ogre_heightmap.png"};
+  ogre_h.loadTexture();
+  Texture white{"assets/textures/other/white.png"};
+  white.loadTexture();
 
   program.setUniform("BaseTex", 0);
   program.setUniform("NormalMap", 1);
+  program.setUniform("HeightMap", 2);
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -138,6 +136,7 @@ int main() {
     program.setObjectUniforms(model, cam.calculateViewMatrix(), matteMaterial);
     ogre_t.useTexture();
     ogre_n.useTexture(GL_TEXTURE1);
+    ogre_h.useTexture(GL_TEXTURE2);
     ogre.renderModel();
     checkGL("after draw");
 
