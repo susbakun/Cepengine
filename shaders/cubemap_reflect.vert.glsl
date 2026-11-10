@@ -1,0 +1,21 @@
+#version 410
+
+layout (location = 0) in vec3 VertexPosition;
+layout (location = 1) in vec3 VertexNormal;
+
+uniform vec3 WorldCameraPosition;
+uniform mat4 ModelMatrix;
+uniform mat4 ViewMatrix;
+uniform mat4 ProjectionMatrix;
+
+out vec3 ReflectDir;
+
+
+void main() {
+    vec3 worldPos = vec3(ModelMatrix * vec4(VertexPosition, 1.0));
+    vec3 worldNorm = vec3(ModelMatrix * vec4(VertexNormal, 0.0));
+    vec3 worldView = normalize(WorldCameraPosition - worldPos);
+    ReflectDir = reflect(-worldView, worldNorm);
+
+    gl_Position = ProjectionMatrix * ViewMatrix * ModelMatrix * vec4(VertexPosition, 1.0);
+}

@@ -42,8 +42,8 @@ GLint Window::initilize() {
   glfwSetInputMode(m_window.get(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
   setCallbacks();
 
-  glEnable(GL_DEPTH_TEST);
   glEnable(GL_CULL_FACE);
+  glCullFace(GL_BACK);
   glFrontFace(GL_CCW);
 
   glViewport(0, 0, m_bufferWidth, m_bufferHeight);

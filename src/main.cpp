@@ -52,8 +52,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/perfrag.vert.glsl");
-    program.compileShader("shaders/perfrag.frag.glsl");
+    program.compileShader("shaders/cubemap_reflect.vert.glsl");
+    program.compileShader("shaders/cubemap_reflect.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -73,9 +73,12 @@ int main() {
   program.setUniform("Spot.Exponent", 50.0f);
   program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
-  program.setUniform("BaseTex", 0);
-  program.setUniform("NormalMap", 1);
-  program.setUniform("HeightMap", 2);
+  program.setUniform("ReflectFactor", 0.85f);
+  program.setUniform("MaterialColor", glm::vec4(0.5f, 0.5f, 0.5f, 1.0f));
+
+  program.setUniform("CubeMapTex", 0);
+  // program.setUniform("NormalMap", 1);
+  // program.setUniform("HeightMap", 2);
 
   GLSLProgram skyboxProgram;
   try {
@@ -163,9 +166,12 @@ int main() {
     program.use();
     program.setFrameUniforms(projectionMatrix, viewMatrix);
     program.setObjectUniforms(modelMatrix, viewMatrix, matteMaterial);
-    ogre_t.useTexture();
-    ogre_n.useTexture(GL_TEXTURE1);
-    ogre_h.useTexture(GL_TEXTURE2);
+    // ogre_t.useTexture();
+    // ogre_n.useTexture(GL_TEXTURE1);
+    // ogre_h.useTexture(GL_TEXTURE2);
+    program.setUniform("WorldCameraPosition", cam.getCameraPosition());
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
     ogre.renderModel();
     checkGL("after draw");
 
