@@ -90,6 +90,9 @@ vec3 phongModel() {
 
     vec3 n = texture(NormalMap, tc).rgb;
     n = normalize(2.0 * n - 1.0);
+    if (!gl_FrontFacing) {
+        n = -n;
+    }
 
     vec3 ambient = Light.La * Material.Ka * texColor;
 
@@ -119,6 +122,9 @@ vec3 spotLight() {
     
     vec3 n = texture(NormalMap, tc).rgb;
     n = normalize(2.0 * n - 1.0);
+    if (!gl_FrontFacing) {
+        n = -n;
+    }
 
     vec3 ambient = Spot.La * Material.Ka * texColor;
 

@@ -275,8 +275,8 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
   // SpotLight
   glm::vec4 spotWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0};
   setUniform("Spot.Position", glm::vec4(viewMatrix * spotWorldPos));
-  glm::vec3 spotDirWorld{glm::normalize(glm::vec4(0.0f) - spotWorldPos)};
-  setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
+  glm::vec3 target{0.0f, 0.0f, -2.0f};
+  glm::vec3 spotDirWorld{glm::normalize(target - glm::vec3(spotWorldPos))};
 
   // Matrices
   setUniform("ViewMatrix", viewMatrix);
