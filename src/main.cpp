@@ -14,6 +14,7 @@
 #include "glslprogram.hpp"
 #include "material.hpp"
 #include "model.hpp"
+#include "skybox.hpp"
 #include "texture.hpp"
 #include "window.hpp"
 
@@ -60,17 +61,6 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
-             glm::vec3{0.0f, 1.0f, 0.0f},
-             -90.0f,
-             0.0f,
-             45.0f,
-             3.5f,
-             1.0f};
-
-  glm::mat4 model{glm::mat4(1.0f)};
-  model = glm::translate(model, glm::vec3(0.0f, 0.0f, -2.0f));
-
   // LightsInfo
   program.setUniform("Light.La", glm::vec3(0.1f));
   program.setUniform("Light.Ld", glm::vec3(0.9f));
@@ -82,6 +72,33 @@ int main() {
   program.setUniform("Spot.Ls", glm::vec3(1.0f));
   program.setUniform("Spot.Exponent", 50.0f);
   program.setUniform("Spot.Cutoff", glm::radians(15.0f));
+
+  program.setUniform("BaseTex", 0);
+  program.setUniform("NormalMap", 1);
+  program.setUniform("HeightMap", 2);
+
+  GLSLProgram skyboxProgram;
+  try {
+    skyboxProgram.compileShader("shaders/skybox.vert.glsl");
+    skyboxProgram.compileShader("shaders/skybox.frag.glsl");
+    skyboxProgram.link();
+    skyboxProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  skyboxProgram.setUniform("SkyBoxTex", 0);
+
+  Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
+
+  Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
+             glm::vec3{0.0f, 1.0f, 0.0f},
+             -90.0f,
+             0.0f,
+             45.0f,
+             3.5f,
+             1.0f};
 
   Material copperMaterial{glm::vec3{0.9f, 0.5f, 0.3f},
                           glm::vec3{0.9f, 0.5f, 0.3f},
@@ -105,12 +122,9 @@ int main() {
   // Height Maps
   Texture ogre_h{"assets/textures/height/ogre_heightmap.png"};
   ogre_h.loadTexture();
-  Texture white{"assets/textures/other/white.png"};
-  white.loadTexture();
 
-  program.setUniform("BaseTex", 0);
-  program.setUniform("NormalMap", 1);
-  program.setUniform("HeightMap", 2);
+  glm::mat4 modelMatrix{glm::mat4(1.0f)};
+  modelMatrix = glm::translate(modelMatrix, glm::vec3{0.0f, 0.0f, -2.0f});
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -132,8 +146,23 @@ int main() {
                              mainWindow.getBufferHeight(),
                          0.1f, 100.0f)};
 
-    program.setFrameUniforms(projectionMatrix, cam.calculateViewMatrix());
-    program.setObjectUniforms(model, cam.calculateViewMatrix(), matteMaterial);
+    glm::mat4 viewMatrix{cam.calculateViewMatrix()};
+
+    // Rendering skybox
+    glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
+    skyboxProgram.use();
+    glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
+    skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
+    skybox.m_mesh.renderMesh();
+    checkGL("after draw");
+    glDepthMask(GL_TRUE);
+
+    // main scene
+    program.use();
+    program.setFrameUniforms(projectionMatrix, viewMatrix);
+    program.setObjectUniforms(modelMatrix, viewMatrix, matteMaterial);
     ogre_t.useTexture();
     ogre_n.useTexture(GL_TEXTURE1);
     ogre_h.useTexture(GL_TEXTURE2);

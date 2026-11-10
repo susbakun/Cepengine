@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-float angle = 45.0f;
+float angle = 47.0f;
 
 namespace GLSLShaderInfo {
 std::map<std::string, GLSLShaderType> extensions = {
