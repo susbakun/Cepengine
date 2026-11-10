@@ -1,19 +1,18 @@
+#include <string>
 #define STB_IMAGE_IMPLEMENTATION
 
-#include "texture.hpp"
 #include "stb_image.h"
+#include "texture.hpp"
 #include <array>
 #include <iostream>
 
-Texture::Texture(const std::string &fileLoc) : m_fileLoc{fileLoc} {}
-
-bool Texture::loadTexture(GLint wrapMode) {
+Texture::Texture(const std::string &fileLoc, GLint wrapMode) {
   unsigned char *texData =
-      stbi_load(m_fileLoc.data(), &m_width, &m_height, &m_noComponents, 0);
+      stbi_load(fileLoc.data(), &m_width, &m_height, &m_noComponents, 0);
 
   if (!texData) {
-    std::cerr << "failed to find " << m_fileLoc << "\n";
-    return false;
+    std::cerr << "failed to find " << fileLoc << "\n";
+    return;
   }
 
   GLenum internalFormat, format;
@@ -50,7 +49,7 @@ bool Texture::loadTexture(GLint wrapMode) {
   glBindTexture(GL_TEXTURE_2D, 0);
 
   stbi_image_free(texData);
-  return true;
+  return;
 }
 
 void Texture::useTexture(GLuint textureUnit) const {

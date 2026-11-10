@@ -44,11 +44,9 @@ int main() {
   Mesh ground;
   getGroundMesh(ground, 10.0f);
 
-  Model teapot;
-  teapot.loadModel("assets/models/teapot.obj");
+  Model teapot{"assets/models/teapot.obj"};
 
-  Model ogre;
-  ogre.loadModel("assets/models/ogre.obj");
+  Model ogre{"assets/models/ogre.obj"};
 
   GLSLProgram program;
   try {
@@ -117,15 +115,12 @@ int main() {
 
   // Diffuse textures
   Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png"};
-  ogre_t.loadTexture();
 
   // Normal maps
   Texture ogre_n{"assets/textures/normal/ogre_normalmap.png"};
-  ogre_n.loadTexture();
 
   // Height Maps
   Texture ogre_h{"assets/textures/height/ogre_heightmap.png"};
-  ogre_h.loadTexture();
 
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
   modelMatrix = glm::translate(modelMatrix, glm::vec3{0.0f, 0.0f, -2.0f});

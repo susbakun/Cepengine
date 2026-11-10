@@ -8,7 +8,7 @@
 
 #include <glm/glm.hpp>
 
-void Model::loadModel(const std::string &fileName) {
+Model::Model(const std::string &fileName) {
   Assimp::Importer importer;
   const aiScene *scene{
       importer.ReadFile(fileName, aiProcess_Triangulate | aiProcess_FlipUVs |
@@ -95,10 +95,6 @@ void Model::loadMaterials(const aiScene *scene) {
       if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS) {
         std::string texturePath{std::format("assets/textures/{}", path.data)};
         m_textureList[i] = std::make_unique<Texture>(texturePath);
-
-        if (!m_textureList[i]->loadTexture()) {
-          std::cerr << "Failed to load texutre at: " << texturePath << "\n";
-        }
       }
     }
     if (material->GetTextureCount(aiTextureType_HEIGHT)) {
@@ -106,10 +102,6 @@ void Model::loadMaterials(const aiScene *scene) {
       if (material->GetTexture(aiTextureType_HEIGHT, 0, &path) == AI_SUCCESS) {
         std::string texturePath{std::format("assets/textures/{}", path.data)};
         m_normalMapList[i] = std::make_unique<Texture>(texturePath);
-
-        if (!m_normalMapList[i]->loadTexture()) {
-          std::cerr << "Failed to load texutre at: " << texturePath << "\n";
-        }
       }
     }
   }

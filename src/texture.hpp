@@ -5,9 +5,7 @@
 
 class Texture {
 public:
-  Texture(const std::string &fileLoc);
-
-  bool loadTexture(GLint wrapMode = GL_REPEAT);
+  Texture(const std::string &fileLoc, GLint wrapMode = GL_REPEAT);
 
   void useTexture(GLuint textureUnit = GL_TEXTURE0) const;
   void clearTexture();
@@ -20,6 +18,4 @@ private:
   int m_width{};
   int m_height{};
   int m_noComponents{};
-
-  const std::string m_fileLoc{};
 };

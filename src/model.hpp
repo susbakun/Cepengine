@@ -12,9 +12,7 @@
 
 class Model {
 public:
-  Model() = default;
-
-  void loadModel(const std::string &fileName);
+  Model(const std::string &fileName);
   void renderModel() const;
 
 private:
