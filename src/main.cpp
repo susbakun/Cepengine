@@ -18,7 +18,7 @@
 #include "texture.hpp"
 #include "window.hpp"
 
-void getGroundMesh(Mesh &mesh, float halfSize = 10.0f, float uvRepeat = 1.0f) {
+Mesh getGroundMesh(float halfSize = 10.0f, float uvRepeat = 1.0f) {
   const float s = halfSize;
 
   // position (x, y, z)   normal (x, y, z)   uv (u, v)
@@ -34,15 +34,14 @@ void getGroundMesh(Mesh &mesh, float halfSize = 10.0f, float uvRepeat = 1.0f) {
       0, 1, 2, 0, 2, 3,
   };
 
-  mesh.createMesh(vertices, indices);
+  return Mesh{vertices, indices};
 }
 
 int main() {
   Window mainWindow{};
   mainWindow.initilize();
 
-  Mesh ground;
-  getGroundMesh(ground, 10.0f);
+  Mesh ground{getGroundMesh(10.0f)};
 
   Model teapot{"assets/models/teapot.obj"};
 
@@ -154,7 +153,7 @@ int main() {
     skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
-    skybox.m_mesh.renderMesh();
+    skybox.m_mesh->renderMesh();
     checkGL("after draw");
     glDepthMask(GL_TRUE);
 

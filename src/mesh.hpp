@@ -5,10 +5,11 @@
 
 class Mesh {
 public:
-  Mesh() = default;
+  Mesh(const std::vector<GLfloat> &vertices,
+       const std::vector<GLuint> &indices);
 
-  void createMesh(const std::vector<GLfloat> &vertices,
-                  const std::vector<GLuint> &indices);
+  Mesh(const Mesh &) = delete;
+  Mesh &operator=(const Mesh &) = delete;
 
   void renderMesh() const;
   void renderMeshViaArrayBuffer() const;

@@ -1,7 +1,7 @@
 #include "mesh.hpp"
 
-void Mesh::createMesh(const std::vector<GLfloat> &vertices,
-                      const std::vector<GLuint> &indices) {
+Mesh::Mesh(const std::vector<GLfloat> &vertices,
+           const std::vector<GLuint> &indices) {
 
   m_indexCount = indices.size();
   m_verticesCount = vertices.size() / 12;

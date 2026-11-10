@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <iostream>
+#include <memory>
 #include <string>
 
 Skybox::Skybox(const std::string &fileName, const std::string &extension) {
@@ -61,6 +62,5 @@ Skybox::Skybox(const std::string &fileName, const std::string &extension) {
   };
   // clang-format on
 
-  m_mesh = Mesh{};
-  m_mesh.createMesh(skyboxVertices, skyboxIndices);
+  m_mesh = std::make_unique<Mesh>(skyboxVertices, skyboxIndices);
 }

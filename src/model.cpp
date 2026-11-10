@@ -75,8 +75,7 @@ void Model::loadMesh(const aiMesh *mesh) {
     }
   }
 
-  auto newMesh{std::make_unique<Mesh>()};
-  newMesh->createMesh(vertices, indices);
+  auto newMesh{std::make_unique<Mesh>(vertices, indices)};
   checkGL("after creating mesh");
 
   m_meshList.push_back(std::move(newMesh));

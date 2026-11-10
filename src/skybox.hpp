@@ -1,5 +1,6 @@
 #include <glad/gl.h>
 
+#include <memory>
 #include <string>
 
 #include <glm/glm.hpp>
@@ -12,6 +13,6 @@ class Skybox {
 public:
   Skybox(const std::string &fileName, const std::string &extension);
 
-  Mesh m_mesh;
-  GLuint m_textureId;
+  std::unique_ptr<Mesh> m_mesh{};
+  GLuint m_textureId{};
 };
