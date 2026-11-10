@@ -73,8 +73,9 @@ int main() {
   program.setUniform("Spot.Exponent", 50.0f);
   program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
-  program.setUniform("ReflectFactor", 0.85f);
-  program.setUniform("MaterialColor", glm::vec4(0.5f, 0.5f, 0.5f, 1.0f));
+  // Material
+  program.setUniform("Material.Eta", 0.94f);
+  program.setUniform("Material.ReflectionFactor", 0.1f);
 
   program.setUniform("CubeMapTex", 0);
   // program.setUniform("NormalMap", 1);
@@ -172,7 +173,7 @@ int main() {
     program.setUniform("WorldCameraPosition", cam.getCameraPosition());
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
-    ogre.renderModel();
+    teapot.renderModel();
     checkGL("after draw");
 
     mainWindow.swapBuffers();
