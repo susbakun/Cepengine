@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-float angle = 0.0f;
+float angle = 45.0f;
 
 namespace GLSLShaderInfo {
 std::map<std::string, GLSLShaderType> extensions = {
@@ -268,10 +268,6 @@ void GLSLProgram::setUniform(const std::string &name, GLuint val) {
 
 void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
                                    const glm::mat4 &viewMatrix) {
-  angle += 0.25 * 0.01f;
-  if (angle > glm::two_pi<float>())
-    angle -= glm::two_pi<float>();
-
   // Light
   glm::vec4 lightWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0f};
   setUniform("Light.Position", viewMatrix * lightWorldPos);

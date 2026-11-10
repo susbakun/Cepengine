@@ -41,46 +41,97 @@ uniform struct MaterialInfo {
 
 out vec4 FragColor;
 
-vec3 phongModel(vec3 n) {
-    // ambient
-    vec3 ambient = Light.La * Material.Ka;
-    
-    // Diffuse
+const float bumpScale = 0.015;
+
+
+
+vec2 findOffset(vec3 v, out float height) {
+    int nSteps = int(mix(60, 10, abs(v.z)));
+    float htStep = 1.0 / nSteps;
+    vec2 deltaT = (v.xy * bumpScale) / (v.z * nSteps);
+    float ht = 1.0;
+    vec2 tc = TexCoords;
+    height = texture(HeightMap, tc).r;
+
+    while (height < ht) {
+        ht -= htStep;
+        tc -= deltaT;
+        height = texture(HeightMap, tc).r;
+    }
+
+    return tc;
+}
+
+bool isOcculuded(float height, vec2 tc, vec3 s) {
+    int nSteps = int(mix(60, 10, abs(s.z)));
+    float htStep = 1.0 / nSteps;
+    vec2 deltaT = (s.xy * bumpScale) / (s.z * nSteps);
+    float ht = height + htStep * 0.5;
+
+    height = texture(HeightMap, tc).r;
+
+    while (height < ht && ht < 1.0) {
+        ht += htStep;
+        tc += deltaT;
+        height = texture(HeightMap, tc).r;
+    }
+
+    return ht < 1.0;
+}
+
+vec3 phongModel() {
     vec3 s = normalize(LightDir);
-
-    float sDotN = max(dot(s, n), 0.0);
-    vec3 diffuse = Light.Ld * Material.Kd * sDotN;
-
-    // Specular
     vec3 v = normalize(ViewDir);
     vec3 h = normalize(v + s); 
-    vec3 spec = Light.Ls * Material.Ks * pow(max(dot(h, n), 0.0), Material.Shininess) * sDotN;
+
+    float height = 1.0;
+    vec2 tc = findOffset(v, height);
+    vec3 texColor = texture(BaseTex, tc).rgb;
+
+    vec3 n = texture(NormalMap, tc).rgb;
+    n = normalize(2.0 * n - 1.0);
+
+    vec3 ambient = Light.La * Material.Ka * texColor;
+
+    vec3 diffuse = vec3(0.0);
+    vec3 spec = vec3(0.0);
+
+    float sDotN = max(dot(s, n), 0.0);
+
+    if (sDotN > 0.0 && !isOcculuded(height, tc, s)) {
+        diffuse = Light.Ld * Material.Kd * sDotN * texColor;
+        spec = Light.Ls * Material.Ks * pow(max(dot(h, n), 0.0), Material.Shininess);
+    }
 
     return ambient + diffuse + spec;
 }
 
-vec3 spotLight(vec3 n) {
-    // ambient
-    vec3 ambient = Spot.La * Material.Ka;
+vec3 spotLight() {
+    vec3 v = normalize(ViewDir);
+    vec3 s = normalize(ObjToSpotDir);
+    vec3 h = normalize(v + s);
+    float cosAng = dot(-s, normalize(SpotDir));
+    float angle = acos(cosAng);
+
+    float height = 1.0;
+    vec2 tc = findOffset(v, height);
+    vec3 texColor = texture(BaseTex, tc).rgb;
+    
+    vec3 n = texture(NormalMap, tc).rgb;
+    n = normalize(2.0 * n - 1.0);
+
+    vec3 ambient = Spot.La * Material.Ka * texColor;
 
     vec3 diffuse = vec3(0.0);
     vec3 spec = vec3(0.0);
     float spotScale = 0.0;
-
-    vec3 s = normalize(ObjToSpotDir);
-
-    float cosAng = dot(-s, normalize(SpotDir));
-    float angle = acos(cosAng);
-    if (angle < Spot.Cutoff) {
+    
+    if (angle < Spot.Cutoff && !isOcculuded(height, tc, s)) {
         spotScale = pow(cosAng, Spot.Exponent);
 
-        // Diffuse
         float sDotN = max(dot(s, n), 0.0);
-        diffuse = Spot.Ld * Material.Kd * sDotN;
-
-        // Specular
-        vec3 v = normalize(ViewDir);
-        vec3 h = normalize(v + s);
+        diffuse = Spot.Ld * Material.Kd * sDotN * texColor;
+        
         spec = Spot.Ls * Material.Ks * pow(max(dot(h, n), 0.0), Material.Shininess) * sDotN;
     }
 
@@ -88,22 +139,7 @@ vec3 spotLight(vec3 n) {
 }
 
 void main() {
-    vec3 v = normalize(ViewDir);
-    float bumpScale = 0.015;
-    float height = texture(HeightMap, TexCoords).r;
-    vec2 delta = v.xy * bumpScale * height / v.z;
-    vec2 tc = TexCoords - delta;
-    vec3 albedo = texture(BaseTex, tc).rgb;
+    vec3 color = phongModel() + spotLight();
 
-    vec3 norm = texture(NormalMap, tc).rgb;
-    norm = normalize(2.0 * norm - 1.0);
-
-    vec3 color;
-    if (gl_FrontFacing) {
-        color = phongModel(norm) + spotLight(norm);
-    } else{
-        color = phongModel(-norm) + spotLight(-norm);
-    }
-
-    FragColor = vec4(albedo * color, 1.0);
+    FragColor = vec4(color, 1.0);
 }
