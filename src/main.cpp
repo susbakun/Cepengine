@@ -75,7 +75,6 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  skyboxProgram.setUniform("SkyBoxTex", 0);
   Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
@@ -145,8 +144,7 @@ int main() {
     skyboxProgram.use();
     glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
     skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
+    skybox.bind_cubemap(skyboxProgram);
     skybox.m_mesh->renderMesh();
     checkGL("after skybox draw");
     glDepthMask(GL_TRUE);

@@ -1,5 +1,7 @@
 #include "skybox.hpp"
+#include "glslprogram.hpp"
 #include "stb_image.h"
+
 #include <array>
 #include <cstddef>
 #include <iostream>
@@ -63,4 +65,9 @@ Skybox::Skybox(const std::string &fileName, const std::string &extension) {
   // clang-format on
 
   m_mesh = std::make_unique<Mesh>(skyboxVertices, skyboxIndices);
+}
+void Skybox::bind_cubemap(GLSLProgram &shader) const {
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_CUBE_MAP, m_textureId);
+  shader.setUniform("SkyBoxTex", 0);
 }
