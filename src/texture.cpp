@@ -7,6 +7,7 @@
 #include <iostream>
 
 Texture::Texture(const std::string &fileLoc, GLint wrapMode) {
+  stbi_set_flip_vertically_on_load(1);
   unsigned char *texData =
       stbi_load(fileLoc.data(), &m_width, &m_height, &m_noComponents, 0);
 

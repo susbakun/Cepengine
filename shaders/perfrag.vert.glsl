@@ -3,7 +3,7 @@
 layout (location = 0) in vec3 VertexPosition;
 layout (location = 1) in vec3 VertexNormal;
 layout (location = 2) in vec2 VertexTextures;
-layout (location = 3) in vec3 VertexTangent;
+layout (location = 3) in vec4 VertexTangent;
 
 uniform struct LightInfo {
     vec4 Position; // Light position in cam coords
@@ -41,6 +41,7 @@ void main() {
     tang = normalize(tang - norm * dot(norm, tang));
     // Compute the binormal
     vec3 binormal = normalize(cross(norm, tang));
+    binormal = VertexTangent.w > 0.0 ? binormal : -binormal;
 
     // Matrix for transformation to tangent space
     mat3 toObjectLocal = mat3(

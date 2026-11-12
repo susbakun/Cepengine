@@ -13,6 +13,7 @@
 #include "check.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
+#include "mesh.hpp"
 #include "model.hpp"
 #include "skybox.hpp"
 #include "texture.hpp"
@@ -21,15 +22,15 @@
 Mesh getGroundMesh(float halfSize = 10.0f, float uvRepeat = 1.0f) {
   const float s = halfSize;
 
-  // position (x, y, z)   normal (x, y, z)   uv (u, v)
+  // position (3), normal (3), uv (2), tangent (4)
   std::vector<GLfloat> vertices = {
-      -s, 0.0f, -s, 0.0f, 1.0f, 0.0f, 0.0f,     0.0f,
-      -s, 0.0f, s,  0.0f, 1.0f, 0.0f, 0.0f,     uvRepeat,
-      s,  0.0f, s,  0.0f, 1.0f, 0.0f, uvRepeat, uvRepeat,
-      s,  0.0f, -s, 0.0f, 1.0f, 0.0f, uvRepeat, 0.0f,
+      -s,   0.0f, -s,   0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,     0.0f,     0.0f,
+      1.0f, -s,   0.0f, s,    0.0f, 1.0f, 0.0f, 0.0f, uvRepeat, 1.0f,     0.0f,
+      0.0f, 1.0f, s,    0.0f, s,    0.0f, 1.0f, 0.0f, uvRepeat, uvRepeat, 1.0f,
+      0.0f, 0.0f, 1.0f, s,    0.0f, -s,   0.0f, 1.0f, 0.0f,     uvRepeat, 0.0f,
+      1.0f, 0.0f, 0.0f, 1.0f,
   };
 
-  // Counter-clockwise when viewed from above, so the front face points up.
   std::vector<GLuint> indices = {
       0, 1, 2, 0, 2, 3,
   };
@@ -43,8 +44,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/perfrag.vert.glsl");
-    program.compileShader("shaders/perfrag.frag.glsl");
+    program.compileShader("shaders/projtex.vert.glsl");
+    program.compileShader("shaders/projtex.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -57,12 +58,25 @@ int main() {
   program.setUniform("Light.Ld", glm::vec3(0.9f));
   program.setUniform("Light.Ls", glm::vec3(1.0f));
 
+  // Projector
+  glm::vec3 projPos = glm::vec3(1.5f, 2.5f, 2.0f);
+  glm::vec3 projAt = glm::vec3(0.0f, 0.5f, -2.0f);
+  glm::vec3 projUp = glm::vec3(0.0f, 1.0f, 0.0f);
+  glm::mat4 projView = glm::lookAt(projPos, projAt, projUp);
+  glm::mat4 projProj =
+      glm::perspective(glm::radians(30.0f), 1.0f, 0.2f, 1000.0f);
+  glm::mat4 bias = glm::translate(glm::mat4(1.0f), glm::vec3(0.5f));
+  bias = glm::scale(bias, glm::vec3(0.5f));
+  program.setUniform("ProjectorMatrix", bias * projProj * projView);
+
   // SpotLightInfo
-  program.setUniform("Spot.La", glm::vec3(0.5f));
-  program.setUniform("Spot.Ld", glm::vec3(0.9f));
-  program.setUniform("Spot.Ls", glm::vec3(1.0f));
-  program.setUniform("Spot.Exponent", 50.0f);
-  program.setUniform("Spot.Cutoff", glm::radians(15.0f));
+  // program.setUniform("Spot.La", glm::vec3(0.5f));
+  // program.setUniform("Spot.Ld", glm::vec3(0.9f));
+  // program.setUniform("Spot.Ls", glm::vec3(1.0f));
+  // program.setUniform("Spot.Exponent", 50.0f);
+  // program.setUniform("Spot.Cutoff", glm::radians(15.0f));
+
+  program.setUniform("ProjectorTex", 8);
 
   GLSLProgram skyboxProgram;
   try {
@@ -99,7 +113,7 @@ int main() {
   ogre_m.set("NormalMap", &ogre_n);
   ogre_m.set("HeightMap", &ogre_h);
 
-  // Teapot Material
+  // Teapot
   Model teapot{"assets/models/teapot.obj"};
   Material teapot_m{};
   Texture white{"assets/textures/other/white.png"};
@@ -111,11 +125,24 @@ int main() {
   teapot_m.set("NormalMap", &white);
   teapot_m.set("HeightMap", &white);
 
+  // Ground
+  Mesh ground{getGroundMesh()};
+  Material ground_m{};
+  ground_m.set("Material.Ka", glm::vec3{0.5f});
+  ground_m.set("Material.Kd", glm::vec3{0.5f});
+  ground_m.set("Material.Ks", glm::vec3{1.0f});
+  ground_m.set("Material.Shininess", 50.0f);
+  ground_m.set("BaseTex", &white);
+  ground_m.set("NormalMap", &white);
+  ground_m.set("HeightMap", &white);
+
+  // Textures
+  Texture flower{"assets/textures/diffuse/flower.png", GL_CLAMP_TO_BORDER};
+
   double deltaTime{0.0};
   double lastTime{0.0};
 
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
-  modelMatrix = glm::translate(modelMatrix, glm::vec3{0.0f, 0.0f, -2.0f});
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -140,21 +167,25 @@ int main() {
     glm::mat4 viewMatrix{cam.calculateViewMatrix()};
 
     // Rendering skybox
-    glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
-    skyboxProgram.use();
-    glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
-    skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
-    skybox.bind_cubemap(skyboxProgram);
-    skybox.m_mesh->renderMesh();
-    checkGL("after skybox draw");
-    glDepthMask(GL_TRUE);
+    // glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
+    // skyboxProgram.use();
+    // glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
+    // skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
+    // skybox.bind_cubemap(skyboxProgram);
+    // skybox.m_mesh->renderMesh();
+    // checkGL("after skybox draw");
+    // glDepthMask(GL_TRUE);
 
     // main scene
     program.use();
+
+    flower.useTexture(8);
+
+    modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
     program.setFrameUniforms(projectionMatrix, viewMatrix);
     program.setObjectUniforms(modelMatrix, viewMatrix);
-    ogre_m.bind(program);
-    ogre.renderModel();
+    teapot_m.bind(program);
+    teapot.renderModel();
     checkGL("after ogre draw");
 
     mainWindow.swapBuffers();
