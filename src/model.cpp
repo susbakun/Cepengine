@@ -2,7 +2,6 @@
 #include "check.hpp"
 #include "texture.hpp"
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <print>
 

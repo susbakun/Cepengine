@@ -71,8 +71,7 @@ int main() {
   program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
   // Material
-  program.setUniform("Material.Eta", 0.94f);
-  program.setUniform("Material.ReflectionFactor", 0.1f);
+  program.setUniform("Material.Eta", 1.0f / 1.5f); // air to diamond
 
   program.setUniform("CubeMapTex", 0);
   // program.setUniform("NormalMap", 1);
@@ -167,7 +166,7 @@ int main() {
     program.setUniform("WorldCameraPosition", cam.getCameraPosition());
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
-    teapot.renderModel();
+    ogre.renderModel();
     checkGL("after draw");
 
     mainWindow.swapBuffers();
