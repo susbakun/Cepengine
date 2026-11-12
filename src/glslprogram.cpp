@@ -279,6 +279,11 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
   // glm::vec3 spotDirWorld{glm::normalize(target - glm::vec3(spotWorldPos))};
   // setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
 
+  // Projector
+  glm::vec3 projPosEye =
+      glm::vec3(viewMatrix * glm::vec4(glm::vec3(1.5f, 2.5f, 2.0f), 1.0f));
+  setUniform("ProjPosEye", projPosEye);
+
   // Matrices
   setUniform("ViewMatrix", viewMatrix);
   setUniform("ProjectionMatrix", projectionMatrix);

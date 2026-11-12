@@ -5,6 +5,7 @@ in vec3 EyeNormal;
 in vec4 ProjTexCoord;
 
 
+uniform vec3 ProjPosEye;
 uniform sampler2D ProjectorTex;
 
 uniform struct LightInfo {
@@ -49,8 +50,10 @@ out vec4 FragColor;
 void main() {
     vec3 color = phongModel(vec3(EyePosition), EyeNormal);
 
+    vec3 toProjector = normalize(ProjPosEye - EyePosition.xyz);
+
     vec4 projTexColor = vec4(0.0);
-    if (ProjTexCoord.w > 0.0) 
+    if (ProjTexCoord.z > 0.0 && ProjTexCoord.z < ProjTexCoord.w && dot(EyeNormal, toProjector) > 0.0) 
         projTexColor = textureProj(ProjectorTex, ProjTexCoord);
 
     FragColor = vec4(color, 1.0) + projTexColor * 0.5;
