@@ -41,16 +41,10 @@ int main() {
   Window mainWindow{};
   mainWindow.initilize();
 
-  Mesh ground{getGroundMesh(10.0f)};
-
-  Model teapot{"assets/models/teapot.obj"};
-
-  Model ogre{"assets/models/ogre.obj"};
-
   GLSLProgram program;
   try {
-    program.compileShader("shaders/cubemap_reflect.vert.glsl");
-    program.compileShader("shaders/cubemap_reflect.frag.glsl");
+    program.compileShader("shaders/perfrag.vert.glsl");
+    program.compileShader("shaders/perfrag.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -70,13 +64,6 @@ int main() {
   program.setUniform("Spot.Exponent", 50.0f);
   program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
-  // Material
-  program.setUniform("Material.Eta", 1.0f / 1.5f); // air to diamond
-
-  program.setUniform("CubeMapTex", 0);
-  // program.setUniform("NormalMap", 1);
-  // program.setUniform("HeightMap", 2);
-
   GLSLProgram skyboxProgram;
   try {
     skyboxProgram.compileShader("shaders/skybox.vert.glsl");
@@ -89,7 +76,6 @@ int main() {
   }
 
   skyboxProgram.setUniform("SkyBoxTex", 0);
-
   Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
@@ -100,25 +86,34 @@ int main() {
              3.5f,
              1.0f};
 
-  Material copperMaterial{glm::vec3{0.9f, 0.5f, 0.3f},
-                          glm::vec3{0.9f, 0.5f, 0.3f},
-                          glm::vec3{1.0f, 1.0f, 1.0f}, 128.0f};
+  // Ogre
+  Model ogre{"assets/models/ogre.obj"};
+  Material ogre_m{};
+  Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png"};
+  Texture ogre_n{"assets/textures/normal/ogre_normalmap.png"};
+  Texture ogre_h{"assets/textures/height/ogre_heightmap.png"};
+  ogre_m.set("Material.Ka", glm::vec3{0.5f});
+  ogre_m.set("Material.Kd", glm::vec3{0.5f});
+  ogre_m.set("Material.Ks", glm::vec3{1.0f});
+  ogre_m.set("Material.Shininess", 128.0f);
+  ogre_m.set("BaseTex", &ogre_t);
+  ogre_m.set("NormalMap", &ogre_n);
+  ogre_m.set("HeightMap", &ogre_h);
 
-  Material matteMaterial{glm::vec3{0.3f, 0.3f, 0.3f},
-                         glm::vec3{0.4f, 0.4f, 0.4f},
-                         glm::vec3{0.05f, 0.05f, 0.05f}, 4.0f};
+  // Teapot Material
+  Model teapot{"assets/models/teapot.obj"};
+  Material teapot_m{};
+  Texture white{"assets/textures/other/white.png"};
+  teapot_m.set("Material.Ka", glm::vec3{0.9f, 0.5f, 0.3f});
+  teapot_m.set("Material.Kd", glm::vec3{0.9f, 0.5f, 0.3f});
+  teapot_m.set("Material.Ks", glm::vec3{1.0f, 1.0f, 1.0f});
+  teapot_m.set("Material.Shininess", 128.0f);
+  teapot_m.set("BaseTex", &white);
+  teapot_m.set("NormalMap", &white);
+  teapot_m.set("HeightMap", &white);
 
   double deltaTime{0.0};
   double lastTime{0.0};
-
-  // Diffuse textures
-  Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png"};
-
-  // Normal maps
-  Texture ogre_n{"assets/textures/normal/ogre_normalmap.png"};
-
-  // Height Maps
-  Texture ogre_h{"assets/textures/height/ogre_heightmap.png"};
 
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
   modelMatrix = glm::translate(modelMatrix, glm::vec3{0.0f, 0.0f, -2.0f});
@@ -153,21 +148,16 @@ int main() {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
     skybox.m_mesh->renderMesh();
-    checkGL("after draw");
+    checkGL("after skybox draw");
     glDepthMask(GL_TRUE);
 
     // main scene
     program.use();
     program.setFrameUniforms(projectionMatrix, viewMatrix);
-    program.setObjectUniforms(modelMatrix, viewMatrix, matteMaterial);
-    // ogre_t.useTexture();
-    // ogre_n.useTexture(GL_TEXTURE1);
-    // ogre_h.useTexture(GL_TEXTURE2);
-    program.setUniform("WorldCameraPosition", cam.getCameraPosition());
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.m_textureId);
+    program.setObjectUniforms(modelMatrix, viewMatrix);
+    ogre_m.bind(program);
     ogre.renderModel();
-    checkGL("after draw");
+    checkGL("after ogre draw");
 
     mainWindow.swapBuffers();
 

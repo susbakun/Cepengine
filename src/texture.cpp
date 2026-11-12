@@ -53,7 +53,7 @@ Texture::Texture(const std::string &fileLoc, GLint wrapMode) {
 }
 
 void Texture::useTexture(GLuint textureUnit) const {
-  glActiveTexture(textureUnit);
+  glActiveTexture(GL_TEXTURE0 + textureUnit);
   glBindTexture(GL_TEXTURE_2D, m_textureId);
 }
 

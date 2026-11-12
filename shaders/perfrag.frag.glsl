@@ -44,7 +44,6 @@ out vec4 FragColor;
 const float bumpScale = 0.015;
 
 
-
 vec2 findOffset(vec3 v, out float height) {
     int nSteps = int(mix(60, 10, abs(v.z)));
     float htStep = 1.0 / nSteps;

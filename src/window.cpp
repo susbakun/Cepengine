@@ -43,6 +43,7 @@ GLint Window::initilize() {
   setCallbacks();
 
   glEnable(GL_CULL_FACE);
+  glEnable(GL_DEPTH_TEST);
   glCullFace(GL_BACK);
   glFrontFace(GL_CCW);
 

@@ -277,6 +277,7 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
   setUniform("Spot.Position", glm::vec4(viewMatrix * spotWorldPos));
   glm::vec3 target{0.0f, 0.0f, -2.0f};
   glm::vec3 spotDirWorld{glm::normalize(target - glm::vec3(spotWorldPos))};
+  setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
 
   // Matrices
   setUniform("ViewMatrix", viewMatrix);
@@ -284,16 +285,9 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
 }
 
 void GLSLProgram::setObjectUniforms(const glm::mat4 &modelMatrix,
-                                    const glm::mat4 &viewMatrix,
-                                    const Material &mat) {
+                                    const glm::mat4 &viewMatrix) {
   glm::mat4 mv{viewMatrix * modelMatrix};
   glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
-
-  // Material
-  setUniform("Material.Ka", mat.m_ka);
-  setUniform("Material.Kd", mat.m_kd);
-  setUniform("Material.Ks", mat.m_ks);
-  setUniform("Material.Shininess", mat.m_shininess);
 
   // Matrices
   setUniform("ModelMatrix", modelMatrix);
