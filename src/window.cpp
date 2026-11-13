@@ -54,6 +54,8 @@ GLint Window::initilize() {
   return 0;
 }
 
+GLFWwindow &Window::getWindow() const { return *m_window; }
+
 GLint Window::getBufferWidth() const { return m_bufferWidth; }
 
 GLint Window::getBufferHeight() const { return m_bufferHeight; }

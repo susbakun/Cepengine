@@ -53,6 +53,32 @@ Texture::Texture(const std::string &fileLoc, GLint wrapMode) {
   return;
 }
 
+Texture::Texture(int width, int height, int noComponents)
+    : m_width{width}, m_height{height}, m_noComponents{noComponents} {
+
+  GLenum internalFormat, format;
+  if (noComponents == 1) {
+    internalFormat = GL_RED;
+    format = GL_RED;
+  } else if (noComponents == 3) {
+    internalFormat = GL_RGB8;
+    format = GL_RGB;
+  } else if (noComponents == 4) {
+    internalFormat = GL_RGBA8;
+    format = GL_RGBA;
+  }
+
+  glGenTextures(1, &m_textureId);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_textureId);
+  glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format,
+               GL_UNSIGNED_BYTE, nullptr);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+}
+
+GLuint Texture::getId() const { return m_textureId; }
+
 void Texture::useTexture(GLuint textureUnit) const {
   glActiveTexture(GL_TEXTURE0 + textureUnit);
   glBindTexture(GL_TEXTURE_2D, m_textureId);

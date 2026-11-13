@@ -18,6 +18,8 @@ public:
 
   GLint initilize();
 
+  GLFWwindow &getWindow() const;
+
   GLint getBufferWidth() const;
   GLint getBufferHeight() const;
 

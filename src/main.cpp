@@ -11,6 +11,7 @@
 
 #include "camera.hpp"
 #include "check.hpp"
+#include "framebuffer.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
@@ -44,8 +45,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/projtex.vert.glsl");
-    program.compileShader("shaders/projtex.frag.glsl");
+    program.compileShader("shaders/rendertotex.vert.glsl");
+    program.compileShader("shaders/rendertotex.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -59,15 +60,15 @@ int main() {
   program.setUniform("Light.Ls", glm::vec3(1.0f));
 
   // Projector
-  glm::vec3 projPos = glm::vec3(1.5f, 2.5f, 2.0f);
-  glm::vec3 projAt = glm::vec3(0.0f, 0.5f, -2.0f);
-  glm::vec3 projUp = glm::vec3(0.0f, 1.0f, 0.0f);
-  glm::mat4 projView = glm::lookAt(projPos, projAt, projUp);
-  glm::mat4 projProj =
-      glm::perspective(glm::radians(30.0f), 1.0f, 0.2f, 1000.0f);
-  glm::mat4 bias = glm::translate(glm::mat4(1.0f), glm::vec3(0.5f));
-  bias = glm::scale(bias, glm::vec3(0.5f));
-  program.setUniform("ProjectorMatrix", bias * projProj * projView);
+  // glm::vec3 projPos = glm::vec3(1.5f, 2.5f, 2.0f);
+  // glm::vec3 projAt = glm::vec3(0.0f, 0.5f, -2.0f);
+  // glm::vec3 projUp = glm::vec3(0.0f, 1.0f, 0.0f);
+  // glm::mat4 projView = glm::lookAt(projPos, projAt, projUp);
+  // glm::mat4 projProj =
+  //     glm::perspective(glm::radians(30.0f), 1.0f, 0.2f, 1000.0f);
+  // glm::mat4 bias = glm::translate(glm::mat4(1.0f), glm::vec3(0.5f));
+  // bias = glm::scale(bias, glm::vec3(0.5f));
+  // program.setUniform("ProjectorMatrix", bias * projProj * projView);
 
   // SpotLightInfo
   // program.setUniform("Spot.La", glm::vec3(0.5f));
@@ -75,8 +76,6 @@ int main() {
   // program.setUniform("Spot.Ls", glm::vec3(1.0f));
   // program.setUniform("Spot.Exponent", 50.0f);
   // program.setUniform("Spot.Cutoff", glm::radians(15.0f));
-
-  program.setUniform("ProjectorTex", 8);
 
   GLSLProgram skyboxProgram;
   try {
@@ -126,15 +125,15 @@ int main() {
   teapot_m.set("HeightMap", &white);
 
   // Ground
-  Mesh ground{getGroundMesh()};
-  Material ground_m{};
-  ground_m.set("Material.Ka", glm::vec3{0.5f});
-  ground_m.set("Material.Kd", glm::vec3{0.5f});
-  ground_m.set("Material.Ks", glm::vec3{1.0f});
-  ground_m.set("Material.Shininess", 50.0f);
-  ground_m.set("BaseTex", &white);
-  ground_m.set("NormalMap", &white);
-  ground_m.set("HeightMap", &white);
+  Mesh rect{getGroundMesh(1.0f)};
+  Material rect_m{};
+  rect_m.set("Material.Ka", glm::vec3{0.5f});
+  rect_m.set("Material.Kd", glm::vec3{0.5f});
+  rect_m.set("Material.Ks", glm::vec3{1.0f});
+  rect_m.set("Material.Shininess", 50.0f);
+  rect_m.set("BaseTex", &white);
+  rect_m.set("NormalMap", &white);
+  rect_m.set("HeightMap", &white);
 
   // Textures
   Texture flower{"assets/textures/diffuse/flower.png", GL_CLAMP_TO_BORDER};
@@ -144,13 +143,17 @@ int main() {
 
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
+  // Framebuffers
+  Framebuffer fboHandle{512, 512};
+
+  int width;
+  int height;
+  glfwGetFramebufferSize(&mainWindow.getWindow(), &width, &height);
+
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
     deltaTime = now - lastTime;
     lastTime = now;
-
-    // draw first and then render
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     glfwPollEvents();
 
@@ -176,17 +179,40 @@ int main() {
     // checkGL("after skybox draw");
     // glDepthMask(GL_TRUE);
 
-    // main scene
+    // Render to Tex
+    fboHandle.use();
+    glViewport(0, 0, fboHandle.getWidth(), fboHandle.getHeight());
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
     program.use();
 
-    flower.useTexture(8);
+    glm::mat4 fboView =
+        glm::lookAt(glm::vec3(0, 2, 0), glm::vec3(0), glm::vec3(0, 0, -1));
+    glm::mat4 fboProj =
+        glm::perspective(glm::radians(60.0f), 1.0f, 0.1f, 10.0f);
+    program.setFrameUniforms(fboProj, fboView);
+    program.setObjectUniforms(glm::mat4(1.0f), fboView);
+    rect_m.bind(program);
+    program.setUniform("RenderTex", 5);
+    flower.useTexture(5);
+    rect.renderMesh();
+    checkGL("after teapot draw");
+
+    // Main scene
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, width, height);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    program.use();
 
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
     program.setFrameUniforms(projectionMatrix, viewMatrix);
     program.setObjectUniforms(modelMatrix, viewMatrix);
     teapot_m.bind(program);
+    program.setUniform("RenderTex", 5);
+    fboHandle.bindTexture(5);
     teapot.renderModel();
-    checkGL("after ogre draw");
+    checkGL("after teapot draw");
 
     mainWindow.swapBuffers();
 

@@ -6,8 +6,12 @@
 class Texture {
 public:
   Texture(const std::string &fileLoc, GLint wrapMode = GL_REPEAT);
+  // Used for fbos
+  Texture(int width, int height, int noComponents);
 
-  void useTexture(GLuint textureUnit = GL_TEXTURE0) const;
+  GLuint getId() const;
+
+  void useTexture(GLuint textureUnit = 0) const;
   void clearTexture();
 
   ~Texture();
