@@ -20,20 +20,22 @@
 #include "texture.hpp"
 #include "window.hpp"
 
-Mesh getGroundMesh(float halfSize = 10.0f, float uvRepeat = 1.0f) {
+Mesh getQuad(float halfSize = 1.0f, float uvRepeat = 1.0f) {
   const float s = halfSize;
 
-  // position (3), normal (3), uv (2), tangent (4)
+  // clang-format off
+  // position (3)    normal (3)      uv (2)               tangent (4)
   std::vector<GLfloat> vertices = {
-      -s,   0.0f, -s,   0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,     0.0f,     0.0f,
-      1.0f, -s,   0.0f, s,    0.0f, 1.0f, 0.0f, 0.0f, uvRepeat, 1.0f,     0.0f,
-      0.0f, 1.0f, s,    0.0f, s,    0.0f, 1.0f, 0.0f, uvRepeat, uvRepeat, 1.0f,
-      0.0f, 0.0f, 1.0f, s,    0.0f, -s,   0.0f, 1.0f, 0.0f,     uvRepeat, 0.0f,
-      1.0f, 0.0f, 0.0f, 1.0f,
+      -s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-left
+       s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, 0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-right
+       s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-right
+      -s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-left
   };
+  // clang-format on
 
   std::vector<GLuint> indices = {
-      0, 1, 2, 0, 2, 3,
+      0, 1, 2, // counter-clockwise on screen
+      0, 2, 3,
   };
 
   return Mesh{vertices, indices};
@@ -45,8 +47,8 @@ int main() {
 
   GLSLProgram program;
   try {
-    program.compileShader("shaders/rendertotex.vert.glsl");
-    program.compileShader("shaders/rendertotex.frag.glsl");
+    program.compileShader("shaders/perfrag.vert.glsl");
+    program.compileShader("shaders/perfrag.frag.glsl");
     program.link();
     program.use();
   } catch (GLSLProgramException &e) {
@@ -59,23 +61,12 @@ int main() {
   program.setUniform("Light.Ld", glm::vec3(0.9f));
   program.setUniform("Light.Ls", glm::vec3(1.0f));
 
-  // Projector
-  // glm::vec3 projPos = glm::vec3(1.5f, 2.5f, 2.0f);
-  // glm::vec3 projAt = glm::vec3(0.0f, 0.5f, -2.0f);
-  // glm::vec3 projUp = glm::vec3(0.0f, 1.0f, 0.0f);
-  // glm::mat4 projView = glm::lookAt(projPos, projAt, projUp);
-  // glm::mat4 projProj =
-  //     glm::perspective(glm::radians(30.0f), 1.0f, 0.2f, 1000.0f);
-  // glm::mat4 bias = glm::translate(glm::mat4(1.0f), glm::vec3(0.5f));
-  // bias = glm::scale(bias, glm::vec3(0.5f));
-  // program.setUniform("ProjectorMatrix", bias * projProj * projView);
-
   // SpotLightInfo
-  // program.setUniform("Spot.La", glm::vec3(0.5f));
-  // program.setUniform("Spot.Ld", glm::vec3(0.9f));
-  // program.setUniform("Spot.Ls", glm::vec3(1.0f));
-  // program.setUniform("Spot.Exponent", 50.0f);
-  // program.setUniform("Spot.Cutoff", glm::radians(15.0f));
+  program.setUniform("Spot.La", glm::vec3(0.5f));
+  program.setUniform("Spot.Ld", glm::vec3(0.9f));
+  program.setUniform("Spot.Ls", glm::vec3(1.0f));
+  program.setUniform("Spot.Exponent", 50.0f);
+  program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
   GLSLProgram skyboxProgram;
   try {
@@ -89,6 +80,21 @@ int main() {
   }
 
   Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
+
+  // Post process shaders
+  GLSLProgram edgeProgram;
+  try {
+    edgeProgram.compileShader("shaders/edge.vert.glsl");
+    edgeProgram.compileShader("shaders/edge.frag.glsl");
+    edgeProgram.link();
+    edgeProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  edgeProgram.setUniform("EdgeThreshold", 0.05f);
+  edgeProgram.setUniform("RenderTex", 5);
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -125,15 +131,15 @@ int main() {
   teapot_m.set("HeightMap", &white);
 
   // Ground
-  Mesh rect{getGroundMesh(1.0f)};
-  Material rect_m{};
-  rect_m.set("Material.Ka", glm::vec3{0.5f});
-  rect_m.set("Material.Kd", glm::vec3{0.5f});
-  rect_m.set("Material.Ks", glm::vec3{1.0f});
-  rect_m.set("Material.Shininess", 50.0f);
-  rect_m.set("BaseTex", &white);
-  rect_m.set("NormalMap", &white);
-  rect_m.set("HeightMap", &white);
+  Mesh rect{getQuad(1.0f)};
+  Material quad_m{};
+  quad_m.set("Material.Ka", glm::vec3{0.5f});
+  quad_m.set("Material.Kd", glm::vec3{0.5f});
+  quad_m.set("Material.Ks", glm::vec3{1.0f});
+  quad_m.set("Material.Shininess", 50.0f);
+  quad_m.set("BaseTex", &white);
+  quad_m.set("NormalMap", &white);
+  quad_m.set("HeightMap", &white);
 
   // Textures
   Texture flower{"assets/textures/diffuse/flower.png", GL_CLAMP_TO_BORDER};
@@ -144,11 +150,10 @@ int main() {
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
   // Framebuffers
-  Framebuffer fboHandle{512, 512};
-
   int width;
   int height;
   glfwGetFramebufferSize(&mainWindow.getWindow(), &width, &height);
+  Framebuffer fboHandle{width, height};
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -181,26 +186,7 @@ int main() {
 
     // Render to Tex
     fboHandle.use();
-    glViewport(0, 0, fboHandle.getWidth(), fboHandle.getHeight());
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    program.use();
-
-    glm::mat4 fboView =
-        glm::lookAt(glm::vec3(0, 2, 0), glm::vec3(0), glm::vec3(0, 0, -1));
-    glm::mat4 fboProj =
-        glm::perspective(glm::radians(60.0f), 1.0f, 0.1f, 10.0f);
-    program.setFrameUniforms(fboProj, fboView);
-    program.setObjectUniforms(glm::mat4(1.0f), fboView);
-    rect_m.bind(program);
-    program.setUniform("RenderTex", 5);
-    flower.useTexture(5);
-    rect.renderMesh();
-    checkGL("after teapot draw");
-
-    // Main scene
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(0, 0, width, height);
+    glEnable(GL_DEPTH_TEST);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     program.use();
@@ -209,10 +195,20 @@ int main() {
     program.setFrameUniforms(projectionMatrix, viewMatrix);
     program.setObjectUniforms(modelMatrix, viewMatrix);
     teapot_m.bind(program);
-    program.setUniform("RenderTex", 5);
-    fboHandle.bindTexture(5);
     teapot.renderModel();
     checkGL("after teapot draw");
+
+    // Main scene
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glDisable(GL_DEPTH_TEST);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    glDisable(GL_CULL_FACE);
+    edgeProgram.use();
+    fboHandle.bindTexture(5);
+    rect.renderMesh();
+    checkGL("after rect draw");
+    glEnable(GL_CULL_FACE);
 
     mainWindow.swapBuffers();
 
