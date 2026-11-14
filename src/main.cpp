@@ -1,3 +1,5 @@
+#include <array>
+#include <format>
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -41,6 +43,10 @@ Mesh getQuad(float halfSize = 1.0f, float uvRepeat = 1.0f) {
   return Mesh{vertices, indices};
 }
 
+float gauss(float x, float sigma2) {
+  return std::exp(-(x * x) / (2.0f * sigma2));
+}
+
 int main() {
   Window mainWindow{};
   mainWindow.initilize();
@@ -82,19 +88,32 @@ int main() {
   Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
 
   // Post process shaders
-  GLSLProgram edgeProgram;
+  GLSLProgram blurProgram;
   try {
-    edgeProgram.compileShader("shaders/edge.vert.glsl");
-    edgeProgram.compileShader("shaders/edge.frag.glsl");
-    edgeProgram.link();
-    edgeProgram.use();
+    blurProgram.compileShader("shaders/postp.vert.glsl");
+    blurProgram.compileShader("shaders/blur.frag.glsl");
+    blurProgram.link();
+    blurProgram.use();
   } catch (GLSLProgramException &e) {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
 
-  edgeProgram.setUniform("EdgeThreshold", 0.05f);
-  edgeProgram.setUniform("RenderTex", 5);
+  std::array<float, 5> weights{};
+  float sum{0.0f};
+  float sigma2{4.0f};
+  weights[0] = gauss(0, sigma2);
+  for (int i{1}; i < 5; i++) {
+    weights[i] = gauss(i, sigma2);
+    sum += 2 * weights[i];
+  }
+
+  // Normalize the weights and set the uniform
+  for (int i{}; i < 5; i++) {
+    const auto uniformName{std::format("Weight[{}]", i)};
+    blurProgram.setUniform(uniformName, weights[i] / sum);
+  }
+  blurProgram.setUniform("RenderTex", 5);
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -141,9 +160,6 @@ int main() {
   quad_m.set("NormalMap", &white);
   quad_m.set("HeightMap", &white);
 
-  // Textures
-  Texture flower{"assets/textures/diffuse/flower.png", GL_CLAMP_TO_BORDER};
-
   double deltaTime{0.0};
   double lastTime{0.0};
 
@@ -153,7 +169,8 @@ int main() {
   int width;
   int height;
   glfwGetFramebufferSize(&mainWindow.getWindow(), &width, &height);
-  Framebuffer fboHandle{width, height};
+  Framebuffer renderFBO{width, height};
+  Framebuffer intermediateFBO{width, height};
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -185,7 +202,7 @@ int main() {
     // glDepthMask(GL_TRUE);
 
     // Render to Tex
-    fboHandle.use();
+    renderFBO.use();
     glEnable(GL_DEPTH_TEST);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -198,14 +215,25 @@ int main() {
     teapot.renderModel();
     checkGL("after teapot draw");
 
-    // Main scene
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    // Intermediate phase
+    intermediateFBO.use();
     glDisable(GL_DEPTH_TEST);
     glClear(GL_COLOR_BUFFER_BIT);
-
     glDisable(GL_CULL_FACE);
-    edgeProgram.use();
-    fboHandle.bindTexture(5);
+
+    blurProgram.use();
+    blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
+    renderFBO.bindTexture(5);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // Main scene
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    blurProgram.use();
+    blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
+    intermediateFBO.bindTexture(5);
     rect.renderMesh();
     checkGL("after rect draw");
     glEnable(GL_CULL_FACE);
