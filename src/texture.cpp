@@ -53,30 +53,33 @@ Texture::Texture(const std::string &fileLoc, GLint wrapMode) {
   return;
 }
 
-Texture::Texture(int width, int height, int noComponents)
+Texture::Texture(int width, int height, int noComponents, GLint minFilter,
+                 GLint maxFilter, bool hdr)
     : m_width{width}, m_height{height}, m_noComponents{noComponents} {
 
-  GLenum internalFormat, format;
+  GLint internalFormat, format;
   if (noComponents == 1) {
-    internalFormat = GL_RED;
+    internalFormat = hdr ? GL_R32F : GL_R8;
     format = GL_RED;
   } else if (noComponents == 3) {
-    internalFormat = GL_RGB8;
+    internalFormat = hdr ? GL_RGB32F : GL_RGB8;
     format = GL_RGB;
   } else if (noComponents == 4) {
-    internalFormat = GL_RGBA8;
+    internalFormat = hdr ? GL_RGBA32F : GL_RGBA8;
     format = GL_RGBA;
   }
+
+  GLint type{hdr ? GL_FLOAT : GL_UNSIGNED_BYTE};
 
   glGenTextures(1, &m_textureId);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_textureId);
-  glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format,
-               GL_UNSIGNED_BYTE, nullptr);
+  glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, type,
+               nullptr);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, maxFilter);
 }
 
 GLuint Texture::getId() const { return m_textureId; }

@@ -7,7 +7,8 @@ class Texture {
 public:
   Texture(const std::string &fileLoc, GLint wrapMode = GL_REPEAT);
   // Used for fbos
-  Texture(int width, int height, int noComponents);
+  Texture(int width, int height, int noComponents, GLint minFilter = GL_NEAREST,
+          GLint maxFilter = GL_NEAREST, bool hdr = false);
 
   GLuint getId() const;
 

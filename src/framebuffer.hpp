@@ -6,7 +6,11 @@
 
 class Framebuffer {
 public:
-  Framebuffer(GLint width, GLint height);
+  Framebuffer(GLint width, GLint height, int noTextureChannels = 4,
+              GLint minFilter = GL_NEAREST, GLint maxFilter = GL_NEAREST,
+              bool hdrTexture = false);
+
+  Texture &getRenderTex() const;
 
   GLint getWidth() const;
   GLint getHeight() const;
@@ -17,7 +21,7 @@ public:
 
 private:
   GLuint m_fbo{};
-  std::unique_ptr<Texture> m_renderText{nullptr};
+  std::unique_ptr<Texture> m_renderTex{nullptr};
   GLuint m_depthBuf{};
 
   GLint m_width{};

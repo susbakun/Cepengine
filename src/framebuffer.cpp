@@ -3,18 +3,20 @@
 #include <iostream>
 #include <print>
 
-Framebuffer::Framebuffer(GLint width, GLint height)
+Framebuffer::Framebuffer(GLint width, GLint height, int noTextureChannels,
+                         GLint minFilter, GLint maxFilter, bool hdrTexture)
     : m_width{width}, m_height{height} {
   // Generate and bind the framebuffer
   glGenFramebuffers(1, &m_fbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
 
   // Create the texture object
-  m_renderText = std::make_unique<Texture>(width, height, 4);
+  m_renderTex = std::make_unique<Texture>(width, height, noTextureChannels,
+                                          minFilter, maxFilter, hdrTexture);
 
   // Bind the texture to the FBO
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                         m_renderText->getId(), 0);
+                         m_renderTex->getId(), 0);
 
   // Create the depth buffer
   glGenRenderbuffers(1, &m_depthBuf);
@@ -40,11 +42,13 @@ Framebuffer::Framebuffer(GLint width, GLint height)
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
+Texture &Framebuffer::getRenderTex() const { return *m_renderTex; }
+
 GLint Framebuffer::getWidth() const { return m_width; }
 GLint Framebuffer::getHeight() const { return m_height; }
 
 void Framebuffer::bindTexture(GLuint textureUnit) {
-  m_renderText->useTexture(textureUnit);
+  m_renderTex->useTexture(textureUnit);
 }
 
 void Framebuffer::use() const { glBindFramebuffer(GL_FRAMEBUFFER, m_fbo); }

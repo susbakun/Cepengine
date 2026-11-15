@@ -1,5 +1,4 @@
-#include <array>
-#include <format>
+#include <cmath>
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -10,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <vector>
 
 #include "camera.hpp"
 #include "check.hpp"
@@ -51,6 +51,10 @@ int main() {
   Window mainWindow{};
   mainWindow.initilize();
 
+  int width;
+  int height;
+  glfwGetFramebufferSize(&mainWindow.getWindow(), &width, &height);
+
   GLSLProgram program;
   try {
     program.compileShader("shaders/perfrag.vert.glsl");
@@ -88,32 +92,34 @@ int main() {
   Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
 
   // Post process shaders
-  GLSLProgram blurProgram;
+  GLSLProgram hdrProgram;
   try {
-    blurProgram.compileShader("shaders/postp.vert.glsl");
-    blurProgram.compileShader("shaders/blur.frag.glsl");
-    blurProgram.link();
-    blurProgram.use();
+    hdrProgram.compileShader("shaders/postp.vert.glsl");
+    hdrProgram.compileShader("shaders/tonemap.frag.glsl");
+    hdrProgram.link();
+    hdrProgram.use();
   } catch (GLSLProgramException &e) {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
+  const int maxLevel{
+      static_cast<int>(std::floor(std::log2(std::max(width, height))))};
 
-  std::array<float, 5> weights{};
-  float sum{0.0f};
-  float sigma2{4.0f};
-  weights[0] = gauss(0, sigma2);
-  for (int i{1}; i < 5; i++) {
-    weights[i] = gauss(i, sigma2);
-    sum += 2 * weights[i];
-  }
+  hdrProgram.setUniform("MaxLevel", maxLevel);
+  hdrProgram.setUniform("RenderTex", 5);
+  hdrProgram.setUniform("LogLumTex", 6);
 
-  // Normalize the weights and set the uniform
-  for (int i{}; i < 5; i++) {
-    const auto uniformName{std::format("Weight[{}]", i)};
-    blurProgram.setUniform(uniformName, weights[i] / sum);
+  GLSLProgram logLumProgram;
+  try {
+    logLumProgram.compileShader("shaders/postp.vert.glsl");
+    logLumProgram.compileShader("shaders/loglum.frag.glsl");
+    logLumProgram.link();
+    logLumProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
   }
-  blurProgram.setUniform("RenderTex", 5);
+  logLumProgram.setUniform("RenderTex", 5);
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -166,11 +172,9 @@ int main() {
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
   // Framebuffers
-  int width;
-  int height;
-  glfwGetFramebufferSize(&mainWindow.getWindow(), &width, &height);
-  Framebuffer renderFBO{width, height};
-  Framebuffer intermediateFBO{width, height};
+  Framebuffer hdrFBO{width, height, 4, GL_NEAREST, GL_NEAREST, true};
+  Framebuffer logFBO{width,      height, 1, GL_NEAREST_MIPMAP_NEAREST,
+                     GL_NEAREST, true};
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -202,12 +206,11 @@ int main() {
     // glDepthMask(GL_TRUE);
 
     // Render to Tex
-    renderFBO.use();
+    hdrFBO.use();
     glEnable(GL_DEPTH_TEST);
+    glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
     program.use();
-
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
     program.setFrameUniforms(projectionMatrix, viewMatrix);
     program.setObjectUniforms(modelMatrix, viewMatrix);
@@ -215,25 +218,23 @@ int main() {
     teapot.renderModel();
     checkGL("after teapot draw");
 
-    // Intermediate phase
-    intermediateFBO.use();
+    // Intermediate scene
+    logFBO.use();
+    glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
     glClear(GL_COLOR_BUFFER_BIT);
-    glDisable(GL_CULL_FACE);
-
-    blurProgram.use();
-    blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
-    renderFBO.bindTexture(5);
+    logLumProgram.use();
+    hdrFBO.bindTexture(5);
     rect.renderMesh();
     checkGL("after rect draw");
 
     // Main scene
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT);
-
-    blurProgram.use();
-    blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
-    intermediateFBO.bindTexture(5);
+    hdrProgram.use();
+    hdrFBO.bindTexture(5);
+    logFBO.bindTexture(6);
+    glGenerateMipmap(GL_TEXTURE_2D); // Generating mimmaps for loglum texture
     rect.renderMesh();
     checkGL("after rect draw");
     glEnable(GL_CULL_FACE);
