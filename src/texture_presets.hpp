@@ -29,7 +29,7 @@ constexpr TextureDesc Diffuse{
     .wrapS = GL_REPEAT,
     .wrapT = GL_REPEAT,
     .generateMipmaps = true,
-    .sRGB = false, // For now, until I add gamma correction
+    .sRGB = true,
 };
 
 constexpr TextureDesc Data{

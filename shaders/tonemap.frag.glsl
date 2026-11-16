@@ -50,10 +50,12 @@ void main() {
     xyzCol.y = L;
     xyzCol.z = (L * (1 - xyYCol.x - xyYCol.y)) / xyYCol.y;
 
-    vec4 toneMapColor = vec4(xyz2rgb * xyzCol, 1.0);
+    vec3 toneMapColor = vec3(xyz2rgb * xyzCol);
 
-    vec4 blurTex = texture(BlurTex, TexCoords);
+    vec3 blurTex = texture(BlurTex, TexCoords).rgb;
 
+    // Gamma correction
+    vec3 finalColor = pow(toneMapColor + blurTex, vec3(1.0 / 2.2));
 
-    FragColor = toneMapColor + blurTex;
+    FragColor = vec4(finalColor, 1.0);
 }
