@@ -6,46 +6,66 @@
 #include <array>
 #include <iostream>
 
-Texture::Texture(const std::string &fileLoc, GLint wrapMode) {
+Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
   stbi_set_flip_vertically_on_load(1);
+
+  int noComponents{};
   unsigned char *texData =
-      stbi_load(fileLoc.data(), &m_width, &m_height, &m_noComponents, 0);
+      stbi_load(fileLoc.data(), &m_width, &m_height, &noComponents, 0);
 
   if (!texData) {
     std::cerr << "failed to find " << fileLoc << "\n";
     return;
   }
 
-  GLenum internalFormat, format;
-  if (m_noComponents == 1) {
-    internalFormat = GL_RED;
+  GLenum internalFormat{}, format{};
+
+  switch (noComponents) {
+  case 1:
+    internalFormat = GL_R8;
     format = GL_RED;
-  } else if (m_noComponents == 3) {
-    internalFormat = GL_RGB8;
+    break;
+
+  case 2:
+    internalFormat = GL_RG8;
+    format = GL_RG;
+    break;
+
+  case 3:
+    internalFormat = desc.sRGB ? GL_SRGB8 : GL_RGB8;
     format = GL_RGB;
-  } else if (m_noComponents == 4) {
-    internalFormat = GL_RGBA8;
+    break;
+
+  case 4:
+    internalFormat = desc.sRGB ? GL_SRGB8_ALPHA8 : GL_RGBA8;
     format = GL_RGBA;
+    break;
+
+  default:
+    stbi_image_free(texData);
+    throw std::runtime_error("Unsupported texture format");
   }
+
   glGenTextures(1, &m_textureId);
   glBindTexture(GL_TEXTURE_2D, m_textureId);
 
   glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, m_width, m_height, 0, format,
                GL_UNSIGNED_BYTE, texData);
 
-  if (wrapMode == GL_CLAMP_TO_BORDER) {
+  if ((desc.wrapS == GL_CLAMP_TO_BORDER) ||
+      (desc.wrapT == GL_CLAMP_TO_BORDER)) {
     std::array<float, 4> borderColor{0.0f, 0.0f, 0.0f, 0.0f};
     glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR,
                      borderColor.data());
   }
 
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapMode);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
-                  GL_LINEAR_MIPMAP_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, desc.wrapS);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, desc.wrapT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, desc.minFilter);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, desc.magFilter);
 
-  glGenerateMipmap(GL_TEXTURE_2D);
+  if (desc.generateMipmaps)
+    glGenerateMipmap(GL_TEXTURE_2D);
 
   glBindTexture(GL_TEXTURE_2D, 0);
 
@@ -53,33 +73,36 @@ Texture::Texture(const std::string &fileLoc, GLint wrapMode) {
   return;
 }
 
-Texture::Texture(int width, int height, int noComponents, GLint minFilter,
-                 GLint maxFilter, bool hdr)
-    : m_width{width}, m_height{height}, m_noComponents{noComponents} {
+Texture::Texture(int width, int height, const TextureDesc &desc)
+    : m_width{width}, m_height{height} {
 
-  GLint internalFormat, format;
-  if (noComponents == 1) {
-    internalFormat = hdr ? GL_R32F : GL_R8;
+  GLint format, type;
+  if (desc.internalFormat == GL_R32F) {
     format = GL_RED;
-  } else if (noComponents == 3) {
-    internalFormat = hdr ? GL_RGB32F : GL_RGB8;
+    type = GL_FLOAT;
+  } else if (desc.internalFormat == GL_RGB16F) {
     format = GL_RGB;
-  } else if (noComponents == 4) {
-    internalFormat = hdr ? GL_RGBA32F : GL_RGBA8;
+    type = GL_FLOAT;
+  } else if (desc.internalFormat == GL_RGBA16F) {
     format = GL_RGBA;
+    type = GL_FLOAT;
+  } else if (desc.internalFormat == GL_RGBA8) {
+    format = GL_RGBA;
+    type = GL_UNSIGNED_BYTE;
   }
-
-  GLint type{hdr ? GL_FLOAT : GL_UNSIGNED_BYTE};
 
   glGenTextures(1, &m_textureId);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_textureId);
-  glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, type,
-               nullptr);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, maxFilter);
+  glTexImage2D(GL_TEXTURE_2D, 0, desc.internalFormat, width, height, 0, format,
+               type, nullptr);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, desc.wrapS);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, desc.wrapT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, desc.minFilter);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, desc.magFilter);
+
+  if (desc.generateMipmaps)
+    glGenerateMipmap(GL_TEXTURE_2D);
 }
 
 GLuint Texture::getId() const { return m_textureId; }

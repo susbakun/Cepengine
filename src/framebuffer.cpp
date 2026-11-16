@@ -3,16 +3,14 @@
 #include <iostream>
 #include <print>
 
-Framebuffer::Framebuffer(GLint width, GLint height, int noTextureChannels,
-                         GLint minFilter, GLint maxFilter, bool hdrTexture)
+Framebuffer::Framebuffer(GLint width, GLint height, const TextureDesc &tDesc)
     : m_width{width}, m_height{height} {
   // Generate and bind the framebuffer
   glGenFramebuffers(1, &m_fbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
 
   // Create the texture object
-  m_renderTex = std::make_unique<Texture>(width, height, noTextureChannels,
-                                          minFilter, maxFilter, hdrTexture);
+  m_renderTex = std::make_unique<Texture>(width, height, tDesc);
 
   // Bind the texture to the FBO
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,

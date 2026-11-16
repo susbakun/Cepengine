@@ -20,6 +20,7 @@
 #include "model.hpp"
 #include "skybox.hpp"
 #include "texture.hpp"
+#include "texture_presets.hpp"
 #include "window.hpp"
 
 Mesh getQuad(float halfSize = 1.0f, float uvRepeat = 1.0f) {
@@ -213,12 +214,11 @@ int main() {
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
   // Framebuffers
-  Framebuffer hdrFBO{width, height, 4, GL_NEAREST, GL_NEAREST, true};
-  Framebuffer brightPassFBO(width, height, 4, GL_NEAREST, GL_NEAREST, true);
-  Framebuffer horizontalBlurFBO(width, height, 4, GL_NEAREST, GL_NEAREST, true);
-  Framebuffer verticalBlurFBO(width, height, 4, GL_NEAREST, GL_NEAREST, true);
-  Framebuffer logFBO{width,      height, 1, GL_NEAREST_MIPMAP_NEAREST,
-                     GL_NEAREST, true};
+  Framebuffer hdrFBO{width, height, TexturePresets::HDR};
+  Framebuffer brightPassFBO{width, height, TexturePresets::HDR};
+  Framebuffer horizontalBlurFBO{width, height, TexturePresets::HDR};
+  Framebuffer verticalBlurFBO{width, height, TexturePresets::HDR};
+  Framebuffer logFBO{width, height, TexturePresets::LogLuminance};
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};

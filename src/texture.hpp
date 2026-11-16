@@ -3,12 +3,24 @@
 #include <glad/gl.h>
 #include <string>
 
+struct TextureDesc {
+  GLenum internalFormat{GL_RGBA16F};
+
+  GLenum minFilter{GL_LINEAR};
+  GLenum magFilter{GL_LINEAR};
+
+  GLenum wrapS{GL_CLAMP_TO_EDGE};
+  GLenum wrapT{GL_CLAMP_TO_EDGE};
+
+  bool generateMipmaps{true};
+  bool sRGB{false};
+};
+
 class Texture {
 public:
-  Texture(const std::string &fileLoc, GLint wrapMode = GL_REPEAT);
+  Texture(const std::string &fileLoc, const TextureDesc &desc = {});
   // Used for fbos
-  Texture(int width, int height, int noComponents, GLint minFilter = GL_NEAREST,
-          GLint maxFilter = GL_NEAREST, bool hdr = false);
+  Texture(int width, int height, const TextureDesc &desc = {});
 
   GLuint getId() const;
 
@@ -22,5 +34,4 @@ private:
 
   int m_width{};
   int m_height{};
-  int m_noComponents{};
 };

@@ -6,9 +6,7 @@
 
 class Framebuffer {
 public:
-  Framebuffer(GLint width, GLint height, int noTextureChannels = 4,
-              GLint minFilter = GL_NEAREST, GLint maxFilter = GL_NEAREST,
-              bool hdrTexture = false);
+  Framebuffer(GLint width, GLint height, const TextureDesc &tDesc);
 
   Texture &getRenderTex() const;
 
