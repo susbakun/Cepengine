@@ -269,13 +269,16 @@ void GLSLProgram::setUniform(const std::string &name, GLuint val) {
 void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
                                    const glm::mat4 &viewMatrix) {
   // Light
-  glm::vec4 lightWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0f};
+  glm::vec4 lightWorldPos{-5.0f, // X
+                          7.0f,  // Y
+                          4.0f,  // Z
+                          1.0f};
   setUniform("Light.Position", viewMatrix * lightWorldPos);
 
   // SpotLight
-  glm::vec4 spotWorldPos{10.0f * cos(angle), 10.0f, 10.0f * sin(angle), 1.0};
+  glm::vec4 spotWorldPos{5.0f, 7.0f, 3.0f, 1.0f};
   setUniform("Spot.Position", glm::vec4(viewMatrix * spotWorldPos));
-  glm::vec3 target{0.0f, 0.0f, -2.0f};
+  glm::vec3 target{0.0f, 0.0f, 0.0f};
   glm::vec3 spotDirWorld{glm::normalize(target - glm::vec3(spotWorldPos))};
   setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
 

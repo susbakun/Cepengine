@@ -68,16 +68,17 @@ int main() {
 
   // LightsInfo
   program.setUniform("Light.La", glm::vec3(0.1f));
-  program.setUniform("Light.Ld", glm::vec3(0.9f));
-  program.setUniform("Light.Ls", glm::vec3(1.0f));
+  program.setUniform("Light.Ld", glm::vec3(0.8f));
+  program.setUniform("Light.Ls", glm::vec3(1.5f));
 
   // SpotLightInfo
   program.setUniform("Spot.La", glm::vec3(0.5f));
-  program.setUniform("Spot.Ld", glm::vec3(0.9f));
-  program.setUniform("Spot.Ls", glm::vec3(1.0f));
+  program.setUniform("Spot.Ld", glm::vec3(3.0, 1.2, 0.2));
+  program.setUniform("Spot.Ls", glm::vec3(5.0, 2.0, 0.5));
   program.setUniform("Spot.Exponent", 50.0f);
   program.setUniform("Spot.Cutoff", glm::radians(15.0f));
 
+  // Skybox
   GLSLProgram skyboxProgram;
   try {
     skyboxProgram.compileShader("shaders/skybox.vert.glsl");
@@ -92,6 +93,57 @@ int main() {
   Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
 
   // Post process shaders
+  GLSLProgram brightPassProgram;
+  try {
+    brightPassProgram.compileShader("shaders/postp.vert.glsl");
+    brightPassProgram.compileShader("shaders/brightpass.frag.glsl");
+    brightPassProgram.link();
+    brightPassProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+  brightPassProgram.setUniform("RenderTex", 5);
+  brightPassProgram.setUniform("LumThresh", 1.7f);
+
+  GLSLProgram blurProgram;
+  try {
+    blurProgram.compileShader("shaders/postp.vert.glsl");
+    blurProgram.compileShader("shaders/blur.frag.glsl");
+    blurProgram.link();
+    blurProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+  std::array<float, 10> weights{};
+  float sum{0.0f};
+  float sigma2{25.0f};
+  weights[0] = gauss(0, sigma2);
+  for (int i{1}; i < 10; i++) {
+    weights[i] = gauss(i, sigma2);
+    sum += 2 * weights[i];
+  }
+
+  // Normalize the weights and set the uniform
+  for (int i{}; i < 10; i++) {
+    const auto uniformName{std::format("Weight[{}]", i)};
+    blurProgram.setUniform(uniformName, weights[i] / sum);
+  }
+  blurProgram.setUniform("RenderTex", 5);
+
+  GLSLProgram logLumProgram;
+  try {
+    logLumProgram.compileShader("shaders/postp.vert.glsl");
+    logLumProgram.compileShader("shaders/loglum.frag.glsl");
+    logLumProgram.link();
+    logLumProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+  logLumProgram.setUniform("RenderTex", 5);
+
   GLSLProgram hdrProgram;
   try {
     hdrProgram.compileShader("shaders/postp.vert.glsl");
@@ -108,18 +160,7 @@ int main() {
   hdrProgram.setUniform("MaxLevel", maxLevel);
   hdrProgram.setUniform("RenderTex", 5);
   hdrProgram.setUniform("LogLumTex", 6);
-
-  GLSLProgram logLumProgram;
-  try {
-    logLumProgram.compileShader("shaders/postp.vert.glsl");
-    logLumProgram.compileShader("shaders/loglum.frag.glsl");
-    logLumProgram.link();
-    logLumProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-  logLumProgram.setUniform("RenderTex", 5);
+  hdrProgram.setUniform("BlurTex", 7);
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -173,6 +214,9 @@ int main() {
 
   // Framebuffers
   Framebuffer hdrFBO{width, height, 4, GL_NEAREST, GL_NEAREST, true};
+  Framebuffer brightPassFBO(width, height, 4, GL_NEAREST, GL_NEAREST, true);
+  Framebuffer horizontalBlurFBO(width, height, 4, GL_NEAREST, GL_NEAREST, true);
+  Framebuffer verticalBlurFBO(width, height, 4, GL_NEAREST, GL_NEAREST, true);
   Framebuffer logFBO{width,      height, 1, GL_NEAREST_MIPMAP_NEAREST,
                      GL_NEAREST, true};
 
@@ -218,10 +262,33 @@ int main() {
     teapot.renderModel();
     checkGL("after teapot draw");
 
-    // Intermediate scene
-    logFBO.use();
+    // Intermediate scenes
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
+    brightPassFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT);
+    brightPassProgram.use();
+    hdrFBO.bindTexture(5);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    horizontalBlurFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT);
+    blurProgram.use();
+    blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
+    brightPassFBO.bindTexture(5);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    verticalBlurFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT);
+    blurProgram.use();
+    blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
+    horizontalBlurFBO.bindTexture(5);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    logFBO.use();
     glClear(GL_COLOR_BUFFER_BIT);
     logLumProgram.use();
     hdrFBO.bindTexture(5);
@@ -235,8 +302,10 @@ int main() {
     hdrFBO.bindTexture(5);
     logFBO.bindTexture(6);
     glGenerateMipmap(GL_TEXTURE_2D); // Generating mimmaps for loglum texture
+    verticalBlurFBO.bindTexture(7);
     rect.renderMesh();
     checkGL("after rect draw");
+
     glEnable(GL_CULL_FACE);
 
     mainWindow.swapBuffers();

@@ -6,6 +6,8 @@ uniform int MaxLevel;
 uniform sampler2D LogLumTex;
 uniform sampler2D RenderTex;
 
+uniform sampler2D BlurTex;
+
 uniform mat3 rgb2xyz = mat3( 
   0.4124564, 0.2126729, 0.0193339,
   0.3575761, 0.7151522, 0.1191920,
@@ -48,6 +50,10 @@ void main() {
     xyzCol.y = L;
     xyzCol.z = (L * (1 - xyYCol.x - xyYCol.y)) / xyYCol.y;
 
+    vec4 toneMapColor = vec4(xyz2rgb * xyzCol, 1.0);
 
-    FragColor = vec4(xyz2rgb * xyzCol, 1.0);
+    vec4 blurTex = texture(BlurTex, TexCoords);
+
+
+    FragColor = toneMapColor + blurTex;
 }
