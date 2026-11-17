@@ -180,10 +180,10 @@ int main() {
                  TexturePresets::Data};
   Texture ogre_h{"assets/textures/height/ogre_heightmap.png",
                  TexturePresets::Data};
-  ogre_m.set("Material.Ka", glm::vec3{0.18f});
-  ogre_m.set("Material.Kd", glm::vec3{0.18f});
+  ogre_m.set("Material.Ka", glm::vec3{0.2f});
+  ogre_m.set("Material.Kd", glm::vec3{0.2f});
   ogre_m.set("Material.Ks", glm::vec3{1.0f});
-  ogre_m.set("Material.Shininess", 128.0f);
+  ogre_m.set("Material.Shininess", 80.0f);
   ogre_m.set("BaseTex", &ogre_t);
   ogre_m.set("NormalMap", &ogre_n);
   ogre_m.set("HeightMap", &ogre_h);
@@ -261,8 +261,8 @@ int main() {
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
     program.setFrameUniforms(projectionMatrix, viewMatrix);
     program.setObjectUniforms(modelMatrix, viewMatrix);
-    ogre_m.bind(program);
-    ogre.renderModel();
+    teapot_m.bind(program);
+    teapot.renderModel();
     checkGL("after teapot draw");
 
     // Intermediate scenes
