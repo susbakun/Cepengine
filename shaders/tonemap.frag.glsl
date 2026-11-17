@@ -18,7 +18,7 @@ uniform mat3 xyz2rgb = mat3(
   -1.5371385, 1.8760108, -0.2040259,
   -0.4985314, 0.0415560, 1.0572252 );
 
-uniform float Exposure = 0.35;
+uniform float Exposure = 0.18;
 uniform float White = 0.928;
 
 
@@ -45,10 +45,12 @@ void main() {
     float L = (Exposure * xyYCol.z) / AveLum;
     L = (L * (1 + L / (White * White))) / (1 + L);
 
+    float chromaY = max(xyYCol.y, 1e-6);
+
     // Using the new luminance, convert back to XYZ
-    xyzCol.x = (L * xyYCol.x) / (xyYCol.y);
+    xyzCol.x = (L * xyYCol.x) / chromaY;
     xyzCol.y = L;
-    xyzCol.z = (L * (1 - xyYCol.x - xyYCol.y)) / xyYCol.y;
+    xyzCol.z = (L * (1 - xyYCol.x - xyYCol.y)) / chromaY;
 
     vec3 toneMapColor = vec3(xyz2rgb * xyzCol);
 

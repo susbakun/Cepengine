@@ -174,11 +174,14 @@ int main() {
   // Ogre
   Model ogre{"assets/models/ogre.obj"};
   Material ogre_m{};
-  Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png"};
-  Texture ogre_n{"assets/textures/normal/ogre_normalmap.png"};
-  Texture ogre_h{"assets/textures/height/ogre_heightmap.png"};
-  ogre_m.set("Material.Ka", glm::vec3{0.5f});
-  ogre_m.set("Material.Kd", glm::vec3{0.5f});
+  Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png",
+                 TexturePresets::Diffuse};
+  Texture ogre_n{"assets/textures/normal/ogre_normalmap.png",
+                 TexturePresets::Data};
+  Texture ogre_h{"assets/textures/height/ogre_heightmap.png",
+                 TexturePresets::Data};
+  ogre_m.set("Material.Ka", glm::vec3{0.18f});
+  ogre_m.set("Material.Kd", glm::vec3{0.18f});
   ogre_m.set("Material.Ks", glm::vec3{1.0f});
   ogre_m.set("Material.Shininess", 128.0f);
   ogre_m.set("BaseTex", &ogre_t);
@@ -188,10 +191,10 @@ int main() {
   // Teapot
   Model teapot{"assets/models/teapot.obj"};
   Material teapot_m{};
-  Texture white{"assets/textures/other/white.png"};
-  teapot_m.set("Material.Ka", glm::vec3{0.9f, 0.5f, 0.3f});
-  teapot_m.set("Material.Kd", glm::vec3{0.9f, 0.5f, 0.3f});
-  teapot_m.set("Material.Ks", glm::vec3{1.0f, 1.0f, 1.0f});
+  Texture white{"assets/textures/other/white.png", TexturePresets::Diffuse};
+  teapot_m.set("Material.Ka", glm::vec3{0.793f, 0.218f, 0.071f});
+  teapot_m.set("Material.Kd", glm::vec3{0.793f, 0.218f, 0.071f});
+  teapot_m.set("Material.Ks", glm::vec3{1.0f});
   teapot_m.set("Material.Shininess", 128.0f);
   teapot_m.set("BaseTex", &white);
   teapot_m.set("NormalMap", &white);
@@ -200,8 +203,8 @@ int main() {
   // Ground
   Mesh rect{getQuad(1.0f)};
   Material quad_m{};
-  quad_m.set("Material.Ka", glm::vec3{0.5f});
-  quad_m.set("Material.Kd", glm::vec3{0.5f});
+  quad_m.set("Material.Ka", glm::vec3{0.21f});
+  quad_m.set("Material.Kd", glm::vec3{0.21f});
   quad_m.set("Material.Ks", glm::vec3{1.0f});
   quad_m.set("Material.Shininess", 50.0f);
   quad_m.set("BaseTex", &white);
@@ -240,26 +243,26 @@ int main() {
     glm::mat4 viewMatrix{cam.calculateViewMatrix()};
 
     // Rendering skybox
-    // glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
-    // skyboxProgram.use();
-    // glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
-    // skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
-    // skybox.bind_cubemap(skyboxProgram);
-    // skybox.m_mesh->renderMesh();
-    // checkGL("after skybox draw");
-    // glDepthMask(GL_TRUE);
-
-    // Render to Tex
     hdrFBO.use();
     glEnable(GL_DEPTH_TEST);
-    glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+    glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
+    skyboxProgram.use();
+    glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
+    skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
+    skybox.bind_cubemap(skyboxProgram);
+    skybox.m_mesh->renderMesh();
+    checkGL("after skybox draw");
+    glDepthMask(GL_TRUE);
+
+    // Render to Tex
     program.use();
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
     program.setFrameUniforms(projectionMatrix, viewMatrix);
     program.setObjectUniforms(modelMatrix, viewMatrix);
-    teapot_m.bind(program);
-    teapot.renderModel();
+    ogre_m.bind(program);
+    ogre.renderModel();
     checkGL("after teapot draw");
 
     // Intermediate scenes
