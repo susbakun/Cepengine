@@ -23,7 +23,7 @@ const std::vector<TextureDesc> GBufferAttachments{
     },
     // Albedo
     {
-        .internalFormat = GL_RGBA8,
+        .internalFormat = GL_RGBA16F,
         .minFilter = GL_NEAREST,
         .magFilter = GL_NEAREST,
         .wrapS = GL_CLAMP_TO_EDGE,
@@ -37,7 +37,7 @@ const std::vector<TextureDesc> GBufferAttachments{
 GBuffer::GBuffer(int width, int height)
     : m_framebuffer{width, height, GBufferAttachments} {}
 
-void GBuffer::bind() const { m_framebuffer.use(); }
+void GBuffer::use() const { m_framebuffer.use(); }
 
 void GBuffer::bindPosition(GLuint textureUnit) const {
   m_framebuffer.bindTexture(Position, textureUnit);

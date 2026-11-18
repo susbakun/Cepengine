@@ -7,7 +7,7 @@ class GBuffer {
 public:
   GBuffer(int width, int height);
 
-  void bind() const;
+  void use() const;
 
   void bindPosition(GLuint textureUnit) const;
   void bindNormal(GLuint textureUnit) const;

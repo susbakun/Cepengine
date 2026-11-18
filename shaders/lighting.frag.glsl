@@ -1,0 +1,61 @@
+#version 410
+
+in vec2 TexCoords;
+
+uniform sampler2D PositionTex;
+uniform sampler2D NormalTex;
+uniform sampler2D ColorTex;
+
+uniform struct LightInfo {
+    vec4 Position; // view space
+    vec3 La; vec3 Ld; vec3 Ls;
+} Light;
+
+uniform struct SpotLightInfo {
+    vec4 Position; // view space
+    vec3 La; vec3 Ld; vec3 Ls;
+    vec3 Direction; // view space
+    float Exponent;
+    float Cutoff;
+} Spot;
+
+out vec4 FragColor;
+
+vec3 phong() {
+    vec3 n = texture(NormalTex, TexCoords).xyz;
+    if (dot(n, n) == 0.0) discard;      // empty pixel: keep the skybox
+
+    vec3 pos    = texture(PositionTex, TexCoords).xyz;
+    vec4 c      = texture(ColorTex, TexCoords);
+    vec3 albedo = c.rgb;
+    float shin  = c.a;
+
+    vec3 v = normalize(-pos);
+
+    // Point light
+    vec3 s = normalize(Light.Position.xyz - pos);
+    vec3 h = normalize(v + s);
+    float sDotN = max(dot(s, n), 0.0);
+    vec3 color = Light.La * albedo;
+    if (sDotN > 0.0)
+        color += Light.Ld * albedo * sDotN
+               + Light.Ls * pow(max(dot(h, n), 0.0), shin);
+
+    // Spot light
+    s = normalize(Spot.Position.xyz - pos);
+    h = normalize(v + s);
+    float cosAng = dot(-s, normalize(Spot.Direction));
+    color += Spot.La * albedo;
+    if (acos(cosAng) < Spot.Cutoff) {
+        sDotN = max(dot(s, n), 0.0);
+        float scale = pow(cosAng, Spot.Exponent);
+        color += scale * (Spot.Ld * albedo * sDotN
+               + Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN);
+    }
+    return color;
+}
+
+void main() {
+    vec3 color = phong();
+    FragColor = vec4(color, 1.0);
+}
