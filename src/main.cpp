@@ -181,6 +181,8 @@ int main() {
   }
 
   gbufferProgram.setUniform("BaseTex", 0);
+  gbufferProgram.setUniform("NormalMap", 1);
+  gbufferProgram.setUniform("HeightMap", 2);
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -189,6 +191,11 @@ int main() {
              45.0f,
              3.5f,
              1.0f};
+
+  // Textures
+  Texture white{"assets/textures/other/white.png", TexturePresets::Diffuse};
+  Texture gnormal{"assets/textures/normal/general_normal.png",
+                  TexturePresets::Data};
 
   // Ogre
   Model ogre{"assets/models/ogre.obj"};
@@ -208,11 +215,10 @@ int main() {
   // Teapot
   Model teapot{"assets/models/teapot.obj"};
   Material teapot_m{};
-  Texture white{"assets/textures/other/white.png", TexturePresets::Diffuse};
   teapot_m.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   teapot_m.set("Material.Shininess", 128.0f);
   teapot_m.set("BaseTex", &white);
-  teapot_m.set("NormalMap", &white);
+  teapot_m.set("NormalMap", &gnormal);
   teapot_m.set("HeightMap", &white);
 
   // Ground
@@ -221,7 +227,7 @@ int main() {
   quad_m.set("Material.K", glm::vec3{0.21f});
   quad_m.set("Material.Shininess", 50.0f);
   quad_m.set("BaseTex", &white);
-  quad_m.set("NormalMap", &white);
+  quad_m.set("NormalMap", &gnormal);
   quad_m.set("HeightMap", &white);
 
   double deltaTime{0.0};
