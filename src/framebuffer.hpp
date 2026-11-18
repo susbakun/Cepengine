@@ -1,27 +1,26 @@
 #pragma once
 
 #include "texture.hpp"
+
 #include <glad/gl.h>
-#include <memory>
+#include <vector>
 
 class Framebuffer {
 public:
-  Framebuffer(GLint width, GLint height, const TextureDesc &tDesc);
-
-  Texture &getRenderTex() const;
+  Framebuffer(GLint width, GLint height,
+              const std::vector<TextureDesc> &attachments);
 
   GLint getWidth() const;
   GLint getHeight() const;
 
-  void bindTexture(GLuint textureUnit = 0);
+  void bindTexture(GLuint attachment, GLuint textureUnit = 0) const;
 
   void use() const;
 
 private:
   GLuint m_fbo{};
-  std::unique_ptr<Texture> m_renderTex{nullptr};
+  std::vector<Texture> m_colorAttachments{};
   GLuint m_depthBuf{};
-
   GLint m_width{};
   GLint m_height{};
 };

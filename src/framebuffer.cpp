@@ -1,20 +1,34 @@
 #include "framebuffer.hpp"
 #include "texture.hpp"
+#include <cstddef>
 #include <iostream>
 #include <print>
+#include <vector>
 
-Framebuffer::Framebuffer(GLint width, GLint height, const TextureDesc &tDesc)
+Framebuffer::Framebuffer(GLint width, GLint height,
+                         const std::vector<TextureDesc> &attachments)
     : m_width{width}, m_height{height} {
   // Generate and bind the framebuffer
   glGenFramebuffers(1, &m_fbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
 
-  // Create the texture object
-  m_renderTex = std::make_unique<Texture>(width, height, tDesc);
+  for (std::size_t i{}; i < attachments.size(); i++) {
+    // Create the texture object
+    m_colorAttachments.emplace_back(width, height, attachments[i]);
 
-  // Bind the texture to the FBO
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                         m_renderTex->getId(), 0);
+    // Bind the texture to the FBO
+    glFramebufferTexture2D(GL_FRAMEBUFFER,
+                           GL_COLOR_ATTACHMENT0 + static_cast<GLenum>(i),
+                           GL_TEXTURE_2D, m_colorAttachments.back().getId(), 0);
+  }
+
+  // Set the targets for the fragment output variable
+  std::vector<GLenum> drawBuffers{};
+  for (std::size_t i{}; i < attachments.size(); i++) {
+    drawBuffers.push_back(GL_COLOR_ATTACHMENT0 + static_cast<GLenum>(i));
+  }
+
+  glDrawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
 
   // Create the depth buffer
   glGenRenderbuffers(1, &m_depthBuf);
@@ -24,10 +38,6 @@ Framebuffer::Framebuffer(GLint width, GLint height, const TextureDesc &tDesc)
   // Bind the depth buffer to the FBO
   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
                             GL_RENDERBUFFER, m_depthBuf);
-
-  // Set the targets for the fragment output variable
-  GLenum drawBuffers[]{GL_COLOR_ATTACHMENT0};
-  glDrawBuffers(1, drawBuffers);
 
   GLenum result{glCheckFramebufferStatus(GL_FRAMEBUFFER)};
   if (result == GL_FRAMEBUFFER_COMPLETE) {
@@ -40,13 +50,11 @@ Framebuffer::Framebuffer(GLint width, GLint height, const TextureDesc &tDesc)
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-Texture &Framebuffer::getRenderTex() const { return *m_renderTex; }
-
 GLint Framebuffer::getWidth() const { return m_width; }
 GLint Framebuffer::getHeight() const { return m_height; }
 
-void Framebuffer::bindTexture(GLuint textureUnit) {
-  m_renderTex->useTexture(textureUnit);
+void Framebuffer::bindTexture(GLuint attachment, GLuint textureUnit) const {
+  m_colorAttachments[attachment].useTexture(textureUnit);
 }
 
 void Framebuffer::use() const { glBindFramebuffer(GL_FRAMEBUFFER, m_fbo); }

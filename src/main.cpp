@@ -14,6 +14,7 @@
 #include "camera.hpp"
 #include "check.hpp"
 #include "framebuffer.hpp"
+#include "gbuffer.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
@@ -217,11 +218,14 @@ int main() {
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
   // Framebuffers
-  Framebuffer hdrFBO{width, height, TexturePresets::HDR};
-  Framebuffer brightPassFBO{width, height, TexturePresets::HDR};
-  Framebuffer horizontalBlurFBO{width, height, TexturePresets::HDR};
-  Framebuffer verticalBlurFBO{width, height, TexturePresets::HDR};
-  Framebuffer logFBO{width, height, TexturePresets::LogLuminance};
+  Framebuffer hdrFBO{width, height, {TexturePresets::HDR}};
+  Framebuffer brightPassFBO{width, height, {TexturePresets::HDR}};
+  Framebuffer horizontalBlurFBO{width, height, {TexturePresets::HDR}};
+  Framebuffer verticalBlurFBO{width, height, {TexturePresets::HDR}};
+  Framebuffer logFBO{width, height, {TexturePresets::LogLuminance}};
+
+  // GBuffer
+  GBuffer gbuffer{width, height};
 
   while (!mainWindow.getShouldClose()) {
     const auto now{glfwGetTime()};
@@ -271,7 +275,7 @@ int main() {
     brightPassFBO.use();
     glClear(GL_COLOR_BUFFER_BIT);
     brightPassProgram.use();
-    hdrFBO.bindTexture(5);
+    hdrFBO.bindTexture(0, 5);
     rect.renderMesh();
     checkGL("after rect draw");
 
@@ -279,7 +283,7 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT);
     blurProgram.use();
     blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
-    brightPassFBO.bindTexture(5);
+    brightPassFBO.bindTexture(0, 5);
     rect.renderMesh();
     checkGL("after rect draw");
 
@@ -287,14 +291,14 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT);
     blurProgram.use();
     blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
-    horizontalBlurFBO.bindTexture(5);
+    horizontalBlurFBO.bindTexture(0, 5);
     rect.renderMesh();
     checkGL("after rect draw");
 
     logFBO.use();
     glClear(GL_COLOR_BUFFER_BIT);
     logLumProgram.use();
-    hdrFBO.bindTexture(5);
+    hdrFBO.bindTexture(0, 5);
     rect.renderMesh();
     checkGL("after rect draw");
 
@@ -302,10 +306,10 @@ int main() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT);
     hdrProgram.use();
-    hdrFBO.bindTexture(5);
-    logFBO.bindTexture(6);
+    hdrFBO.bindTexture(0, 5);
+    logFBO.bindTexture(0, 6);
     glGenerateMipmap(GL_TEXTURE_2D); // Generating mimmaps for loglum texture
-    verticalBlurFBO.bindTexture(7);
+    verticalBlurFBO.bindTexture(0, 7);
     rect.renderMesh();
     checkGL("after rect draw");
 
