@@ -41,7 +41,8 @@ void main() {
         if (dot(geom, geom) == 0.0) continue; // sky never occludes
 
         // View space looks down -z, so larger z = closer to the camera
-        float rangeCheck = smoothstep(0.0, 1.0, Radius / abs(pos.z - geom.z));
+        float depthDiff = max(abs(pos.z - geom.z), 1e-5);
+        float rangeCheck = smoothstep(0.0, 1.0, Radius / depthDiff);
         occlusion += (geom.z >= samplePos.z + Bias ? 1.0 : 0.0) * rangeCheck;
     }
 
