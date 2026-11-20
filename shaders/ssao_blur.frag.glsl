@@ -7,8 +7,8 @@ out float AoOut;
 void main() {
     vec2 texel = 1.0 / vec2(textureSize(AoTex, 0));
     float sum = 0.0;
-    for (int i = -2; i <= 2; i++) {
-        for (int j = -2; j <= 2; j++) {
+    for (int i = -2; i < 2; i++) {
+        for (int j = -2; j < 2; j++) {
             sum += texture(AoTex, TexCoords + texel * vec2(i, j)).r;
         }
     }
