@@ -19,6 +19,7 @@
 #include "material.hpp"
 #include "mesh.hpp"
 #include "model.hpp"
+#include "random.hpp"
 #include "skybox.hpp"
 #include "texture.hpp"
 #include "texture_presets.hpp"
@@ -56,6 +57,8 @@ int main() {
   int width;
   int height;
   glfwGetFramebufferSize(&mainWindow.getWindow(), &width, &height);
+
+  Random rand{};
 
   GLSLProgram lightingProgram;
   try {
@@ -184,6 +187,28 @@ int main() {
   gbufferProgram.setUniform("NormalMap", 1);
   gbufferProgram.setUniform("HeightMap", 2);
 
+  int kernelSize{64};
+  std::vector<float> kern(3 * kernelSize);
+  for (std::size_t i{}; i < kernelSize; i++) {
+    glm::vec3 randDir{rand.uniformHemisphere()};
+    float scale{static_cast<float>(i * i) / (kernelSize * kernelSize)};
+    randDir *= glm::mix(0.1f, 1.0f, scale);
+
+    kern[i * 3 + 0] = randDir.x;
+    kern[i * 3 + 1] = randDir.y;
+    kern[i * 3 + 2] = randDir.z;
+  }
+
+  int size{4};
+  std::vector<GLfloat> randDirections(3 * size * size);
+  for (std::size_t i{}; i < size * size; i++) {
+    glm::vec3 v{rand.uniformCircle()};
+    randDirections[i * 3 + 0] = v.x;
+    randDirections[i * 3 + 1] = v.y;
+    randDirections[i * 3 + 2] = v.z;
+  }
+  Texture randTexture{size, size, randDirections.data(), TexturePresets::Noise};
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -220,6 +245,15 @@ int main() {
   teapot_m.set("BaseTex", &white);
   teapot_m.set("NormalMap", &gnormal);
   teapot_m.set("HeightMap", &white);
+
+  // Dragon
+  Model dragon{"assets/models/dragon.obj"};
+  Material dragon_m{};
+  dragon_m.set("Material.K", glm::vec3{0.0f, 0.8f, 0.2f});
+  dragon_m.set("Material.Shininess", 128.0f);
+  dragon_m.set("BaseTex", &white);
+  dragon_m.set("NormalMap", &gnormal);
+  dragon_m.set("HeightMap", &white);
 
   // Ground
   Mesh rect{getQuad(1.0f)};
@@ -284,9 +318,9 @@ int main() {
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
     gbufferProgram.setFrameUniforms(projectionMatrix, viewMatrix);
     gbufferProgram.setObjectUniforms(modelMatrix, viewMatrix);
-    teapot_m.bind(gbufferProgram);
-    teapot.renderModel();
-    checkGL("after teapot draw");
+    dragon_m.bind(gbufferProgram);
+    dragon.renderModel();
+    checkGL("after dragon draw");
 
     // Render the scene to hdr texture attachment
     hdrFBO.use();

@@ -20,7 +20,8 @@ class Texture {
 public:
   Texture(const std::string &fileLoc, const TextureDesc &desc = {});
   // Used for fbos
-  Texture(int width, int height, const TextureDesc &desc = {});
+  Texture(int width, int height, const void *data = nullptr,
+          const TextureDesc &desc = {});
 
   GLuint getId() const;
 

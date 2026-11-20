@@ -73,32 +73,42 @@ Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
   return;
 }
 
-Texture::Texture(int width, int height, const TextureDesc &desc)
+Texture::Texture(int width, int height, const void *data,
+                 const TextureDesc &desc)
     : m_width{width}, m_height{height} {
 
-  GLint format, type;
-  if (desc.internalFormat == GL_R32F) {
+  GLenum format{GL_RGBA};
+  GLenum type{GL_UNSIGNED_BYTE};
+  switch (desc.internalFormat) {
+  case GL_R32F:
     format = GL_RED;
     type = GL_FLOAT;
-  } else if (desc.internalFormat == GL_RG32F) {
+    break;
+  case GL_RG32F:
     format = GL_RG;
     type = GL_FLOAT;
-  } else if (desc.internalFormat == GL_RGB16F) {
+    break;
+  case GL_RGB16F:
     format = GL_RGB;
     type = GL_FLOAT;
-  } else if (desc.internalFormat == GL_RGBA16F) {
+    break;
+  case GL_RGBA16F:
     format = GL_RGBA;
     type = GL_FLOAT;
-  } else if (desc.internalFormat == GL_RGBA8) {
+    break;
+  case GL_RGBA8:
     format = GL_RGBA;
     type = GL_UNSIGNED_BYTE;
+    break;
+  default:
+    throw std::runtime_error("Texture: unsupported internal format");
   }
 
   glGenTextures(1, &m_textureId);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_textureId);
   glTexImage2D(GL_TEXTURE_2D, 0, desc.internalFormat, width, height, 0, format,
-               type, nullptr);
+               type, data);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, desc.wrapS);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, desc.wrapT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, desc.minFilter);

@@ -15,7 +15,7 @@ Framebuffer::Framebuffer(GLint width, GLint height,
   m_colorAttachments.reserve(attachments.size());
   for (std::size_t i{}; i < attachments.size(); i++) {
     // Create the texture object
-    m_colorAttachments.emplace_back(width, height, attachments[i]);
+    m_colorAttachments.emplace_back(width, height, nullptr, attachments[i]);
 
     // Bind the texture to the FBO
     glFramebufferTexture2D(GL_FRAMEBUFFER,
