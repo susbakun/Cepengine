@@ -5,6 +5,7 @@ in vec2 TexCoords;
 uniform sampler2D PositionTex;
 uniform sampler2D NormalTex;
 uniform sampler2D ColorTex;
+uniform sampler2D AoTex;
 
 uniform struct LightInfo {
     vec4 Position; // view space
@@ -36,7 +37,8 @@ vec3 phong() {
     vec3 s = normalize(Light.Position.xyz - pos);
     vec3 h = normalize(v + s);
     float sDotN = max(dot(s, n), 0.0);
-    vec3 color = Light.La * albedo;
+    float ao = texture(AoTex, TexCoords).r;
+    vec3 color = Light.La * albedo * ao;
     if (sDotN > 0.0)
         color += Light.Ld * albedo * sDotN
                + Light.Ls * pow(max(dot(h, n), 0.0), shin);
@@ -45,7 +47,7 @@ vec3 phong() {
     s = normalize(Spot.Position.xyz - pos);
     h = normalize(v + s);
     float cosAng = dot(-s, normalize(Spot.Direction));
-    color += Spot.La * albedo;
+    color += Spot.La * albedo * ao;
     if (acos(cosAng) < Spot.Cutoff) {
         sDotN = max(dot(s, n), 0.0);
         float scale = pow(cosAng, Spot.Exponent);

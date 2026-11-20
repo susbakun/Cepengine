@@ -42,6 +42,15 @@ constexpr TextureDesc Data{
     .sRGB = false,
 };
 
+constexpr TextureDesc AoTarget{
+    .internalFormat = GL_R32F,
+    .minFilter = GL_NEAREST,
+    .magFilter = GL_NEAREST,
+    .wrapS = GL_REPEAT,
+    .wrapT = GL_REPEAT,
+    .generateMipmaps = false,
+};
+
 constexpr TextureDesc Noise{
     .internalFormat = GL_RGB16F,
     .minFilter = GL_NEAREST,

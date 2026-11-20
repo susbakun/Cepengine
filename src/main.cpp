@@ -1,4 +1,5 @@
 #include <cmath>
+#include <format>
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -87,6 +88,7 @@ int main() {
   lightingProgram.setUniform("PositionTex", 0);
   lightingProgram.setUniform("NormalTex", 1);
   lightingProgram.setUniform("ColorTex", 2);
+  lightingProgram.setUniform("AoTex", 3);
 
   // Skybox
   GLSLProgram skyboxProgram;
@@ -187,6 +189,17 @@ int main() {
   gbufferProgram.setUniform("NormalMap", 1);
   gbufferProgram.setUniform("HeightMap", 2);
 
+  GLSLProgram ssaoProgram;
+  try {
+    ssaoProgram.compileShader("shaders/postp.vert.glsl");
+    ssaoProgram.compileShader("shaders/ssao.frag.glsl");
+    ssaoProgram.link();
+    ssaoProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
   int kernelSize{64};
   std::vector<float> kern(3 * kernelSize);
   for (std::size_t i{}; i < kernelSize; i++) {
@@ -207,7 +220,32 @@ int main() {
     randDirections[i * 3 + 1] = v.y;
     randDirections[i * 3 + 2] = v.z;
   }
+
   Texture randTexture{size, size, randDirections.data(), TexturePresets::Noise};
+
+  ssaoProgram.setUniform("PositionTex", 0);
+  ssaoProgram.setUniform("NormalTex", 1);
+  ssaoProgram.setUniform("NoiseTex", 2);
+  for (int i{}; i < kernelSize; i++) {
+    ssaoProgram.setUniform(
+        std::format("SampleKernel[{}]", i),
+        glm::vec3{kern[i * 3], kern[i * 3 + 1], kern[i * 3 + 2]});
+  }
+  ssaoProgram.setUniform("NoiseScale",
+                         glm::vec2(width, height) / static_cast<float>(size));
+
+  GLSLProgram ssaoBlurProgram;
+  try {
+    ssaoBlurProgram.compileShader("shaders/postp.vert.glsl");
+    ssaoBlurProgram.compileShader("shaders/ssao_blur.frag.glsl");
+    ssaoBlurProgram.link();
+    ssaoBlurProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  ssaoBlurProgram.setUniform("AoTex", 0);
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -275,6 +313,8 @@ int main() {
   Framebuffer horizontalBlurFBO{width, height, {TexturePresets::HDR}};
   Framebuffer verticalBlurFBO{width, height, {TexturePresets::HDR}};
   Framebuffer logFBO{width, height, {TexturePresets::LogLuminance}};
+  Framebuffer ssaoFBO{width, height, {TexturePresets::AoTarget}};
+  Framebuffer ssaoBlurFBO{width, height, {TexturePresets::AoTarget}};
 
   // GBuffer
   GBuffer gbuffer{width, height};
@@ -322,19 +362,40 @@ int main() {
     dragon.renderModel();
     checkGL("after dragon draw");
 
-    // Render the scene to hdr texture attachment
-    hdrFBO.use();
+    // SSAO
+    ssaoFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
+    ssaoProgram.use();
+    ssaoProgram.setFrameUniforms(projectionMatrix, viewMatrix);
+    gbuffer.bindPosition(0);
+    gbuffer.bindNormal(1);
+    randTexture.useTexture(2);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // SSAO blur
+    ssaoBlurFBO.use();
+    ssaoBlurProgram.use();
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    ssaoBlurProgram.use();
+    ssaoFBO.bindTexture(0, 0);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // Render the scene to hdr texture attachment
+    hdrFBO.use();
     lightingProgram.use();
     lightingProgram.setFrameUniforms(projectionMatrix, viewMatrix);
     gbuffer.bindPosition(0);
     gbuffer.bindNormal(1);
     gbuffer.bindAlbedo(2);
+    ssaoBlurFBO.bindTexture(0, 3);
     rect.renderMesh();
-    checkGL("after teapot draw");
+    checkGL("after rect draw");
 
-    // Intermediate scenes
+    // Extract bright areas for blooming
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
     brightPassFBO.use();
@@ -344,6 +405,7 @@ int main() {
     rect.renderMesh();
     checkGL("after rect draw");
 
+    // Horizontal blur of brgith areas
     horizontalBlurFBO.use();
     glClear(GL_COLOR_BUFFER_BIT);
     blurProgram.use();
@@ -352,6 +414,7 @@ int main() {
     rect.renderMesh();
     checkGL("after rect draw");
 
+    // Vertical blur of brgith areas
     verticalBlurFBO.use();
     glClear(GL_COLOR_BUFFER_BIT);
     blurProgram.use();
@@ -360,6 +423,7 @@ int main() {
     rect.renderMesh();
     checkGL("after rect draw");
 
+    // Log(Luminance)
     logFBO.use();
     glClear(GL_COLOR_BUFFER_BIT);
     logLumProgram.use();
@@ -367,7 +431,7 @@ int main() {
     rect.renderMesh();
     checkGL("after rect draw");
 
-    // Main scene
+    // Final pass
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT);
     hdrProgram.use();
