@@ -59,3 +59,10 @@ void Framebuffer::bindTexture(GLuint attachment, GLuint textureUnit) const {
 }
 
 void Framebuffer::use() const { glBindFramebuffer(GL_FRAMEBUFFER, m_fbo); }
+
+void Framebuffer::blitDepthTo(const Framebuffer &dst) const {
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, m_fbo);
+  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dst.m_fbo);
+  glBlitFramebuffer(0, 0, m_width, m_height, 0, 0, dst.m_width, dst.m_height,
+                    GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+}

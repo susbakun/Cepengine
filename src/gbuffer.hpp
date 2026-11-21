@@ -13,6 +13,8 @@ public:
   void bindNormal(GLuint textureUnit) const;
   void bindAlbedo(GLuint textureUnit) const;
 
+  void blitDepthTo(const Framebuffer &dst) const;
+
 private:
   enum Attachment { Position = 0, Normal, Albedo };
 

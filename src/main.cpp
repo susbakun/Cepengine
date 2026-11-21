@@ -247,6 +247,46 @@ int main() {
 
   ssaoBlurProgram.setUniform("AoTex", 0);
 
+  GLSLProgram transparentProgram;
+  try {
+    transparentProgram.compileShader("shaders/gbuffer.vert.glsl");
+    transparentProgram.compileShader("shaders/transparent.frag.glsl");
+    transparentProgram.link();
+    transparentProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  // LightsInfo
+  transparentProgram.setUniform("Light.La", glm::vec3(0.1f));
+  transparentProgram.setUniform("Light.Ld", glm::vec3(0.8f));
+  transparentProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+
+  // SpotLightInfo
+  transparentProgram.setUniform("Spot.La", glm::vec3(0.5f));
+  transparentProgram.setUniform("Spot.Ld", glm::vec3(3.0, 1.2, 0.2));
+  transparentProgram.setUniform("Spot.Ls", glm::vec3(5.0, 2.0, 0.5));
+  transparentProgram.setUniform("Spot.Exponent", 50.0f);
+  transparentProgram.setUniform("Spot.Cutoff", glm::radians(15.0f));
+
+  ssaoBlurProgram.setUniform("BaseTex", 0);
+  ssaoBlurProgram.setUniform("NormalMap", 1);
+
+  GLSLProgram compositeProgram;
+  try {
+    compositeProgram.compileShader("shaders/postp.vert.glsl");
+    compositeProgram.compileShader("shaders/oit_composite.frag.glsl");
+    compositeProgram.link();
+    compositeProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  compositeProgram.setUniform("AccumTex", 0);
+  compositeProgram.setUniform("RevealTex", 1);
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -289,6 +329,7 @@ int main() {
   Material dragon_m{};
   dragon_m.set("Material.K", glm::vec3{0.0f, 0.8f, 0.2f});
   dragon_m.set("Material.Shininess", 128.0f);
+  dragon_m.set("Material.Alpha", 0.4f);
   dragon_m.set("BaseTex", &white);
   dragon_m.set("NormalMap", &gnormal);
   dragon_m.set("HeightMap", &white);
@@ -302,8 +343,11 @@ int main() {
   quad_m.set("NormalMap", &gnormal);
   quad_m.set("HeightMap", &white);
 
+  // Values
   double deltaTime{0.0};
   double lastTime{0.0};
+  const float zeros[4]{0, 0, 0, 0};
+  const float ones[4]{1, 1, 1, 1};
 
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
@@ -315,6 +359,8 @@ int main() {
   Framebuffer logFBO{width, height, {TexturePresets::LogLuminance}};
   Framebuffer ssaoFBO{width, height, {TexturePresets::AoTarget}};
   Framebuffer ssaoBlurFBO{width, height, {TexturePresets::AoTarget}};
+  Framebuffer oitFBO{
+      width, height, {TexturePresets::OitAccum, TexturePresets::OitReveal}};
 
   // GBuffer
   GBuffer gbuffer{width, height};
@@ -355,11 +401,9 @@ int main() {
     gbuffer.use();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     gbufferProgram.use();
-    modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
+    modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, 0.0f, -4.0f});
     gbufferProgram.setFrameUniforms(projectionMatrix, viewMatrix);
     gbufferProgram.setObjectUniforms(modelMatrix, viewMatrix);
-    dragon_m.bind(gbufferProgram);
-    dragon.renderModel();
     checkGL("after dragon draw");
 
     // SSAO
@@ -394,6 +438,38 @@ int main() {
     ssaoBlurFBO.bindTexture(0, 3);
     rect.renderMesh();
     checkGL("after rect draw");
+
+    // Transparent accumulation
+    gbuffer.blitDepthTo(oitFBO);
+    oitFBO.use();
+    glClearBufferfv(GL_COLOR, 0, zeros); // accumulation starts at 0
+    glClearBufferfv(GL_COLOR, 1, ones); // revealage starts at 1 (fully visible)
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunci(0, GL_ONE, GL_ONE);                  // sum
+    glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR); // multiply by (1 - alpha)
+    modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
+    transparentProgram.use();
+    transparentProgram.setFrameUniforms(projectionMatrix, viewMatrix);
+    transparentProgram.setObjectUniforms(modelMatrix, viewMatrix);
+    dragon_m.bind(transparentProgram);
+    dragon.renderModel();
+    checkGL("after oit accumulate");
+
+    // Composite over the lit scene
+    hdrFBO.use();
+    glDisable(GL_DEPTH_TEST);
+    glBlendFunc(GL_SRC_ALPHA,
+                GL_ONE_MINUS_SRC_ALPHA); // resets both targets' funcs
+    compositeProgram.use();
+    oitFBO.bindTexture(0, 0);
+    oitFBO.bindTexture(1, 1);
+    rect.renderMesh();
+    checkGL("after oit composite");
+    glDisable(GL_BLEND);
+    glDepthMask(GL_TRUE);
 
     // Extract bright areas for blooming
     glDisable(GL_CULL_FACE);

@@ -50,3 +50,7 @@ void GBuffer::bindNormal(GLuint textureUnit) const {
 void GBuffer::bindAlbedo(GLuint textureUnit) const {
   m_framebuffer.bindTexture(Albedo, textureUnit);
 }
+
+void GBuffer::blitDepthTo(const Framebuffer &dst) const {
+  m_framebuffer.blitDepthTo(dst);
+}

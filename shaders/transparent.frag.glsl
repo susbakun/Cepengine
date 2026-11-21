@@ -1,0 +1,76 @@
+#version 410
+
+layout (location = 0) out vec4 Accum;
+layout (location = 1) out float Reveal;
+
+in vec3 Position;
+in vec2 TexCoords;
+in vec3 ViewDir;
+in mat3 TBN;
+
+uniform sampler2D BaseTex;
+uniform sampler2D NormalMap;
+
+uniform struct MaterialInfo {
+    vec3 K;
+    float Shininess;
+    float Alpha;
+} Material;
+
+
+uniform struct LightInfo {
+    vec4 Position; // view space
+    vec3 La; vec3 Ld; vec3 Ls;
+} Light;
+
+uniform struct SpotLightInfo {
+    vec4 Position; // view space
+    vec3 La; vec3 Ld; vec3 Ls;
+    vec3 Direction; // view space
+    float Exponent;
+    float Cutoff;
+} Spot;
+
+
+vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
+    vec3 v = normalize(-pos);
+
+    // Point light
+    vec3 s = normalize(Light.Position.xyz - pos);
+    vec3 h = normalize(v + s);
+    float sDotN = max(dot(s, n), 0.0);
+    vec3 color = Light.La * albedo;
+    if (sDotN > 0.0)
+        color += Light.Ld * albedo * sDotN
+               + Light.Ls * pow(max(dot(h, n), 0.0), shin);
+
+    // Spot light
+    s = normalize(Spot.Position.xyz - pos);
+    h = normalize(v + s);
+    float cosAng = dot(-s, normalize(Spot.Direction));
+    color += Spot.La * albedo;
+    if (acos(cosAng) < Spot.Cutoff) {
+        sDotN = max(dot(s, n), 0.0);
+        float scale = pow(cosAng, Spot.Exponent);
+        color += scale * (Spot.Ld * albedo * sDotN
+               + Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN);
+    }
+    return color;
+}
+
+
+void main() {
+    vec3 n = normalize(TBN * (2.0 * texture(NormalMap, TexCoords).rgb - 1.0));
+    if (!gl_FrontFacing) n = -n;
+
+    vec3 albedo = Material.K * texture(BaseTex, TexCoords).rgb;
+    vec3 color  = shade(Position, n, albedo, Material.Shininess);
+    float a = Material.Alpha;
+
+    // Depth weight: nearer glass counts more (McGuire & Bavoil)
+    float z = abs(Position.z);
+    float w = a * clamp(10.0 / (1e-5 + pow(z / 5.0, 2.0) + pow(z / 200.0, 6.0)), 1e-2, 3e3);
+
+    Accum = vec4(color * a, a) * w;
+    Reveal = a;
+}

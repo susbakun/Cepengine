@@ -16,7 +16,6 @@ uniform float Bias = 0.025;
 
 out float AoOut;
 
-const vec2 randScale = vec2( 800.0 / 4.0, 600.0 / 4.0 );
 
 void main() {
     vec3 n = texture(NormalTex, TexCoords).xyz;

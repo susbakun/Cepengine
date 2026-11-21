@@ -17,6 +17,8 @@ public:
 
   void use() const;
 
+  void blitDepthTo(const Framebuffer &dst) const;
+
 private:
   GLuint m_fbo{};
   std::vector<Texture> m_colorAttachments{};

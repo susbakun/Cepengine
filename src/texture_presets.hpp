@@ -60,4 +60,21 @@ constexpr TextureDesc Noise{
     .generateMipmaps = false,
 };
 
+constexpr TextureDesc OitAccum{
+    .internalFormat = GL_RGBA16F,
+    .minFilter = GL_NEAREST,
+    .magFilter = GL_NEAREST,
+    .wrapS = GL_CLAMP_TO_EDGE,
+    .wrapT = GL_CLAMP_TO_EDGE,
+    .generateMipmaps = false,
+};
+constexpr TextureDesc OitReveal{
+    .internalFormat = GL_R16F,
+    .minFilter = GL_NEAREST,
+    .magFilter = GL_NEAREST,
+    .wrapS = GL_CLAMP_TO_EDGE,
+    .wrapT = GL_CLAMP_TO_EDGE,
+    .generateMipmaps = false,
+};
+
 } // namespace TexturePresets
