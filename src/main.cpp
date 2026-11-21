@@ -311,6 +311,7 @@ int main() {
                  TexturePresets::Data};
   ogre_m.set("Material.K", glm::vec3{0.2f});
   ogre_m.set("Material.Shininess", 80.0f);
+  ogre_m.set("Material.Alpha", 0.4f);
   ogre_m.set("BaseTex", &ogre_t);
   ogre_m.set("NormalMap", &ogre_n);
   ogre_m.set("HeightMap", &ogre_h);
@@ -320,6 +321,7 @@ int main() {
   Material teapot_m{};
   teapot_m.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   teapot_m.set("Material.Shininess", 128.0f);
+  teapot_m.set("Material.Alpha", 1.0f);
   teapot_m.set("BaseTex", &white);
   teapot_m.set("NormalMap", &gnormal);
   teapot_m.set("HeightMap", &white);
@@ -339,6 +341,7 @@ int main() {
   Material quad_m{};
   quad_m.set("Material.K", glm::vec3{0.21f});
   quad_m.set("Material.Shininess", 50.0f);
+  quad_m.set("Material.Alpha", 1.0f);
   quad_m.set("BaseTex", &white);
   quad_m.set("NormalMap", &gnormal);
   quad_m.set("HeightMap", &white);

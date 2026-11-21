@@ -63,9 +63,10 @@ void main() {
     vec3 n = normalize(TBN * (2.0 * texture(NormalMap, TexCoords).rgb - 1.0));
     if (!gl_FrontFacing) n = -n;
 
-    vec3 albedo = Material.K * texture(BaseTex, TexCoords).rgb;
+    vec4 baseColor = texture(BaseTex, TexCoords);
+    vec3 albedo = Material.K * baseColor.rgb;
+    float a = Material.Alpha * baseColor.a;
     vec3 color  = shade(Position, n, albedo, Material.Shininess);
-    float a = Material.Alpha;
 
     // Depth weight: nearer glass counts more (McGuire & Bavoil)
     float z = abs(Position.z);
