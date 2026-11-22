@@ -26,4 +26,6 @@ void main() {
     gl_Position = m * (vec4(Size2, Size2, 0.0, 0.0) + gl_in[0].gl_Position);
     TexCoords = vec2(1.0, 1.0);
     EmitVertex();
+
+    EndPrimitive();
 }
