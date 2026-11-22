@@ -309,6 +309,36 @@ int main() {
   pointSpriteProgram.setUniform("BaseTex", 0);
   pointSpriteProgram.setUniform("Size2", 0.15f);
 
+  GLSLProgram wireframeProgram;
+  try {
+    wireframeProgram.compileShader("shaders/wireframe.vert.glsl");
+    wireframeProgram.compileShader("shaders/wireframe.geom.glsl");
+    wireframeProgram.compileShader("shaders/wireframe.frag.glsl");
+    wireframeProgram.link();
+    wireframeProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  float w2 = width / 2.0f;
+  float h2 = height / 2.0f;
+  glm::mat4 viewport = glm::mat4(
+      glm::vec4(w2, 0.0f, 0.0f, 0.0f), glm::vec4(0.0f, h2, 0.0f, 0.0f),
+      glm::vec4(0.0f, 0.0f, 1.0f, 0.0f), glm::vec4(w2 + 0, h2 + 0, 0.0f, 1.0f));
+
+  wireframeProgram.setUniform("ViewportMatrix", viewport);
+
+  // Line
+  wireframeProgram.setUniform("Line.Width", 0.75f);
+  wireframeProgram.setUniform("Line.Color",
+                              glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
+
+  // LightsInfo
+  wireframeProgram.setUniform("Light.La", glm::vec3(0.1f));
+  wireframeProgram.setUniform("Light.Ld", glm::vec3(0.8f));
+  wireframeProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -415,146 +445,16 @@ int main() {
 
     glm::mat4 viewMatrix{cam.calculateViewMatrix()};
 
-    // // Rendering skybox
-    // hdrFBO.use();
-    // glEnable(GL_DEPTH_TEST);
-    // glClear(GL_DEPTH_BUFFER_BIT);
-    // glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
-    // skyboxProgram.use();
-    // glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
-    // skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
-    // skybox.bind_cubemap(skyboxProgram);
-    // skybox.m_mesh->renderMesh();
-    // checkGL("after skybox draw");
-    // glDepthMask(GL_TRUE);
-
-    // // Extract data to gbuffer
-    // gbuffer.use();
-    // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    // gbufferProgram.use();
-    // modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, 0.0f,
-    // -4.0f}); gbufferProgram.setFrameUniforms(projectionMatrix, viewMatrix);
-    // gbufferProgram.setObjectUniforms(modelMatrix, viewMatrix);
-    // checkGL("after dragon draw");
-
-    // // SSAO
-    // ssaoFBO.use();
-    // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    // glDisable(GL_DEPTH_TEST);
-    // glDisable(GL_CULL_FACE);
-    // ssaoProgram.use();
-    // ssaoProgram.setFrameUniforms(projectionMatrix, viewMatrix);
-    // gbuffer.bindPosition(0);
-    // gbuffer.bindNormal(1);
-    // randTexture.useTexture(2);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-
-    // // SSAO blur
-    // ssaoBlurFBO.use();
-    // ssaoBlurProgram.use();
-    // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    // ssaoBlurProgram.use();
-    // ssaoFBO.bindTexture(0, 0);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-
-    // // Render the scene to hdr texture attachment
-    // hdrFBO.use();
-    // lightingProgram.use();
-    // lightingProgram.setFrameUniforms(projectionMatrix, viewMatrix);
-    // gbuffer.bindPosition(0);
-    // gbuffer.bindNormal(1);
-    // gbuffer.bindAlbedo(2);
-    // ssaoBlurFBO.bindTexture(0, 3);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-
-    // // Transparent accumulation
-    // gbuffer.blitDepthTo(oitFBO);
-    // oitFBO.use();
-    // glClearBufferfv(GL_COLOR, 0, zeros); // accumulation starts at 0
-    // glClearBufferfv(GL_COLOR, 1, ones); // revealage starts at 1 (fully
-    // visible) glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE);
-    // glDisable(GL_CULL_FACE);
-    // glEnable(GL_BLEND);
-    // glBlendFunci(0, GL_ONE, GL_ONE);                  // sum
-    // glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR); // multiply by (1 -
-    // alpha) modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f,
-    // 0.0f, -2.0f}); transparentProgram.use();
-    // transparentProgram.setFrameUniforms(projectionMatrix, viewMatrix);
-    // transparentProgram.setObjectUniforms(modelMatrix, viewMatrix);
-    // dragon_m.bind(transparentProgram);
-    // dragon.renderModel();
-    // checkGL("after oit accumulate");
-
-    // // Composite over the lit scene
-    // hdrFBO.use();
-    // glDisable(GL_DEPTH_TEST);
-    // glBlendFunc(GL_SRC_ALPHA,
-    //             GL_ONE_MINUS_SRC_ALPHA); // resets both targets' funcs
-    // compositeProgram.use();
-    // oitFBO.bindTexture(0, 0);
-    // oitFBO.bindTexture(1, 1);
-    // rect.renderMesh();
-    // checkGL("after oit composite");
-    // glDisable(GL_BLEND);
-    // glDepthMask(GL_TRUE);
-
-    // // Extract bright areas for blooming
-    // glDisable(GL_CULL_FACE);
-    // glDisable(GL_DEPTH_TEST);
-    // brightPassFBO.use();
-    // glClear(GL_COLOR_BUFFER_BIT);
-    // brightPassProgram.use();
-    // hdrFBO.bindTexture(0, 0);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-
-    // // Horizontal blur of brgith areas
-    // horizontalBlurFBO.use();
-    // glClear(GL_COLOR_BUFFER_BIT);
-    // blurProgram.use();
-    // blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
-    // brightPassFBO.bindTexture(0, 0);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-
-    // // Vertical blur of brgith areas
-    // verticalBlurFBO.use();
-    // glClear(GL_COLOR_BUFFER_BIT);
-    // blurProgram.use();
-    // blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
-    // horizontalBlurFBO.bindTexture(0, 0);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-
-    // // Log(Luminance)
-    // logFBO.use();
-    // glClear(GL_COLOR_BUFFER_BIT);
-    // logLumProgram.use();
-    // hdrFBO.bindTexture(0, 0);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-
-    // Final pass
+    // Render the scene
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    // glEnable(GL_CULL_FACE);
-    // hdrProgram.use();
-    // hdrFBO.bindTexture(0, 0);
-    // logFBO.bindTexture(0, 1);
-    // glGenerateMipmap(GL_TEXTURE_2D); // Generating mimmaps for loglum texture
-    // verticalBlurFBO.bindTexture(0, 2);
-    // rect.renderMesh();
-    // checkGL("after rect draw");
-    pointSpriteProgram.use();
+    wireframeProgram.use();
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
-    pointSpriteProgram.setFrameUniforms(projectionMatrix, viewMatrix);
-    pointSpriteProgram.setObjectUniforms(modelMatrix, viewMatrix);
-    point_m.bind(pointSpriteProgram);
-    point.renderMesh(GL_POINTS);
-    checkGL("after point draw");
+    wireframeProgram.setFrameUniforms(projectionMatrix, viewMatrix);
+    wireframeProgram.setObjectUniforms(modelMatrix, viewMatrix);
+    ogre_m.bind(wireframeProgram);
+    ogre.renderModel();
+    checkGL("after ogre draw");
 
     mainWindow.swapBuffers();
 
