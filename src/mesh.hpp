@@ -11,8 +11,8 @@ public:
   Mesh(const Mesh &) = delete;
   Mesh &operator=(const Mesh &) = delete;
 
-  void renderMesh() const;
-  void renderMeshViaArrayBuffer() const;
+  void renderMesh(GLenum drawMode = GL_TRIANGLES) const;
+  void renderMeshViaArrayBuffer(GLenum drawMode = GL_TRIANGLES) const;
 
   void clearMesh();
 

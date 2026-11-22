@@ -39,16 +39,16 @@ Mesh::Mesh(const std::vector<GLfloat> &vertices,
   glBindVertexArray(0);
 }
 
-void Mesh::renderMesh() const {
+void Mesh::renderMesh(GLenum drawMode) const {
   glBindVertexArray(m_vao);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
-  glDrawElements(GL_TRIANGLES, m_indexCount, GL_UNSIGNED_INT, nullptr);
+  glDrawElements(drawMode, m_indexCount, GL_UNSIGNED_INT, nullptr);
   glBindVertexArray(0);
 }
 
-void Mesh::renderMeshViaArrayBuffer() const {
+void Mesh::renderMeshViaArrayBuffer(GLenum drawMode) const {
   glBindVertexArray(m_vao);
-  glDrawArrays(GL_TRIANGLES, 0, m_verticesCount);
+  glDrawArrays(drawMode, 0, m_verticesCount);
   glBindVertexArray(0);
 }
 
