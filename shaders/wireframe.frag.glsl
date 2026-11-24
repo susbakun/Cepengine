@@ -11,8 +11,6 @@ uniform struct LightInfo {
     vec3 Ls; // Specular Intensity
 } Light;
 
-
-
 uniform struct MaterialInfo {
     vec3 K;
     float Shininess;

@@ -1,13 +1,17 @@
 #include "model.hpp"
 #include "check.hpp"
+#include "helpers.hpp"
+#include "mesh.hpp"
 #include "texture.hpp"
+
 #include <cstddef>
 #include <memory>
 #include <print>
 
 #include <glm/glm.hpp>
 
-Model::Model(const std::string &fileName) {
+Model::Model(const std::string &fileName, MeshLayout layout)
+    : m_layout{layout} {
   Assimp::Importer importer;
   const aiScene *scene{
       importer.ReadFile(fileName, aiProcess_Triangulate | aiProcess_FlipUVs |
@@ -74,7 +78,13 @@ void Model::loadMesh(const aiMesh *mesh) {
     }
   }
 
-  auto newMesh{std::make_unique<Mesh>(vertices, indices)};
+  std::unique_ptr<Mesh> newMesh;
+  if (m_layout == MeshLayout::TrianglesAdjacency) {
+    auto adj{buildAdjacency(vertices, vertexStride, indices)};
+    newMesh = std::make_unique<Mesh>(vertices, adj, GL_TRIANGLES_ADJACENCY);
+  } else {
+    newMesh = std::make_unique<Mesh>(vertices, indices);
+  }
   checkGL("after creating mesh");
 
   m_meshList.push_back(std::move(newMesh));

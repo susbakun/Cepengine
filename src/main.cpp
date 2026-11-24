@@ -17,6 +17,7 @@
 #include "framebuffer.hpp"
 #include "gbuffer.hpp"
 #include "glslprogram.hpp"
+#include "helpers.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
 #include "model.hpp"
@@ -25,38 +26,6 @@
 #include "texture.hpp"
 #include "texture_presets.hpp"
 #include "window.hpp"
-
-Mesh getQuad(float halfSize = 1.0f, float uvRepeat = 1.0f) {
-  const float s = halfSize;
-
-  // clang-format off
-  // position (3)    normal (3)      uv (2)               tangent (4)
-  std::vector<GLfloat> vertices = {
-      -s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-left
-       s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, 0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-right
-       s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-right
-      -s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-left
-  };
-  // clang-format on
-
-  std::vector<GLuint> indices = {
-      0, 1, 2, // counter-clockwise on screen
-      0, 2, 3,
-  };
-
-  return Mesh{vertices, indices};
-}
-
-Mesh getPoint() {
-  std::vector<GLfloat> vertices(12, 0.0f); // one vertex, all attributes zero
-  std::vector<GLuint> indices = {0};
-
-  return Mesh{vertices, indices};
-}
-
-float gauss(float x, float sigma2) {
-  return std::exp(-(x * x) / (2.0f * sigma2));
-}
 
 int main() {
   Window mainWindow{};
@@ -339,6 +308,28 @@ int main() {
   wireframeProgram.setUniform("Light.Ld", glm::vec3(0.8f));
   wireframeProgram.setUniform("Light.Ls", glm::vec3(1.5f));
 
+  GLSLProgram silhouetteProgram;
+  try {
+    silhouetteProgram.compileShader("shaders/silhouette.vert.glsl");
+    silhouetteProgram.compileShader("shaders/silhouette.geom.glsl");
+    silhouetteProgram.compileShader("shaders/silhouette.frag.glsl");
+    silhouetteProgram.link();
+    silhouetteProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  // LightsInfo
+  silhouetteProgram.setUniform("Light.La", glm::vec3(0.1f));
+  silhouetteProgram.setUniform("Light.Ld", glm::vec3(0.8f));
+  silhouetteProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+
+  silhouetteProgram.setUniform("EdgeWidth", 0.015f);
+  silhouetteProgram.setUniform("PctExtend", 0.25f);
+  silhouetteProgram.setUniform("LineColor",
+                               glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -354,7 +345,7 @@ int main() {
   Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
 
   // Ogre
-  Model ogre{"assets/models/ogre.obj"};
+  Model ogre{"assets/models/ogre.obj", MeshLayout::TrianglesAdjacency};
   Material ogre_m{};
   Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png",
                  TexturePresets::Diffuse};
@@ -448,11 +439,11 @@ int main() {
     // Render the scene
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    wireframeProgram.use();
+    silhouetteProgram.use();
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
-    wireframeProgram.setFrameUniforms(projectionMatrix, viewMatrix);
-    wireframeProgram.setObjectUniforms(modelMatrix, viewMatrix);
-    ogre_m.bind(wireframeProgram);
+    silhouetteProgram.setFrameUniforms(projectionMatrix, viewMatrix);
+    silhouetteProgram.setObjectUniforms(modelMatrix, viewMatrix);
+    ogre_m.bind(silhouetteProgram);
     ogre.renderModel();
     checkGL("after ogre draw");
 

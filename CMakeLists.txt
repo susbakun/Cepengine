@@ -25,6 +25,7 @@ add_executable(${CMAKE_PROJECT_NAME}
     src/material.cpp
     src/framebuffer.cpp
     src/gbuffer.cpp
+    src/helpers.cpp
 )
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE external/glad/include external/stb)

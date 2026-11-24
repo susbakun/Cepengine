@@ -12,7 +12,7 @@
 
 class Model {
 public:
-  Model(const std::string &fileName);
+  Model(const std::string &fileName, MeshLayout layout = MeshLayout::Triangles);
   void renderModel() const;
 
 private:
@@ -24,4 +24,5 @@ private:
   std::vector<std::unique_ptr<Texture>> m_textureList{};
   std::vector<std::unique_ptr<Texture>> m_normalMapList{};
   std::vector<GLuint> meshToTex{};
+  MeshLayout m_layout{};
 };

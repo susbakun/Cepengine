@@ -3,16 +3,23 @@
 #include <glad/gl.h>
 #include <vector>
 
+enum class MeshLayout {
+  Triangles,          // normal rendering
+  TrianglesAdjacency, // geometry shaders that need neighbor info
+};
+
+constexpr int vertexStride = 12; // floats per vertex;
+
 class Mesh {
 public:
-  Mesh(const std::vector<GLfloat> &vertices,
-       const std::vector<GLuint> &indices);
+  Mesh(const std::vector<GLfloat> &vertices, const std::vector<GLuint> &indices,
+       GLenum drawMode = GL_TRIANGLES);
 
   Mesh(const Mesh &) = delete;
   Mesh &operator=(const Mesh &) = delete;
 
-  void renderMesh(GLenum drawMode = GL_TRIANGLES) const;
-  void renderMeshViaArrayBuffer(GLenum drawMode = GL_TRIANGLES) const;
+  void renderMesh() const;
+  void renderMeshViaArrayBuffer() const;
 
   void clearMesh();
 
@@ -25,4 +32,5 @@ private:
 
   GLsizei m_indexCount{};
   GLsizei m_verticesCount{};
+  GLenum m_drawMode{};
 };
