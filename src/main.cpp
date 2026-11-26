@@ -332,7 +332,7 @@ int main() {
 
   GLSLProgram bezcurveProgram;
   try {
-    bezcurveProgram.compileShader("shaders/bezcurve.vert.glsl");
+    bezcurveProgram.compileShader("shaders/flat.vert.glsl");
     bezcurveProgram.compileShader("shaders/bezcurve.tcs.glsl");
     bezcurveProgram.compileShader("shaders/bezcurve.tes.glsl");
     bezcurveProgram.compileShader("shaders/bezcurve.frag.glsl");
@@ -346,6 +346,27 @@ int main() {
   bezcurveProgram.setUniform("NumSegments", 50);
   bezcurveProgram.setUniform("NumStrips", 1);
   bezcurveProgram.setUniform("LineColor", glm::vec4(1.0f, 1.0f, 0.5f, 1.0f));
+
+  GLSLProgram quadtessProgram;
+  try {
+    quadtessProgram.compileShader("shaders/flat.vert.glsl");
+    quadtessProgram.compileShader("shaders/quadtess.tcs.glsl");
+    quadtessProgram.compileShader("shaders/quadtess.tes.glsl");
+    quadtessProgram.compileShader("shaders/quadtess.geom.glsl");
+    quadtessProgram.compileShader("shaders/quadtess.frag.glsl");
+    quadtessProgram.link();
+    quadtessProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  quadtessProgram.setUniform("Inner", 4);
+  quadtessProgram.setUniform("Outer", 4);
+  quadtessProgram.setUniform("LineWidth", 1.5f);
+  quadtessProgram.setUniform("LineColor", glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
+  quadtessProgram.setUniform("QuadColor", glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+  quadtessProgram.setUniform("ViewportMatrix", viewport);
 
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -412,8 +433,11 @@ int main() {
   Material point_m{};
   point_m.set("BaseTex", &flower);
 
-  // Curve
+  // Curve Patch
   Mesh curve{getCurvePatch()};
+
+  // Quad Patch
+  Mesh quadPatch{getQuadPatch()};
 
   // Values
   double deltaTime{0.0};
@@ -458,10 +482,10 @@ int main() {
     // Render the scene
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    bezcurveProgram.use();
+    quadtessProgram.use();
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -3.0f});
-    bezcurveProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
-    curve.renderMesh();
+    quadtessProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
+    quadPatch.renderMesh();
     checkGL("after ogre draw");
 
     mainWindow.swapBuffers();

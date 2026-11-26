@@ -46,6 +46,23 @@ Mesh getCurvePatch() {
   return Mesh{v, idx, GL_PATCHES, 4};
 }
 
+Mesh getQuadPatch() {
+  // Corners in counter-clockwise order, matching your array:
+  // (-1,-1), (1,-1), (1,1), (-1,1)
+  const float corners[4][2]{
+      {-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}};
+
+  std::vector<GLfloat> vertices(
+      4 * 12, 0.0f); // 12 floats per vertex, as for every mesh
+  for (int i{}; i < 4; i++) {
+    vertices[i * 12 + 0] = corners[i][0]; // x
+    vertices[i * 12 + 1] = corners[i][1]; // y (z, normal, uv, tangent stay 0)
+  }
+
+  std::vector<GLuint> indices{0, 1, 2, 3};
+  return Mesh{vertices, indices, GL_PATCHES, 4};
+}
+
 float gauss(float x, float sigma2) {
   return std::exp(-(x * x) / (2.0f * sigma2));
 }
