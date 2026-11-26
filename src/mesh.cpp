@@ -1,8 +1,9 @@
 #include "mesh.hpp"
 
 Mesh::Mesh(const std::vector<GLfloat> &vertices,
-           const std::vector<GLuint> &indices, GLenum drawMode)
-    : m_drawMode{drawMode} {
+           const std::vector<GLuint> &indices, GLenum drawMode,
+           GLint patchVertices)
+    : m_drawMode{drawMode}, m_patchVertices{patchVertices} {
 
   m_indexCount = indices.size();
   m_verticesCount = vertices.size() / vertexStride;
@@ -46,6 +47,8 @@ Mesh::Mesh(const std::vector<GLfloat> &vertices,
 void Mesh::renderMesh() const {
   glBindVertexArray(m_vao);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
+  if (m_drawMode == GL_PATCHES)
+    glPatchParameteri(GL_PATCH_VERTICES, m_patchVertices);
   glDrawElements(m_drawMode, m_indexCount, GL_UNSIGNED_INT, nullptr);
   glBindVertexArray(0);
 }

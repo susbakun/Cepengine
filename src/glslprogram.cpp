@@ -267,7 +267,8 @@ void GLSLProgram::setUniform(const std::string &name, GLuint val) {
 }
 
 void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
-                                   const glm::mat4 &viewMatrix) {
+                                   const glm::mat4 &viewMatrix,
+                                   const glm::mat4 &modelMatrix) {
   // Light
   glm::vec4 lightWorldPos{-5.0f, // X
                           7.0f,  // Y
@@ -283,18 +284,13 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
   setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
 
   // Matrices
-  setUniform("ViewMatrix", viewMatrix);
-  setUniform("ProjectionMatrix", projectionMatrix);
-}
-
-void GLSLProgram::setObjectUniforms(const glm::mat4 &modelMatrix,
-                                    const glm::mat4 &viewMatrix) {
   glm::mat4 mv{viewMatrix * modelMatrix};
   glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
-
-  // Matrices
-  setUniform("ModelMatrix", modelMatrix);
   setUniform("NormalMatrix", normalMatrix);
+  setUniform("MVP", projectionMatrix * viewMatrix * modelMatrix);
+  setUniform("ProjectionMatrix", projectionMatrix);
+  setUniform("ViewMatrix", viewMatrix);
+  setUniform("ModelMatrix", modelMatrix);
 }
 
 int GLSLProgram::getUniformLocation(const std::string &name) {

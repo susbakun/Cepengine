@@ -33,6 +33,19 @@ Mesh getPoint() {
   return Mesh{vertices, indices};
 }
 
+Mesh getCurvePatch() {
+  // 4 vertices × 12 floats; only the position matters here
+  std::vector<GLfloat> v(4 * 12, 0.0f);
+  const float pts[4][2]{
+      {-1.0f, -1.0f}, {-0.5f, 1.0f}, {0.5f, -1.0f}, {1.0f, 1.0f}};
+  for (int i{}; i < 4; i++) {
+    v[i * 12 + 0] = pts[i][0];
+    v[i * 12 + 1] = pts[i][1];
+  }
+  std::vector<GLuint> idx{0, 1, 2, 3};
+  return Mesh{v, idx, GL_PATCHES, 4};
+}
+
 float gauss(float x, float sigma2) {
   return std::exp(-(x * x) / (2.0f * sigma2));
 }

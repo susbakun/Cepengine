@@ -330,6 +330,23 @@ int main() {
   silhouetteProgram.setUniform("LineColor",
                                glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
 
+  GLSLProgram bezcurveProgram;
+  try {
+    bezcurveProgram.compileShader("shaders/bezcurve.vert.glsl");
+    bezcurveProgram.compileShader("shaders/bezcurve.tcs.glsl");
+    bezcurveProgram.compileShader("shaders/bezcurve.tes.glsl");
+    bezcurveProgram.compileShader("shaders/bezcurve.frag.glsl");
+    bezcurveProgram.link();
+    bezcurveProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  bezcurveProgram.setUniform("NumSegments", 50);
+  bezcurveProgram.setUniform("NumStrips", 1);
+  bezcurveProgram.setUniform("LineColor", glm::vec4(1.0f, 1.0f, 0.5f, 1.0f));
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -395,12 +412,14 @@ int main() {
   Material point_m{};
   point_m.set("BaseTex", &flower);
 
+  // Curve
+  Mesh curve{getCurvePatch()};
+
   // Values
   double deltaTime{0.0};
   double lastTime{0.0};
   const float zeros[4]{0, 0, 0, 0};
   const float ones[4]{1, 1, 1, 1};
-
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
   // Framebuffers
@@ -439,12 +458,10 @@ int main() {
     // Render the scene
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    silhouetteProgram.use();
-    modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -2.0f});
-    silhouetteProgram.setFrameUniforms(projectionMatrix, viewMatrix);
-    silhouetteProgram.setObjectUniforms(modelMatrix, viewMatrix);
-    ogre_m.bind(silhouetteProgram);
-    ogre.renderModel();
+    bezcurveProgram.use();
+    modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -3.0f});
+    bezcurveProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
+    curve.renderMesh();
     checkGL("after ogre draw");
 
     mainWindow.swapBuffers();
