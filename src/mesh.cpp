@@ -48,7 +48,7 @@ void Mesh::renderMesh() const {
   glBindVertexArray(m_vao);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
   if (m_drawMode == GL_PATCHES)
-    glPatchParameteri(GL_PATCH_VERTICES, m_patchVertices);
+    glPatchParameteri(GL_PATCH_VERTICES, 16);
   glDrawElements(m_drawMode, m_indexCount, GL_UNSIGNED_INT, nullptr);
   glBindVertexArray(0);
 }

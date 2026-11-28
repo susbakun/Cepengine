@@ -368,6 +368,33 @@ int main() {
   quadtessProgram.setUniform("QuadColor", glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
   quadtessProgram.setUniform("ViewportMatrix", viewport);
 
+  GLSLProgram surfacetessProgram;
+  try {
+    surfacetessProgram.compileShader("shaders/flat.vert.glsl");
+    surfacetessProgram.compileShader("shaders/surfacetess.tcs.glsl");
+    surfacetessProgram.compileShader("shaders/surfacetess.tes.glsl");
+    surfacetessProgram.compileShader("shaders/surfacetess.geom.glsl");
+    surfacetessProgram.compileShader("shaders/surfacetess.frag.glsl");
+    surfacetessProgram.link();
+    surfacetessProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  surfacetessProgram.setUniform("ViewportMatrix", viewport);
+  surfacetessProgram.setUniform("TessLevel", 4);
+
+  // Line
+  surfacetessProgram.setUniform("Line.Width", 0.75f);
+  surfacetessProgram.setUniform("Line.Color",
+                                glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
+
+  // LightsInfo
+  surfacetessProgram.setUniform("Light.La", glm::vec3(0.1f));
+  surfacetessProgram.setUniform("Light.Ld", glm::vec3(0.8f));
+  surfacetessProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -482,11 +509,13 @@ int main() {
     // Render the scene
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    quadtessProgram.use();
+    surfacetessProgram.use();
     modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -3.0f});
-    quadtessProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
-    quadPatch.renderMesh();
-    checkGL("after ogre draw");
+    surfacetessProgram.setFrameUniforms(projectionMatrix, viewMatrix,
+                                        modelMatrix);
+    teapot_m.bind(surfacetessProgram);
+    teapot.renderModel();
+    checkGL("after teapot draw");
 
     mainWindow.swapBuffers();
 
