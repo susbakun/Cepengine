@@ -1,8 +1,11 @@
 #include "helpers.hpp"
 #include "mesh.hpp"
+#include "mesh_desc.hpp"
+#include "teapotdata.hpp"
 
 #include <array>
 #include <cmath>
+#include <glm/glm.hpp>
 #include <map>
 
 Mesh getQuad(float halfSize, float uvRepeat) {
@@ -23,14 +26,14 @@ Mesh getQuad(float halfSize, float uvRepeat) {
       0, 2, 3,
   };
 
-  return Mesh{vertices, indices};
+  return Mesh{vertices, indices, MeshPresets::Surface};
 }
 
 Mesh getPoint() {
   std::vector<GLfloat> vertices(12, 0.0f); // one vertex, all attributes zero
   std::vector<GLuint> indices = {0};
 
-  return Mesh{vertices, indices};
+  return Mesh{vertices, indices, MeshPresets::Points};
 }
 
 Mesh getCurvePatch() {
@@ -43,7 +46,7 @@ Mesh getCurvePatch() {
     v[i * 12 + 1] = pts[i][1];
   }
   std::vector<GLuint> idx{0, 1, 2, 3};
-  return Mesh{v, idx, GL_PATCHES, 4};
+  return Mesh{v, idx, MeshPresets::QuadPatch};
 }
 
 Mesh getQuadPatch() {
@@ -60,7 +63,52 @@ Mesh getQuadPatch() {
   }
 
   std::vector<GLuint> indices{0, 1, 2, 3};
-  return Mesh{vertices, indices, GL_PATCHES, 4};
+  return Mesh{vertices, indices, MeshPresets::QuadPatch};
+}
+
+Mesh getTeapotPatches() {
+  using namespace TeapotData;
+
+  std::vector<GLfloat> vertices;
+  std::vector<GLuint> indices;
+  GLuint next{0};
+
+  auto addPatch = [&](const glm::vec3(&cp)[4][4]) {
+    for (int j{}; j < 4; j++) {
+      for (int k{}; k < 4; k++) {
+        vertices.insert(vertices.end(), {cp[j][k].x, cp[j][k].y, cp[j][k].z});
+        vertices.insert(vertices.end(), 9, 0.0f); // normal, uv, tangent unused
+        indices.push_back(next++);
+      }
+    }
+  };
+
+  const int patchCount{static_cast<int>(std::size(patchdata))}; // 10
+
+  for (int i{}; i < patchCount; i++) {
+    glm::vec3 p[4][4], q[4][4], r[4][4], s[4][4];
+
+    for (int j{}; j < 4; j++) {
+      for (int k{}; k < 4; k++) {
+        const float *c{cpdata[patchdata[i][j * 4 + k]]};
+        const glm::vec3 v{c[0], c[1], c[2]};
+
+        p[j][k] = v;                         // original
+        q[j][3 - k] = {v.x, -v.y, v.z};      // mirrored in y
+        r[3 - j][k] = {-v.x, v.y, v.z};      // mirrored in x
+        s[3 - j][3 - k] = {-v.x, -v.y, v.z}; // mirrored in x and y
+      }
+    }
+
+    addPatch(p);
+    addPatch(q);
+    if (i < 6) { // rim, body, lid, bottom: all four quadrants
+      addPatch(r);
+      addPatch(s);
+    }
+  }
+
+  return Mesh{vertices, indices, MeshPresets::SurfacePatch};
 }
 
 float gauss(float x, float sigma2) {

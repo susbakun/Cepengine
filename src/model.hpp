@@ -8,11 +8,13 @@
 #include <vector>
 
 #include "mesh.hpp"
+#include "mesh_desc.hpp"
 #include "texture.hpp"
 
 class Model {
 public:
-  Model(const std::string &fileName, MeshLayout layout = MeshLayout::Triangles);
+  Model(const std::string &fileName,
+        const MeshDesc &desc = MeshPresets::Surface);
   void renderModel() const;
 
 private:
@@ -24,5 +26,5 @@ private:
   std::vector<std::unique_ptr<Texture>> m_textureList{};
   std::vector<std::unique_ptr<Texture>> m_normalMapList{};
   std::vector<GLuint> meshToTex{};
-  MeshLayout m_layout{};
+  MeshDesc m_desc{};
 };

@@ -1,19 +1,15 @@
 #pragma once
 
+#include "mesh_desc.hpp"
 #include <glad/gl.h>
 #include <vector>
-
-enum class MeshLayout {
-  Triangles,          // normal rendering
-  TrianglesAdjacency, // geometry shaders that need neighbor info
-};
 
 constexpr int vertexStride = 12; // floats per vertex;
 
 class Mesh {
 public:
   Mesh(const std::vector<GLfloat> &vertices, const std::vector<GLuint> &indices,
-       GLenum drawMode = GL_TRIANGLES, GLint patchVertices = 0);
+       const MeshDesc &desc);
 
   Mesh(const Mesh &) = delete;
   Mesh &operator=(const Mesh &) = delete;
@@ -32,6 +28,5 @@ private:
 
   GLsizei m_indexCount{};
   GLsizei m_verticesCount{};
-  GLenum m_drawMode{};
-  GLint m_patchVertices{0};
+  MeshDesc m_desc{};
 };

@@ -20,6 +20,7 @@
 #include "helpers.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
+#include "mesh_desc.hpp"
 #include "model.hpp"
 #include "random.hpp"
 #include "skybox.hpp"
@@ -370,7 +371,7 @@ int main() {
 
   GLSLProgram surfacetessProgram;
   try {
-    surfacetessProgram.compileShader("shaders/flat.vert.glsl");
+    surfacetessProgram.compileShader("shaders/surface.vert.glsl");
     surfacetessProgram.compileShader("shaders/surfacetess.tcs.glsl");
     surfacetessProgram.compileShader("shaders/surfacetess.tes.glsl");
     surfacetessProgram.compileShader("shaders/surfacetess.geom.glsl");
@@ -410,7 +411,7 @@ int main() {
   Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
 
   // Ogre
-  Model ogre{"assets/models/ogre.obj", MeshLayout::TrianglesAdjacency};
+  Model ogre{"assets/models/ogre.obj"};
   Material ogre_m{};
   Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png",
                  TexturePresets::Diffuse};
@@ -426,7 +427,8 @@ int main() {
   ogre_m.set("HeightMap", &ogre_h);
 
   // Teapot
-  Model teapot{"assets/models/teapot.obj"};
+  // Model teapot{"assets/models/teapot.obj", MeshPresets::SurfacePatch};
+  Mesh teapot{getTeapotPatches()};
   Material teapot_m{};
   teapot_m.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   teapot_m.set("Material.Shininess", 128.0f);
@@ -509,12 +511,16 @@ int main() {
     // Render the scene
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_CULL_FACE);
     surfacetessProgram.use();
-    modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -3.0f});
+    modelMatrix =
+        glm::rotate(glm::mat4{1.0f}, glm::radians(-90.0f), glm::vec3{1, 0, 0});
+    modelMatrix =
+        glm::translate(glm::mat4{1.0f}, glm::vec3{0, 0, -4}) * modelMatrix;
     surfacetessProgram.setFrameUniforms(projectionMatrix, viewMatrix,
                                         modelMatrix);
     teapot_m.bind(surfacetessProgram);
-    teapot.renderModel();
+    teapot.renderMesh();
     checkGL("after teapot draw");
 
     mainWindow.swapBuffers();
