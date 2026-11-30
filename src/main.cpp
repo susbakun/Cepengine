@@ -20,7 +20,6 @@
 #include "helpers.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
-#include "mesh_desc.hpp"
 #include "model.hpp"
 #include "random.hpp"
 #include "skybox.hpp"
@@ -396,6 +395,36 @@ int main() {
   surfacetessProgram.setUniform("Light.Ld", glm::vec3(0.8f));
   surfacetessProgram.setUniform("Light.Ls", glm::vec3(1.5f));
 
+  GLSLProgram surfaceDepthTessProgram;
+  try {
+    surfaceDepthTessProgram.compileShader("shaders/surface.vert.glsl");
+    surfaceDepthTessProgram.compileShader("shaders/surfacedepthtess.tcs.glsl");
+    surfaceDepthTessProgram.compileShader("shaders/surfacetess.tes.glsl");
+    surfaceDepthTessProgram.compileShader("shaders/surfacetess.geom.glsl");
+    surfaceDepthTessProgram.compileShader("shaders/surfacetess.frag.glsl");
+    surfaceDepthTessProgram.link();
+    surfaceDepthTessProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  surfaceDepthTessProgram.setUniform("ViewportMatrix", viewport);
+  surfaceDepthTessProgram.setUniform("MinTessLevel", 2);
+  surfaceDepthTessProgram.setUniform("MaxTessLevel", 15);
+  surfaceDepthTessProgram.setUniform("MaxDepth", 20.0f);
+  surfaceDepthTessProgram.setUniform("MinDepth", 2.0f);
+
+  // Line
+  surfaceDepthTessProgram.setUniform("Line.Width", 0.75f);
+  surfaceDepthTessProgram.setUniform("Line.Color",
+                                     glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
+
+  // LightsInfo
+  surfaceDepthTessProgram.setUniform("Light.La", glm::vec3(0.1f));
+  surfaceDepthTessProgram.setUniform("Light.Ld", glm::vec3(0.8f));
+  surfaceDepthTessProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -512,14 +541,14 @@ int main() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glDisable(GL_CULL_FACE);
-    surfacetessProgram.use();
+    surfaceDepthTessProgram.use();
     modelMatrix =
         glm::rotate(glm::mat4{1.0f}, glm::radians(-90.0f), glm::vec3{1, 0, 0});
     modelMatrix =
         glm::translate(glm::mat4{1.0f}, glm::vec3{0, 0, -4}) * modelMatrix;
-    surfacetessProgram.setFrameUniforms(projectionMatrix, viewMatrix,
-                                        modelMatrix);
-    teapot_m.bind(surfacetessProgram);
+    surfaceDepthTessProgram.setFrameUniforms(projectionMatrix, viewMatrix,
+                                             modelMatrix);
+    teapot_m.bind(surfaceDepthTessProgram);
     teapot.renderMesh();
     checkGL("after teapot draw");
 

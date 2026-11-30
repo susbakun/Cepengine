@@ -288,6 +288,7 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
   glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
   setUniform("NormalMatrix", normalMatrix);
   setUniform("MVP", projectionMatrix * viewMatrix * modelMatrix);
+  setUniform("ModelViewMatrix", viewMatrix * modelMatrix);
   setUniform("ProjectionMatrix", projectionMatrix);
   setUniform("ViewMatrix", viewMatrix);
   setUniform("ModelMatrix", modelMatrix);
