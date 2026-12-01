@@ -25,6 +25,17 @@ uniform struct SpotLightInfo {
 
 out vec4 FragColor;
 
+float shadowFactor(vec4 sc) {
+    if (sc.w <= 0.0) return 1.0;           // behind the light
+    float sum = 0.0;
+    sum += textureProjOffset(ShadowMap, sc, ivec2(-1, -1));
+    sum += textureProjOffset(ShadowMap, sc, ivec2(1, -1));
+    sum += textureProjOffset(ShadowMap, sc, ivec2(-1, 1));
+    sum += textureProjOffset(ShadowMap, sc, ivec2(1, 1));
+    sum *= 0.25;
+    return sum;
+}
+
 vec3 phong() {
     vec3 n = texture(NormalTex, TexCoords).xyz;
     if (dot(n, n) == 0.0) discard;      // empty pixel: keep the skybox
@@ -50,13 +61,13 @@ vec3 phong() {
     s = normalize(Spot.Position.xyz - pos);
     h = normalize(v + s);
     vec4 sc = ShadowMatrix * vec4(pos, 1.0);
-    float lit = (sc.w > 0.0) ? textureProj(ShadowMap, sc) : 1.0;   // 1 = lit, 0 = in shadow
+    float sf = shadowFactor(sc);
     float cosAng = dot(-s, normalize(Spot.Direction));
     color += Spot.La * albedo * ao;
     if (acos(cosAng) < Spot.Cutoff) {
         sDotN = max(dot(s, n), 0.0);
         float scale = pow(cosAng, Spot.Exponent);
-        color += scale * lit * (Spot.Ld * albedo * sDotN
+        color += scale * sf * (Spot.Ld * albedo * sDotN
                + Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN);
     }
     return color;

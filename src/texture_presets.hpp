@@ -79,8 +79,8 @@ constexpr TextureDesc OitReveal{
 
 constexpr TextureDesc ShadowMap{
     .internalFormat = GL_DEPTH_COMPONENT24,
-    .minFilter = GL_NEAREST,
-    .magFilter = GL_NEAREST,
+    .minFilter = GL_LINEAR,
+    .magFilter = GL_LINEAR,
     .wrapS = GL_CLAMP_TO_BORDER,
     .wrapT = GL_CLAMP_TO_BORDER,
     .generateMipmaps = false,
