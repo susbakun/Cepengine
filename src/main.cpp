@@ -437,7 +437,7 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
+  Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
              0.0f,
@@ -522,7 +522,8 @@ int main() {
       glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, groundY, -4.0f}) *
       glm::rotate(glm::mat4{1.0f}, glm::radians(-90.0f),
                   glm::vec3{1.0f, 0.0f, 0.0f})};
-  glm::mat4 modelMatrix{glm::mat4(1.0f)};
+  const glm::mat4 dragonMatrix{
+      glm::translate(glm::mat4{1.0f}, glm::vec3{-1.5f, 0.0f, -4.0f})};
 
   // Framebuffers
   Framebuffer hdrFBO{width, height, {TexturePresets::HDR}};
@@ -575,13 +576,16 @@ int main() {
     gbuffer.use();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     gbufferProgram.use();
-    gbufferProgram.setFrameUniforms(projectionMatrix, viewMatrix, teapotMatrix);
+    gbufferProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    gbufferProgram.setObjectUniforms(projectionMatrix, viewMatrix,
+                                     teapotMatrix);
     teapot_m.bind(gbufferProgram);
     teapot.renderModel();
-    gbufferProgram.setFrameUniforms(projectionMatrix, viewMatrix, groundMatrix);
+    gbufferProgram.setObjectUniforms(projectionMatrix, viewMatrix,
+                                     groundMatrix);
     quad_m.bind(gbufferProgram);
     ground.renderMesh();
-    checkGL("after dragon draw");
+    checkGL("after gbuffer draw");
 
     // SSAO
     ssaoFBO.use();
@@ -589,12 +593,12 @@ int main() {
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     ssaoProgram.use();
-    ssaoProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
+    ssaoProgram.setCameraUniforms(projectionMatrix, viewMatrix);
     gbuffer.bindPosition(0);
     gbuffer.bindNormal(1);
     randTexture.useTexture(2);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after ssao");
 
     // SSAO blur
     ssaoBlurFBO.use();
@@ -612,42 +616,41 @@ int main() {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_FRONT);
-    shadowMapProgram.setFrameUniforms(projectionMatrix, viewMatrix,
-                                      teapotMatrix);
+    shadowMapProgram.setShadowUniforms(teapotMatrix);
     teapot.renderModel();
-    shadowMapProgram.setFrameUniforms(projectionMatrix, viewMatrix,
-                                      groundMatrix);
+    shadowMapProgram.setShadowUniforms(groundMatrix);
     ground.renderMesh();
-    checkGL("after teapot draw");
+    checkGL("after shadow map");
 
     // Render the scene to hdr texture attachment
     hdrFBO.use();
     glDisable(GL_DEPTH_TEST);
     glCullFace(GL_BACK);
     lightingProgram.use();
-    lightingProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
+    lightingProgram.setLightUniforms(viewMatrix);
     gbuffer.bindPosition(0);
     gbuffer.bindNormal(1);
     gbuffer.bindAlbedo(2);
     ssaoBlurFBO.bindTexture(0, 3);
     shadowMapFBO.bindDepthTexture(4);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after lighting");
 
     // // Transparent accumulation
     // gbuffer.blitDepthTo(oitFBO);
     // oitFBO.use();
     // glClearBufferfv(GL_COLOR, 0, zeros); // accumulation starts at 0
-    // glClearBufferfv(GL_COLOR, 1, ones); // revealage starts at 1 (fully
-    // visible) glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE);
+    // glClearBufferfv(GL_COLOR, 1, ones);  // revealage starts at 1
+    // (fullyvisible) glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE);
     // glDisable(GL_CULL_FACE);
     // glEnable(GL_BLEND);
     // glBlendFunci(0, GL_ONE, GL_ONE);                  // sum
     // glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR); // multiply by (1 -
-    // alpha) modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f,
-    // 0.0f, -2.0f}); transparentProgram.use();
-    // transparentProgram.setFrameUniforms(projectionMatrix, viewMatrix,
-    //                                     modelMatrix);
+    // alpha) transparentProgram.use();
+    // transparentProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    // transparentProgram.setLightUniforms(viewMatrix);
+    // transparentProgram.setObjectUniforms(projectionMatrix, viewMatrix,
+    //                                      dragonMatrix);
     // dragon_m.bind(transparentProgram);
     // dragon.renderModel();
     // checkGL("after oit accumulate");
