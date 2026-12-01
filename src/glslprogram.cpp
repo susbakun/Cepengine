@@ -284,16 +284,29 @@ void GLSLProgram::setObjectUniforms(const glm::mat4 &projectionMatrix,
 }
 
 void GLSLProgram::setLightUniforms(const glm::mat4 &view) {
-  setUniform("Light.Position", view * glm::vec4{SceneLights::pointPos, 1.0f});
-  setUniform("Spot.Position", view * glm::vec4{SceneLights::spotPos, 1.0f});
+  setUniform("Light.Position", view * glm::vec4{SceneLights::pLight.pos, 1.0f});
+  setUniform("Spot.Position", view * glm::vec4{SceneLights::spLight.pos, 1.0f});
   setUniform("Spot.Direction",
-             glm::mat3(view) * glm::normalize(SceneLights::spotTarget -
-                                              SceneLights::spotPos));
+             glm::mat3(view) * glm::normalize(SceneLights::spLight.target -
+                                              SceneLights::spLight.pos));
 
   glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
                  glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
   setUniform("ShadowMatrix",
              bias * SceneLights::spotViewProj() * glm::inverse(view));
+}
+void GLSLProgram::setLightConstants() {
+  using namespace SceneLights;
+
+  setUniform("Light.La", pLight.properties.La);
+  setUniform("Light.Ld", pLight.properties.Ld);
+  setUniform("Light.Ls", pLight.properties.Ls);
+
+  setUniform("Spot.La", spLight.properties.La);
+  setUniform("Spot.Ld", spLight.properties.Ld);
+  setUniform("Spot.Ls", spLight.properties.Ls);
+  setUniform("Spot.Exponent", spLight.exponent);
+  setUniform("Spot.Cutoff", spLight.cutoff);
 }
 
 void GLSLProgram::setShadowUniforms(const glm::mat4 &model) {

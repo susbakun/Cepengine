@@ -48,17 +48,7 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  // LightsInfo
-  lightingProgram.setUniform("Light.La", glm::vec3(0.0f));
-  lightingProgram.setUniform("Light.Ld", glm::vec3(0.0f));
-  lightingProgram.setUniform("Light.Ls", glm::vec3(0.0f));
-
-  // SpotLightInfo
-  lightingProgram.setUniform("Spot.La", glm::vec3(0.5f));
-  lightingProgram.setUniform("Spot.Ld", glm::vec3(3.0, 1.2, 0.2));
-  lightingProgram.setUniform("Spot.Ls", glm::vec3(5.0, 2.0, 0.5));
-  lightingProgram.setUniform("Spot.Exponent", 50.0f);
-  lightingProgram.setUniform("Spot.Cutoff", glm::radians(15.0f));
+  lightingProgram.setLightConstants();
 
   // Samplers
   lightingProgram.setUniform("PositionTex", 0);
@@ -92,7 +82,10 @@ int main() {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
+
+  // Samplers
   brightPassProgram.setUniform("RenderTex", 0);
+
   brightPassProgram.setUniform("LumThresh", 1.7f);
 
   GLSLProgram blurProgram;
@@ -131,6 +124,8 @@ int main() {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
+
+  // Samplers
   logLumProgram.setUniform("RenderTex", 0);
 
   GLSLProgram hdrProgram;
@@ -146,6 +141,7 @@ int main() {
   const int maxLevel{
       static_cast<int>(std::floor(std::log2(std::max(width, height))))};
 
+  // Samplers
   hdrProgram.setUniform("MaxLevel", maxLevel);
   hdrProgram.setUniform("RenderTex", 0);
   hdrProgram.setUniform("LogLumTex", 1);
@@ -162,6 +158,7 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
+  // Samplers
   gbufferProgram.setUniform("BaseTex", 0);
   gbufferProgram.setUniform("NormalMap", 1);
   gbufferProgram.setUniform("HeightMap", 2);
@@ -200,6 +197,7 @@ int main() {
 
   Texture randTexture{size, size, randDirections.data(), TexturePresets::Noise};
 
+  // Samplers
   ssaoProgram.setUniform("PositionTex", 0);
   ssaoProgram.setUniform("NormalTex", 1);
   ssaoProgram.setUniform("NoiseTex", 2);
@@ -235,18 +233,9 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  // LightsInfo
-  transparentProgram.setUniform("Light.La", glm::vec3(0.1f));
-  transparentProgram.setUniform("Light.Ld", glm::vec3(0.8f));
-  transparentProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+  ssaoBlurProgram.setLightConstants();
 
-  // SpotLightInfo
-  transparentProgram.setUniform("Spot.La", glm::vec3(0.5f));
-  transparentProgram.setUniform("Spot.Ld", glm::vec3(3.0, 1.2, 0.2));
-  transparentProgram.setUniform("Spot.Ls", glm::vec3(5.0, 2.0, 0.5));
-  transparentProgram.setUniform("Spot.Exponent", 50.0f);
-  transparentProgram.setUniform("Spot.Cutoff", glm::radians(15.0f));
-
+  // Samplers
   ssaoBlurProgram.setUniform("BaseTex", 0);
   ssaoBlurProgram.setUniform("NormalMap", 1);
 
@@ -261,6 +250,7 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
+  // Samplers
   compositeProgram.setUniform("AccumTex", 0);
   compositeProgram.setUniform("RevealTex", 1);
 
@@ -276,7 +266,9 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
+  // Samplers
   pointSpriteProgram.setUniform("BaseTex", 0);
+
   pointSpriteProgram.setUniform("Size2", 0.15f);
 
   GLSLProgram wireframeProgram;
@@ -304,10 +296,7 @@ int main() {
   wireframeProgram.setUniform("Line.Color",
                               glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
 
-  // LightsInfo
-  wireframeProgram.setUniform("Light.La", glm::vec3(0.1f));
-  wireframeProgram.setUniform("Light.Ld", glm::vec3(0.8f));
-  wireframeProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+  wireframeProgram.setLightConstants();
 
   GLSLProgram silhouetteProgram;
   try {
@@ -321,10 +310,7 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  // LightsInfo
-  silhouetteProgram.setUniform("Light.La", glm::vec3(0.1f));
-  silhouetteProgram.setUniform("Light.Ld", glm::vec3(0.8f));
-  silhouetteProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+  silhouetteProgram.setLightConstants();
 
   silhouetteProgram.setUniform("EdgeWidth", 0.015f);
   silhouetteProgram.setUniform("PctExtend", 0.25f);
@@ -391,10 +377,7 @@ int main() {
   surfacetessProgram.setUniform("Line.Color",
                                 glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
 
-  // LightsInfo
-  surfacetessProgram.setUniform("Light.La", glm::vec3(0.1f));
-  surfacetessProgram.setUniform("Light.Ld", glm::vec3(0.8f));
-  surfacetessProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+  surfacetessProgram.setLightConstants();
 
   GLSLProgram surfaceDepthTessProgram;
   try {
@@ -421,10 +404,7 @@ int main() {
   surfaceDepthTessProgram.setUniform("Line.Color",
                                      glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
 
-  // LightsInfo
-  surfaceDepthTessProgram.setUniform("Light.La", glm::vec3(0.1f));
-  surfaceDepthTessProgram.setUniform("Light.Ld", glm::vec3(0.8f));
-  surfaceDepthTessProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+  surfaceDepthTessProgram.setLightConstants();
 
   GLSLProgram shadowMapProgram;
   try {
