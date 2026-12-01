@@ -585,7 +585,7 @@ int main() {
                                      groundMatrix);
     quad_m.bind(gbufferProgram);
     ground.renderMesh();
-    checkGL("after gbuffer draw");
+    checkGL("after render to gbuffer");
 
     // SSAO
     ssaoFBO.use();
@@ -607,7 +607,7 @@ int main() {
     ssaoBlurProgram.use();
     ssaoFBO.bindTexture(0, 0);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after ssao blur");
 
     // Shadowmap pass
     shadowMapFBO.use();
@@ -674,7 +674,7 @@ int main() {
     brightPassProgram.use();
     hdrFBO.bindTexture(0, 0);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after bright collection");
 
     // Horizontal blur of brgith areas
     horizontalBlurFBO.use();
@@ -683,7 +683,7 @@ int main() {
     blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
     brightPassFBO.bindTexture(0, 0);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after horizontal blur (bright areas)");
 
     // Vertical blur of brgith areas
     verticalBlurFBO.use();
@@ -692,7 +692,7 @@ int main() {
     blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
     horizontalBlurFBO.bindTexture(0, 0);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after vertical blur (bright areas)");
 
     // Log(Luminance)
     logFBO.use();
@@ -700,7 +700,7 @@ int main() {
     logLumProgram.use();
     hdrFBO.bindTexture(0, 0);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after collecting log luminance");
 
     // Final pass
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -711,7 +711,7 @@ int main() {
     glGenerateMipmap(GL_TEXTURE_2D); // Generating mimmaps for loglum texture
     verticalBlurFBO.bindTexture(0, 2);
     rect.renderMesh();
-    checkGL("after rect draw");
+    checkGL("after tonemap");
 
     glEnable(GL_CULL_FACE);
 
