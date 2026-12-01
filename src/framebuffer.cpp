@@ -1,12 +1,14 @@
 #include "framebuffer.hpp"
 #include "texture.hpp"
+#include "texture_presets.hpp"
 #include <cstddef>
 #include <iostream>
 #include <print>
 #include <vector>
 
 Framebuffer::Framebuffer(GLint width, GLint height,
-                         const std::vector<TextureDesc> &attachments)
+                         const std::vector<TextureDesc> &attachments,
+                         DepthKind depthKind)
     : m_width{width}, m_height{height} {
   // Generate and bind the framebuffer
   glGenFramebuffers(1, &m_fbo);
@@ -29,16 +31,33 @@ Framebuffer::Framebuffer(GLint width, GLint height,
     drawBuffers.push_back(GL_COLOR_ATTACHMENT0 + static_cast<GLenum>(i));
   }
 
-  glDrawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
+  if (attachments.empty()) {
+    glDrawBuffer(GL_NONE); // depth-only FBO
+    glReadBuffer(GL_NONE);
+  } else {
+    glDrawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
+  }
 
-  // Create the depth buffer
-  glGenRenderbuffers(1, &m_depthBuf);
-  glBindRenderbuffer(GL_RENDERBUFFER, m_depthBuf);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, width, height);
-
-  // Bind the depth buffer to the FBO
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
-                            GL_RENDERBUFFER, m_depthBuf);
+  switch (depthKind) {
+  case DepthKind::Renderbuffer:
+    // Create the depth buffer
+    glGenRenderbuffers(1, &m_depthBuf);
+    glBindRenderbuffer(GL_RENDERBUFFER, m_depthBuf);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, width, height);
+    // Bind the depth buffer to the FBO
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                              GL_RENDERBUFFER, m_depthBuf);
+    break;
+  // Used only for shadowmaps
+  case DepthKind::Texture:
+    m_depthTex = std::make_unique<Texture>(width, height, nullptr,
+                                           TexturePresets::ShadowMap);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
+                           m_depthTex->getId(), 0);
+    break;
+  case DepthKind::None:
+    break;
+  }
 
   GLenum result{glCheckFramebufferStatus(GL_FRAMEBUFFER)};
   if (result == GL_FRAMEBUFFER_COMPLETE) {
@@ -58,7 +77,14 @@ void Framebuffer::bindTexture(GLuint attachment, GLuint textureUnit) const {
   m_colorAttachments[attachment].useTexture(textureUnit);
 }
 
-void Framebuffer::use() const { glBindFramebuffer(GL_FRAMEBUFFER, m_fbo); }
+void Framebuffer::bindDepthTexture(GLuint textureUnit) const {
+  m_depthTex->useTexture(textureUnit);
+}
+
+void Framebuffer::use() const {
+  glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
+  glViewport(0, 0, m_width, m_height);
+}
 
 void Framebuffer::blitDepthTo(const Framebuffer &dst) const {
   glBindFramebuffer(GL_READ_FRAMEBUFFER, m_fbo);

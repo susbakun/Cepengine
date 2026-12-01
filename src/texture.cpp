@@ -52,12 +52,9 @@ Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
   glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, m_width, m_height, 0, format,
                GL_UNSIGNED_BYTE, texData);
 
-  if ((desc.wrapS == GL_CLAMP_TO_BORDER) ||
-      (desc.wrapT == GL_CLAMP_TO_BORDER)) {
-    std::array<float, 4> borderColor{0.0f, 0.0f, 0.0f, 0.0f};
+  if ((desc.wrapS == GL_CLAMP_TO_BORDER) || (desc.wrapT == GL_CLAMP_TO_BORDER))
     glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR,
-                     borderColor.data());
-  }
+                     desc.borderColor.data());
 
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, desc.wrapS);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, desc.wrapT);
@@ -104,6 +101,12 @@ Texture::Texture(int width, int height, const void *data,
     format = GL_RGBA;
     type = GL_UNSIGNED_BYTE;
     break;
+  case GL_DEPTH_COMPONENT16:
+  case GL_DEPTH_COMPONENT24:
+  case GL_DEPTH_COMPONENT32F:
+    format = GL_DEPTH_COMPONENT;
+    type = GL_FLOAT;
+    break;
   default:
     throw std::runtime_error("Texture: unsupported internal format");
   }
@@ -117,6 +120,15 @@ Texture::Texture(int width, int height, const void *data,
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, desc.wrapT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, desc.minFilter);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, desc.magFilter);
+
+  if (desc.wrapS == GL_CLAMP_TO_BORDER || desc.wrapT == GL_CLAMP_TO_BORDER)
+    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR,
+                     desc.borderColor.data());
+
+  if (desc.compareMode != GL_NONE) {
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, desc.compareMode);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, desc.compareFunc);
+  }
 
   if (desc.generateMipmaps)
     glGenerateMipmap(GL_TEXTURE_2D);

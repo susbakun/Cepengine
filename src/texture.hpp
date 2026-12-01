@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <glad/gl.h>
 #include <string>
 
@@ -14,6 +15,10 @@ struct TextureDesc {
 
   bool generateMipmaps{true};
   bool sRGB{false};
+
+  std::array<float, 4> borderColor{0.0f, 0.0f, 0.0f, 0.0f};
+  GLenum compareMode{GL_NONE}; // GL_COMPARE_REF_TO_TEXTURE for shadow maps
+  GLenum compareFunc{GL_LESS};
 };
 
 class Texture {

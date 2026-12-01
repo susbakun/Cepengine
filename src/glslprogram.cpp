@@ -277,13 +277,20 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
   setUniform("Light.Position", viewMatrix * lightWorldPos);
 
   // SpotLight
-  glm::vec4 spotWorldPos{5.0f, 7.0f, 3.0f, 1.0f};
-  setUniform("Spot.Position", glm::vec4(viewMatrix * spotWorldPos));
-  glm::vec3 target{0.0f, 0.0f, 0.0f};
+  glm::vec3 spotWorldPos{-5.0f, 3.0f, 3.0f};
+  setUniform("Spot.Position", viewMatrix * glm::vec4{spotWorldPos, 1.0f});
+  glm::vec3 target{1.5f, 0.0f, -4.0f};
   glm::vec3 spotDirWorld{glm::normalize(target - glm::vec3(spotWorldPos))};
   setUniform("Spot.Direction", glm::mat3(viewMatrix) * spotDirWorld);
+  // TODO: For now we only have shadows for spot light
+  glm::mat4 lightView{glm::lookAt(spotWorldPos, target, glm::vec3{0, 1, 0})};
+  glm::mat4 lightProj{glm::perspective(glm::radians(35.0f), 1.0f, 1.0f, 30.0f)};
+  glm::mat4 lightVP{lightProj * lightView};
+  setUniform("LightMVP", lightVP * modelMatrix);
 
   // Matrices
+  glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
+                 glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
   glm::mat4 mv{viewMatrix * modelMatrix};
   glm::mat3 normalMatrix{glm::transpose(glm::inverse(glm::mat3(mv)))};
   setUniform("NormalMatrix", normalMatrix);
@@ -291,6 +298,7 @@ void GLSLProgram::setFrameUniforms(const glm::mat4 &projectionMatrix,
   setUniform("ModelViewMatrix", viewMatrix * modelMatrix);
   setUniform("ProjectionMatrix", projectionMatrix);
   setUniform("ViewMatrix", viewMatrix);
+  setUniform("ShadowMatrix", bias * lightVP * glm::inverse(viewMatrix));
   setUniform("ModelMatrix", modelMatrix);
 }
 

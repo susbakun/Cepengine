@@ -49,9 +49,9 @@ int main() {
   }
 
   // LightsInfo
-  lightingProgram.setUniform("Light.La", glm::vec3(0.1f));
-  lightingProgram.setUniform("Light.Ld", glm::vec3(0.8f));
-  lightingProgram.setUniform("Light.Ls", glm::vec3(1.5f));
+  lightingProgram.setUniform("Light.La", glm::vec3(0.0f));
+  lightingProgram.setUniform("Light.Ld", glm::vec3(0.0f));
+  lightingProgram.setUniform("Light.Ls", glm::vec3(0.0f));
 
   // SpotLightInfo
   lightingProgram.setUniform("Spot.La", glm::vec3(0.5f));
@@ -65,6 +65,7 @@ int main() {
   lightingProgram.setUniform("NormalTex", 1);
   lightingProgram.setUniform("ColorTex", 2);
   lightingProgram.setUniform("AoTex", 3);
+  lightingProgram.setUniform("ShadowMap", 4);
 
   // Skybox
   GLSLProgram skyboxProgram;
@@ -425,6 +426,17 @@ int main() {
   surfaceDepthTessProgram.setUniform("Light.Ld", glm::vec3(0.8f));
   surfaceDepthTessProgram.setUniform("Light.Ls", glm::vec3(1.5f));
 
+  GLSLProgram shadowMapProgram;
+  try {
+    shadowMapProgram.compileShader("shaders/shadow.vert.glsl");
+    shadowMapProgram.compileShader("shaders/shadow.frag.glsl");
+    shadowMapProgram.link();
+    shadowMapProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
   Camera cam{glm::vec3{0.0f, 0.0f, 0.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -456,8 +468,8 @@ int main() {
   ogre_m.set("HeightMap", &ogre_h);
 
   // Teapot
-  // Model teapot{"assets/models/teapot.obj", MeshPresets::SurfacePatch};
-  Mesh teapot{getTeapotPatches()};
+  Model teapot{"assets/models/teapot.obj"};
+  // Mesh teapot{getTeapotPatches()};
   Material teapot_m{};
   teapot_m.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   teapot_m.set("Material.Shininess", 128.0f);
@@ -476,8 +488,9 @@ int main() {
   dragon_m.set("NormalMap", &gnormal);
   dragon_m.set("HeightMap", &white);
 
-  // Ground
+  // quad and ground
   Mesh rect{getQuad(1.0f)};
+  Mesh ground{getQuad(10.0)};
   Material quad_m{};
   quad_m.set("Material.K", glm::vec3{0.21f});
   quad_m.set("Material.Shininess", 50.0f);
@@ -502,6 +515,13 @@ int main() {
   double lastTime{0.0};
   const float zeros[4]{0, 0, 0, 0};
   const float ones[4]{1, 1, 1, 1};
+  const float groundY{0.0f}; // height of the teapot's base
+  const glm::mat4 teapotMatrix{
+      glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, 0.0f, -4.0f})};
+  const glm::mat4 groundMatrix{
+      glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, groundY, -4.0f}) *
+      glm::rotate(glm::mat4{1.0f}, glm::radians(-90.0f),
+                  glm::vec3{1.0f, 0.0f, 0.0f})};
   glm::mat4 modelMatrix{glm::mat4(1.0f)};
 
   // Framebuffers
@@ -514,6 +534,7 @@ int main() {
   Framebuffer ssaoBlurFBO{width, height, {TexturePresets::AoTarget}};
   Framebuffer oitFBO{
       width, height, {TexturePresets::OitAccum, TexturePresets::OitReveal}};
+  Framebuffer shadowMapFBO{2048, 2048, {}, DepthKind::Texture};
 
   // GBuffer
   GBuffer gbuffer{width, height};
@@ -537,20 +558,159 @@ int main() {
 
     glm::mat4 viewMatrix{cam.calculateViewMatrix()};
 
-    // Render the scene
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    // Rendering skybox
+    hdrFBO.use();
+    glEnable(GL_DEPTH_TEST);
+    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+    glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
+    skyboxProgram.use();
+    glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
+    skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
+    skybox.bind_cubemap(skyboxProgram);
+    skybox.m_mesh->renderMesh();
+    checkGL("after skybox draw");
+    glDepthMask(GL_TRUE);
+
+    // Extract data to gbuffer
+    gbuffer.use();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    gbufferProgram.use();
+    gbufferProgram.setFrameUniforms(projectionMatrix, viewMatrix, teapotMatrix);
+    teapot_m.bind(gbufferProgram);
+    teapot.renderModel();
+    gbufferProgram.setFrameUniforms(projectionMatrix, viewMatrix, groundMatrix);
+    quad_m.bind(gbufferProgram);
+    ground.renderMesh();
+    checkGL("after dragon draw");
+
+    // SSAO
+    ssaoFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
-    surfaceDepthTessProgram.use();
-    modelMatrix =
-        glm::rotate(glm::mat4{1.0f}, glm::radians(-90.0f), glm::vec3{1, 0, 0});
-    modelMatrix =
-        glm::translate(glm::mat4{1.0f}, glm::vec3{0, 0, -4}) * modelMatrix;
-    surfaceDepthTessProgram.setFrameUniforms(projectionMatrix, viewMatrix,
-                                             modelMatrix);
-    teapot_m.bind(surfaceDepthTessProgram);
-    teapot.renderMesh();
+    ssaoProgram.use();
+    ssaoProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
+    gbuffer.bindPosition(0);
+    gbuffer.bindNormal(1);
+    randTexture.useTexture(2);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // SSAO blur
+    ssaoBlurFBO.use();
+    ssaoBlurProgram.use();
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    ssaoBlurProgram.use();
+    ssaoFBO.bindTexture(0, 0);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // Shadowmap pass
+    shadowMapFBO.use();
+    shadowMapProgram.use();
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_FRONT);
+    shadowMapProgram.setFrameUniforms(projectionMatrix, viewMatrix,
+                                      teapotMatrix);
+    teapot.renderModel();
+    shadowMapProgram.setFrameUniforms(projectionMatrix, viewMatrix,
+                                      groundMatrix);
+    ground.renderMesh();
     checkGL("after teapot draw");
+
+    // Render the scene to hdr texture attachment
+    hdrFBO.use();
+    glDisable(GL_DEPTH_TEST);
+    glCullFace(GL_BACK);
+    lightingProgram.use();
+    lightingProgram.setFrameUniforms(projectionMatrix, viewMatrix, modelMatrix);
+    gbuffer.bindPosition(0);
+    gbuffer.bindNormal(1);
+    gbuffer.bindAlbedo(2);
+    ssaoBlurFBO.bindTexture(0, 3);
+    shadowMapFBO.bindDepthTexture(4);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // // Transparent accumulation
+    // gbuffer.blitDepthTo(oitFBO);
+    // oitFBO.use();
+    // glClearBufferfv(GL_COLOR, 0, zeros); // accumulation starts at 0
+    // glClearBufferfv(GL_COLOR, 1, ones); // revealage starts at 1 (fully
+    // visible) glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE);
+    // glDisable(GL_CULL_FACE);
+    // glEnable(GL_BLEND);
+    // glBlendFunci(0, GL_ONE, GL_ONE);                  // sum
+    // glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR); // multiply by (1 -
+    // alpha) modelMatrix = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f,
+    // 0.0f, -2.0f}); transparentProgram.use();
+    // transparentProgram.setFrameUniforms(projectionMatrix, viewMatrix,
+    //                                     modelMatrix);
+    // dragon_m.bind(transparentProgram);
+    // dragon.renderModel();
+    // checkGL("after oit accumulate");
+
+    // // Composite over the lit scene
+    // hdrFBO.use();
+    // glDisable(GL_DEPTH_TEST);
+    // glBlendFunc(GL_SRC_ALPHA,
+    //             GL_ONE_MINUS_SRC_ALPHA); // resets both targets' funcs
+    // compositeProgram.use();
+    // oitFBO.bindTexture(0, 0);
+    // oitFBO.bindTexture(1, 1);
+    // rect.renderMesh();
+    // checkGL("after oit composite");
+    // glDisable(GL_BLEND);
+    // glDepthMask(GL_TRUE);
+
+    // Extract bright areas for blooming
+    brightPassFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT);
+    brightPassProgram.use();
+    hdrFBO.bindTexture(0, 0);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // Horizontal blur of brgith areas
+    horizontalBlurFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT);
+    blurProgram.use();
+    blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
+    brightPassFBO.bindTexture(0, 0);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // Vertical blur of brgith areas
+    verticalBlurFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT);
+    blurProgram.use();
+    blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
+    horizontalBlurFBO.bindTexture(0, 0);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // Log(Luminance)
+    logFBO.use();
+    glClear(GL_COLOR_BUFFER_BIT);
+    logLumProgram.use();
+    hdrFBO.bindTexture(0, 0);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    // Final pass
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
+    hdrProgram.use();
+    hdrFBO.bindTexture(0, 0);
+    logFBO.bindTexture(0, 1);
+    glGenerateMipmap(GL_TEXTURE_2D); // Generating mimmaps for loglum texture
+    verticalBlurFBO.bindTexture(0, 2);
+    rect.renderMesh();
+    checkGL("after rect draw");
+
+    glEnable(GL_CULL_FACE);
 
     mainWindow.swapBuffers();
 

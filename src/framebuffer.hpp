@@ -3,17 +3,22 @@
 #include "texture.hpp"
 
 #include <glad/gl.h>
+#include <memory>
 #include <vector>
+
+enum class DepthKind { None, Renderbuffer, Texture };
 
 class Framebuffer {
 public:
   Framebuffer(GLint width, GLint height,
-              const std::vector<TextureDesc> &attachments);
+              const std::vector<TextureDesc> &attachments,
+              DepthKind depthKind = DepthKind::Renderbuffer);
 
   GLint getWidth() const;
   GLint getHeight() const;
 
   void bindTexture(GLuint attachment, GLuint textureUnit = 0) const;
+  void bindDepthTexture(GLuint textureUnit) const;
 
   void use() const;
 
@@ -22,6 +27,7 @@ public:
 private:
   GLuint m_fbo{};
   std::vector<Texture> m_colorAttachments{};
+  std::unique_ptr<Texture> m_depthTex; // only for Kind::Texture
   GLuint m_depthBuf{};
   GLint m_width{};
   GLint m_height{};

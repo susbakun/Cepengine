@@ -6,6 +6,9 @@ uniform sampler2D PositionTex;
 uniform sampler2D NormalTex;
 uniform sampler2D ColorTex;
 uniform sampler2D AoTex;
+uniform sampler2DShadow ShadowMap;
+
+uniform mat4 ShadowMatrix;
 
 uniform struct LightInfo {
     vec4 Position; // view space
@@ -46,12 +49,14 @@ vec3 phong() {
     // Spot light
     s = normalize(Spot.Position.xyz - pos);
     h = normalize(v + s);
+    vec4 sc = ShadowMatrix * vec4(pos, 1.0);
+    float lit = (sc.w > 0.0) ? textureProj(ShadowMap, sc) : 1.0;   // 1 = lit, 0 = in shadow
     float cosAng = dot(-s, normalize(Spot.Direction));
     color += Spot.La * albedo * ao;
     if (acos(cosAng) < Spot.Cutoff) {
         sDotN = max(dot(s, n), 0.0);
         float scale = pow(cosAng, Spot.Exponent);
-        color += scale * (Spot.Ld * albedo * sDotN
+        color += scale * lit * (Spot.Ld * albedo * sDotN
                + Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN);
     }
     return color;

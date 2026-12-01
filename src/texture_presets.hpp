@@ -77,4 +77,16 @@ constexpr TextureDesc OitReveal{
     .generateMipmaps = false,
 };
 
+constexpr TextureDesc ShadowMap{
+    .internalFormat = GL_DEPTH_COMPONENT24,
+    .minFilter = GL_NEAREST,
+    .magFilter = GL_NEAREST,
+    .wrapS = GL_CLAMP_TO_BORDER,
+    .wrapT = GL_CLAMP_TO_BORDER,
+    .generateMipmaps = false,
+    .borderColor = {1.0f, 0.0f, 0.0f, 0.0f}, // outside the map = far = lit
+    .compareMode = GL_COMPARE_REF_TO_TEXTURE,
+    .compareFunc = GL_LESS,
+};
+
 } // namespace TexturePresets
