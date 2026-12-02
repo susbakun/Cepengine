@@ -5,6 +5,8 @@
 #include <string>
 
 struct TextureDesc {
+  GLenum target{GL_TEXTURE_2D};
+
   GLenum internalFormat{GL_RGBA16F};
 
   GLenum minFilter{GL_LINEAR};
@@ -12,6 +14,7 @@ struct TextureDesc {
 
   GLenum wrapS{GL_CLAMP_TO_EDGE};
   GLenum wrapT{GL_CLAMP_TO_EDGE};
+  GLenum wrapR{GL_CLAMP_TO_EDGE}; // only used for 3D textures
 
   bool generateMipmaps{true};
   bool sRGB{false};
@@ -27,6 +30,8 @@ public:
   // Used for fbos
   Texture(int width, int height, const void *data = nullptr,
           const TextureDesc &desc = {});
+  Texture(int width, int height, int depth, const void *data,
+          const TextureDesc &desc);
 
   GLuint getId() const;
 
@@ -40,4 +45,7 @@ private:
 
   int m_width{};
   int m_height{};
+  int m_depth{1};
+
+  GLenum m_target{GL_TEXTURE_2D};
 };

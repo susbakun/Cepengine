@@ -7,7 +7,9 @@ uniform sampler2D NormalTex;
 uniform sampler2D ColorTex;
 uniform sampler2D AoTex;
 uniform sampler2DShadow ShadowMap;
+uniform sampler3D OffsetTex;
 
+uniform float Radius;
 uniform mat4 ShadowMatrix;
 
 uniform struct LightInfo {
@@ -27,13 +29,39 @@ out vec4 FragColor;
 
 float shadowFactor(vec4 sc) {
     if (sc.w <= 0.0) return 1.0;           // behind the light
+
+    ivec3 offsetCoord;
+    ivec3 offsetSize = textureSize(OffsetTex, 0);
+    offsetCoord.xy = ivec2(mod(gl_FragCoord.xy, vec2(offsetSize.xy)));
+    int samplesDiv2 = int(offsetSize.z);
     float sum = 0.0;
-    sum += textureProjOffset(ShadowMap, sc, ivec2(-1, -1));
-    sum += textureProjOffset(ShadowMap, sc, ivec2(1, -1));
-    sum += textureProjOffset(ShadowMap, sc, ivec2(-1, 1));
-    sum += textureProjOffset(ShadowMap, sc, ivec2(1, 1));
-    sum *= 0.25;
-    return sum;
+
+    vec4 sc_cpy = sc;
+    for (int i = 0; i < 4; i++) {
+        offsetCoord.z = i;
+        vec4 offsets = texelFetch(OffsetTex, offsetCoord, 0) * Radius * sc_cpy.w;
+
+        sc.xy = sc_cpy.xy + offsets.xy;
+        sum += textureProj(ShadowMap, sc);
+        sc.xy = sc_cpy.xy + offsets.zw;
+        sum += textureProj(ShadowMap, sc);
+    }
+    float shadow = sum / 8.0;
+
+    if (shadow != 1.0 && shadow != 0.0) {
+        for (int i = 4; i < samplesDiv2; i++) {
+            offsetCoord.z = i;
+            vec4 offsets = texelFetch(OffsetTex, offsetCoord, 0) * Radius * sc_cpy.w;
+            
+            sc.xy = sc_cpy.xy + offsets.xy;
+            sum += textureProj(ShadowMap, sc);
+            sc.xy = sc_cpy.xy + offsets.zw;
+            sum += textureProj(ShadowMap, sc);
+        }
+        shadow = sum / float(samplesDiv2 * 2.0);
+    }
+    
+    return shadow;
 }
 
 vec3 phong() {

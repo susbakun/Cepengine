@@ -72,8 +72,11 @@ Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
 
 Texture::Texture(int width, int height, const void *data,
                  const TextureDesc &desc)
-    : m_width{width}, m_height{height} {
+    : Texture(width, height, 1, data, desc) {}
 
+Texture::Texture(int width, int height, int depth, const void *data,
+                 const TextureDesc &desc)
+    : m_width{width}, m_height{height}, m_depth{depth}, m_target{desc.target} {
   GLenum format{GL_RGBA};
   GLenum type{GL_UNSIGNED_BYTE};
   switch (desc.internalFormat) {
@@ -89,8 +92,16 @@ Texture::Texture(int width, int height, const void *data,
     format = GL_RG;
     type = GL_FLOAT;
     break;
+  case GL_RGB32F:
+    format = GL_RGB;
+    type = GL_FLOAT;
+    break;
   case GL_RGB16F:
     format = GL_RGB;
+    type = GL_FLOAT;
+    break;
+  case GL_RGBA32F:
+    format = GL_RGBA;
     type = GL_FLOAT;
     break;
   case GL_RGBA16F:
@@ -113,32 +124,38 @@ Texture::Texture(int width, int height, const void *data,
 
   glGenTextures(1, &m_textureId);
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, m_textureId);
-  glTexImage2D(GL_TEXTURE_2D, 0, desc.internalFormat, width, height, 0, format,
-               type, data);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, desc.wrapS);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, desc.wrapT);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, desc.minFilter);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, desc.magFilter);
+  glBindTexture(m_target, m_textureId);
+  if (m_target == GL_TEXTURE_3D) {
+    glTexImage3D(GL_TEXTURE_3D, 0, desc.internalFormat, width, height, depth, 0,
+                 format, type, data);
+    glTexParameteri(m_target, GL_TEXTURE_WRAP_R, desc.wrapR);
+  } else {
+    glTexImage2D(GL_TEXTURE_2D, 0, desc.internalFormat, width, height, 0,
+                 format, type, data);
+  }
+  glTexParameteri(m_target, GL_TEXTURE_WRAP_S, desc.wrapS);
+  glTexParameteri(m_target, GL_TEXTURE_WRAP_T, desc.wrapT);
+  glTexParameteri(m_target, GL_TEXTURE_MIN_FILTER, desc.minFilter);
+  glTexParameteri(m_target, GL_TEXTURE_MAG_FILTER, desc.magFilter);
 
   if (desc.wrapS == GL_CLAMP_TO_BORDER || desc.wrapT == GL_CLAMP_TO_BORDER)
-    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR,
+    glTexParameterfv(m_target, GL_TEXTURE_BORDER_COLOR,
                      desc.borderColor.data());
 
   if (desc.compareMode != GL_NONE) {
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, desc.compareMode);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, desc.compareFunc);
+    glTexParameteri(m_target, GL_TEXTURE_COMPARE_MODE, desc.compareMode);
+    glTexParameteri(m_target, GL_TEXTURE_COMPARE_FUNC, desc.compareFunc);
   }
 
   if (desc.generateMipmaps)
-    glGenerateMipmap(GL_TEXTURE_2D);
+    glGenerateMipmap(m_target);
 }
 
 GLuint Texture::getId() const { return m_textureId; }
 
 void Texture::useTexture(GLuint textureUnit) const {
   glActiveTexture(GL_TEXTURE0 + textureUnit);
-  glBindTexture(GL_TEXTURE_2D, m_textureId);
+  glBindTexture(m_target, m_textureId);
 }
 
 Texture::~Texture() {

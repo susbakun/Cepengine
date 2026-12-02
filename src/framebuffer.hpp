@@ -24,6 +24,8 @@ public:
 
   void blitDepthTo(const Framebuffer &dst) const;
 
+  ~Framebuffer();
+
 private:
   GLuint m_fbo{};
   std::vector<Texture> m_colorAttachments{};

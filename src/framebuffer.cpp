@@ -92,3 +92,5 @@ void Framebuffer::blitDepthTo(const Framebuffer &dst) const {
   glBlitFramebuffer(0, 0, m_width, m_height, 0, 0, dst.m_width, dst.m_height,
                     GL_DEPTH_BUFFER_BIT, GL_NEAREST);
 }
+
+Framebuffer::~Framebuffer() { glDeleteFramebuffers(1, &m_fbo); }

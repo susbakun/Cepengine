@@ -89,4 +89,14 @@ constexpr TextureDesc ShadowMap{
     .compareFunc = GL_LESS,
 };
 
+constexpr TextureDesc JitterTable{
+    .target = GL_TEXTURE_3D,
+    .internalFormat = GL_RGBA32F,
+    .minFilter = GL_NEAREST,
+    .magFilter = GL_NEAREST,
+    .wrapS = GL_CLAMP_TO_EDGE,
+    .wrapT = GL_CLAMP_TO_EDGE,
+    .generateMipmaps = false,
+};
+
 } // namespace TexturePresets
