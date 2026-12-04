@@ -22,7 +22,7 @@ struct SpotLight {
 };
 
 constexpr inline PointLight pLight{
-    .pos{-5.0f, 7.0f, 4.0f},
+    .pos{-5.0f, 7.0f, -4.0f},
     .properties{
         .La{0.1f, 0.1f, 0.1f},
         .Ld{0.8f, 0.8f, 0.8f},
