@@ -2,40 +2,29 @@
 #include "glslprogram.hpp"
 #include "mesh_desc.hpp"
 #include "stb_image.h"
+#include "texture_presets.hpp"
 
 #include <array>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 
-Skybox::Skybox(const std::string &fileName, const std::string &extension) {
-  glGenTextures(1, &m_textureId);
-  glBindTexture(GL_TEXTURE_CUBE_MAP, m_textureId);
+namespace {
+std::array<std::string, 6> faceNames(const std::string &base,
+                                     const std::string &ext) {
+  constexpr std::array<const char *, 6> suffixes{"posx", "negx", "posy",
+                                                 "negy", "posz", "negz"};
+  std::array<std::string, 6> out;
+  for (std::size_t i{}; i < 6; i++)
+    out[i] = base + "_" + suffixes[i] + ext;
+  return out;
+}
+} // namespace
 
-  const std::array<std::string, 6> suffixes{"posx", "negx", "posy",
-                                            "negy", "posz", "negz"};
-
-  GLint width, height, bitDepth;
-  for (std::size_t i{}; i < 6; i++) {
-    const std::string file{fileName + "_" + suffixes[i] + extension};
-    unsigned char *textData{
-        stbi_load(file.c_str(), &width, &height, &bitDepth, 0)};
-
-    if (!textData) {
-      std::cerr << "Failed to find: " << file << "\n";
-      return;
-    }
-    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB, width, height,
-                 0, GL_RGB, GL_UNSIGNED_BYTE, textData);
-    stbi_image_free(textData);
-  }
-  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
+Skybox::Skybox(const std::string &base, const std::string &extension) {
+  // Cubemap
+  m_texture = std::make_unique<Texture>(faceNames(base, extension),
+                                        TexturePresets::Skybox);
   // clang-format off
   const std::vector<unsigned int> skyboxIndices = {
         // front
@@ -68,8 +57,4 @@ Skybox::Skybox(const std::string &fileName, const std::string &extension) {
   m_mesh = std::make_unique<Mesh>(skyboxVertices, skyboxIndices,
                                   MeshPresets::Surface);
 }
-void Skybox::bind_cubemap(GLSLProgram &shader) const {
-  glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_CUBE_MAP, m_textureId);
-  shader.setUniform("SkyBoxTex", 0);
-}
+void Skybox::bind_cubemap() const { m_texture->useTexture(); }

@@ -6,9 +6,27 @@
 #include <array>
 #include <iostream>
 
-Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
-  // stbi_set_flip_vertically_on_load(1);
+namespace {
+struct PixelFormat {
+  GLenum internal, format;
+};
 
+PixelFormat pixelFormat(int components, bool srgb) {
+  switch (components) {
+  case 1:
+    return {GL_R8, GL_RED};
+  case 2:
+    return {GL_RG8, GL_RG};
+  case 3:
+    return {static_cast<GLenum>(srgb ? GL_SRGB8 : GL_RGB8), GL_RGB};
+  case 4:
+    return {static_cast<GLenum>(srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8), GL_RGBA};
+  }
+  throw std::runtime_error("Unsupported texture format");
+}
+} // namespace
+
+Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
   int noComponents{};
   unsigned char *texData =
       stbi_load(fileLoc.data(), &m_width, &m_height, &noComponents, 0);
@@ -18,38 +36,12 @@ Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
     return;
   }
 
-  GLenum internalFormat{}, format{};
-
-  switch (noComponents) {
-  case 1:
-    internalFormat = GL_R8;
-    format = GL_RED;
-    break;
-
-  case 2:
-    internalFormat = GL_RG8;
-    format = GL_RG;
-    break;
-
-  case 3:
-    internalFormat = desc.sRGB ? GL_SRGB8 : GL_RGB8;
-    format = GL_RGB;
-    break;
-
-  case 4:
-    internalFormat = desc.sRGB ? GL_SRGB8_ALPHA8 : GL_RGBA8;
-    format = GL_RGBA;
-    break;
-
-  default:
-    stbi_image_free(texData);
-    throw std::runtime_error("Unsupported texture format");
-  }
+  PixelFormat pf{pixelFormat(noComponents, false)};
 
   glGenTextures(1, &m_textureId);
   glBindTexture(GL_TEXTURE_2D, m_textureId);
 
-  glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, m_width, m_height, 0, format,
+  glTexImage2D(GL_TEXTURE_2D, 0, pf.internal, m_width, m_height, 0, pf.format,
                GL_UNSIGNED_BYTE, texData);
 
   if ((desc.wrapS == GL_CLAMP_TO_BORDER) || (desc.wrapT == GL_CLAMP_TO_BORDER))
@@ -68,6 +60,43 @@ Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
 
   stbi_image_free(texData);
   return;
+}
+
+Texture::Texture(const std::array<std::string, 6> &faces,
+                 const TextureDesc &desc)
+    : m_target{GL_TEXTURE_CUBE_MAP} {
+
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+  glGenTextures(1, &m_textureId);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_CUBE_MAP, m_textureId);
+
+  for (std::size_t i{}; i < 6; i++) {
+    int w{}, h{}, components{};
+    unsigned char *pixels{stbi_load(faces[i].c_str(), &w, &h, &components, 0)};
+
+    if (!pixels) {
+      std::cerr << "failed to find " << faces[i] << "\n";
+      glDeleteTextures(1, &m_textureId);
+      m_textureId = 0;
+      return;
+    }
+
+    const auto [internal, format]{pixelFormat(components, desc.sRGB)};
+    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(i), 0,
+                 internal, w, h, 0, format, GL_UNSIGNED_BYTE, pixels);
+    stbi_image_free(pixels);
+
+    m_width = w;
+    m_height = h;
+  }
+
+  glTexParameteri(m_target, GL_TEXTURE_WRAP_S, desc.wrapS);
+  glTexParameteri(m_target, GL_TEXTURE_WRAP_T, desc.wrapT);
+  glTexParameteri(m_target, GL_TEXTURE_WRAP_R, desc.wrapR);
+  glTexParameteri(m_target, GL_TEXTURE_MIN_FILTER, desc.minFilter);
+  glTexParameteri(m_target, GL_TEXTURE_MAG_FILTER, desc.magFilter);
 }
 
 Texture::Texture(int width, int height, const void *data,

@@ -27,6 +27,8 @@ struct TextureDesc {
 class Texture {
 public:
   Texture(const std::string &fileLoc, const TextureDesc &desc = {});
+  // Used for cubemaps
+  Texture(const std::array<std::string, 6> &faces, const TextureDesc &desc);
   // Used for fbos
   Texture(int width, int height, const void *data = nullptr,
           const TextureDesc &desc = {});

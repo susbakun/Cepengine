@@ -596,7 +596,7 @@ int main() {
     skyboxProgram.use();
     glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
     skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
-    skybox.bind_cubemap(skyboxProgram);
+    skybox.bind_cubemap();
     skybox.m_mesh->renderMesh();
     checkGL("after skybox draw");
     glDepthMask(GL_TRUE);

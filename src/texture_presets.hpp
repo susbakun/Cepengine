@@ -4,6 +4,17 @@
 
 namespace TexturePresets {
 
+constexpr TextureDesc Skybox{
+    .target = GL_TEXTURE_CUBE_MAP,
+    .internalFormat = GL_RGBA8,
+    .minFilter = GL_LINEAR,
+    .magFilter = GL_LINEAR,
+    .wrapS = GL_CLAMP_TO_EDGE,
+    .wrapT = GL_CLAMP_TO_EDGE,
+    .wrapR = GL_CLAMP_TO_EDGE,
+    .generateMipmaps = false,
+};
+
 constexpr TextureDesc HDR{
     .internalFormat = GL_RGB16F,
     .minFilter = GL_NEAREST,
