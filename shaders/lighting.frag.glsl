@@ -32,16 +32,37 @@ uniform struct SpotLightInfo {
 
 out vec4 FragColor;
 
+// Point Light
+vec3 sampleOffsetDirections[20] = vec3[]
+(
+   vec3( 1,  1,  1), vec3( 1, -1,  1), vec3(-1, -1,  1), vec3(-1,  1,  1), 
+   vec3( 1,  1, -1), vec3( 1, -1, -1), vec3(-1, -1, -1), vec3(-1,  1, -1),
+   vec3( 1,  1,  0), vec3( 1, -1,  0), vec3(-1, -1,  0), vec3(-1,  1,  0),
+   vec3( 1,  0,  1), vec3(-1,  0,  1), vec3( 1,  0, -1), vec3(-1,  0, -1),
+   vec3( 0,  1,  1), vec3( 0, -1,  1), vec3( 0, -1, -1), vec3( 0,  1, -1)
+); 
+const float bias   = 0.15;
+const int samples  = 20;
+const float diskRadius = 0.05;
+//////////////////////
 
-float pointShadowFactor(vec3 viewPos) {
+
+float pointShadowFactor(vec3 viewPos) {    
     vec3 v = mat3(InvViewMatrix) * (viewPos - Light.Position.xyz);
     float d = max(max(abs(v.x), abs(v.y)), abs(v.z)); // distance along the major axis
     if (d >= PointFar) return 1.0;
 
+    float shadow = 0.0;
+
     // the depth the face's projection would have stored for this distance
     float ndcZ = (PointFar + PointNear) / (PointFar - PointNear) - (2.0 * PointFar * PointNear) / ((PointFar - PointNear) * d);
     float ref = ndcZ * 0.5 + 0.5 - 0.0005; // small bias
-    return texture(PointShadowMap, vec4(v, ref));
+    
+    for (int i = 0; i < samples; i++) {
+        shadow += texture(PointShadowMap, vec4(v + sampleOffsetDirections[i] * diskRadius, ref));
+    }
+
+    return shadow / float(samples);
 }
 
 float spotShadowFactor(vec4 sc) {
