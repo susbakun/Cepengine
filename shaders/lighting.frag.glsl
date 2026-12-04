@@ -8,9 +8,14 @@ uniform sampler2D ColorTex;
 uniform sampler2D AoTex;
 uniform sampler2DShadow ShadowMap;
 uniform sampler3D OffsetTex;
+uniform samplerCubeShadow PointShadowMap;
 
+
+uniform mat4 InvViewMatrix;
+uniform float PointNear;
+uniform float PointFar;
 uniform float Radius;
-uniform mat4 ShadowMatrix;
+uniform mat4 SpotShadowMatrix;
 
 uniform struct LightInfo {
     vec4 Position; // view space
@@ -27,7 +32,19 @@ uniform struct SpotLightInfo {
 
 out vec4 FragColor;
 
-float shadowFactor(vec4 sc) {
+
+float pointShadowFactor(vec3 viewPos) {
+    vec3 v = mat3(InvViewMatrix) * (viewPos - Light.Position.xyz);
+    float d = max(max(abs(v.x), abs(v.y)), abs(v.z)); // distance along the major axis
+    if (d >= PointFar) return 1.0;
+
+    // the depth the face's projection would have stored for this distance
+    float ndcZ = (PointFar + PointNear) / (PointFar - PointNear) - (2.0 * PointFar * PointNear) / ((PointFar - PointNear) * d);
+    float ref = ndcZ * 0.5 + 0.5 - 0.0005; // small bias
+    return texture(PointShadowMap, vec4(v, ref));
+}
+
+float spotShadowFactor(vec4 sc) {
     if (sc.w <= 0.0) return 1.0;           // behind the light
 
     ivec3 offsetCoord;
@@ -81,15 +98,16 @@ vec3 phong() {
     float sDotN = max(dot(s, n), 0.0);
     float ao = texture(AoTex, TexCoords).r;
     vec3 color = Light.La * albedo * ao;
+    float sf = pointShadowFactor(pos);
     if (sDotN > 0.0)
-        color += Light.Ld * albedo * sDotN
+        color += Light.Ld * sf * albedo * sDotN
                + Light.Ls * pow(max(dot(h, n), 0.0), shin);
 
     // Spot light
     s = normalize(Spot.Position.xyz - pos);
     h = normalize(v + s);
-    vec4 sc = ShadowMatrix * vec4(pos, 1.0);
-    float sf = shadowFactor(sc);
+    vec4 sc = SpotShadowMatrix * vec4(pos, 1.0);
+    sf = spotShadowFactor(sc);
     float cosAng = dot(-s, normalize(Spot.Direction));
     color += Spot.La * albedo * ao;
     if (acos(cosAng) < Spot.Cutoff) {

@@ -49,11 +49,18 @@ Framebuffer::Framebuffer(GLint width, GLint height,
                               GL_RENDERBUFFER, m_depthBuf);
     break;
   // Used only for shadowmaps
-  case DepthKind::Texture:
+  case DepthKind::Texture: // 2D, for the spot light
     m_depthTex = std::make_unique<Texture>(width, height, nullptr,
                                            TexturePresets::ShadowMap);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
                            m_depthTex->getId(), 0);
+    break;
+  case DepthKind::CubeTexture: // for the point light
+    m_depthTex = std::make_unique<Texture>(width, height, nullptr,
+                                           TexturePresets::ShadowCube);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                           GL_TEXTURE_CUBE_MAP_POSITIVE_X, m_depthTex->getId(),
+                           0);
     break;
   case DepthKind::None:
     break;
@@ -79,6 +86,13 @@ void Framebuffer::bindTexture(GLuint attachment, GLuint textureUnit) const {
 
 void Framebuffer::bindDepthTexture(GLuint textureUnit) const {
   m_depthTex->useTexture(textureUnit);
+}
+
+void Framebuffer::selectDepthFace(int face) const {
+  glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                         GL_TEXTURE_CUBE_MAP_POSITIVE_X + face,
+                         m_depthTex->getId(), 0);
 }
 
 void Framebuffer::use() const {

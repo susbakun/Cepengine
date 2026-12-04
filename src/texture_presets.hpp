@@ -99,4 +99,17 @@ constexpr TextureDesc JitterTable{
     .generateMipmaps = false,
 };
 
+constexpr TextureDesc ShadowCube{
+    .target = GL_TEXTURE_CUBE_MAP,
+    .internalFormat = GL_DEPTH_COMPONENT24,
+    .minFilter = GL_LINEAR,
+    .magFilter = GL_LINEAR,
+    .wrapS = GL_CLAMP_TO_EDGE,
+    .wrapT = GL_CLAMP_TO_EDGE,
+    .wrapR = GL_CLAMP_TO_EDGE,
+    .generateMipmaps = false,
+    .compareMode = GL_COMPARE_REF_TO_TEXTURE,
+    .compareFunc = GL_LESS,
+};
+
 } // namespace TexturePresets

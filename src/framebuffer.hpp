@@ -6,7 +6,7 @@
 #include <memory>
 #include <vector>
 
-enum class DepthKind { None, Renderbuffer, Texture };
+enum class DepthKind { None, Renderbuffer, Texture, CubeTexture };
 
 class Framebuffer {
 public:
@@ -19,6 +19,7 @@ public:
 
   void bindTexture(GLuint attachment, GLuint textureUnit = 0) const;
   void bindDepthTexture(GLuint textureUnit) const;
+  void selectDepthFace(int face) const;
 
   void use() const;
 

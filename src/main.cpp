@@ -23,6 +23,7 @@
 #include "mesh.hpp"
 #include "model.hpp"
 #include "random.hpp"
+#include "scene_lights.hpp"
 #include "skybox.hpp"
 #include "texture.hpp"
 #include "texture_presets.hpp"
@@ -102,6 +103,7 @@ int main() {
   lightingProgram.setUniform("AoTex", 3);
   lightingProgram.setUniform("ShadowMap", 4);
   lightingProgram.setUniform("OffsetTex", 5);
+  lightingProgram.setUniform("PointShadowMap", 6);
 
   // Skybox
   GLSLProgram skyboxProgram;
@@ -561,7 +563,8 @@ int main() {
   Framebuffer ssaoBlurFBO{width, height, {TexturePresets::AoTarget}};
   Framebuffer oitFBO{
       width, height, {TexturePresets::OitAccum, TexturePresets::OitReveal}};
-  Framebuffer shadowMapFBO{2048, 2048, {}, DepthKind::Texture};
+  Framebuffer pointShadowFBO{1024, 1024, {}, DepthKind::CubeTexture};
+  Framebuffer spotShadowFBO{2048, 2048, {}, DepthKind::Texture};
 
   // GBuffer
   GBuffer gbuffer{width, height};
@@ -635,18 +638,37 @@ int main() {
     rect.renderMesh();
     checkGL("after ssao blur");
 
-    // Shadowmap pass
-    shadowMapFBO.use();
+    // Point shadow pass
+    pointShadowFBO.use();
+    shadowMapProgram.use();
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_FRONT);
+    for (int face{}; face < 6; face++) {
+      pointShadowFBO.selectDepthFace(face);
+      glClear(GL_DEPTH_BUFFER_BIT);
+      const glm::mat4 &vp{SceneLights::pointFaceViewProj()[face]};
+      shadowMapProgram.setShadowUniforms(vp, teapotMatrix);
+      teapot.renderModel();
+      shadowMapProgram.setShadowUniforms(vp, groundMatrix);
+      ground.renderMesh();
+    }
+    checkGL("after point shadow map");
+
+    // Spotlight shadowmap pass
+    spotShadowFBO.use();
     shadowMapProgram.use();
     glClear(GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_FRONT);
-    shadowMapProgram.setShadowUniforms(teapotMatrix);
+    shadowMapProgram.setShadowUniforms(SceneLights::spotViewProj(),
+                                       teapotMatrix);
     teapot.renderModel();
-    shadowMapProgram.setShadowUniforms(groundMatrix);
+    shadowMapProgram.setShadowUniforms(SceneLights::spotViewProj(),
+                                       groundMatrix);
     ground.renderMesh();
-    checkGL("after shadow map");
+    checkGL("after spot shadow map");
 
     // Render the scene to hdr texture attachment
     hdrFBO.use();
@@ -658,8 +680,9 @@ int main() {
     gbuffer.bindNormal(1);
     gbuffer.bindAlbedo(2);
     ssaoBlurFBO.bindTexture(0, 3);
-    shadowMapFBO.bindDepthTexture(4);
+    spotShadowFBO.bindDepthTexture(4);
     offsetTex.useTexture(5);
+    pointShadowFBO.bindDepthTexture(6);
     rect.renderMesh();
     checkGL("after lighting");
 

@@ -285,14 +285,18 @@ void GLSLProgram::setObjectUniforms(const glm::mat4 &projectionMatrix,
 
 void GLSLProgram::setLightUniforms(const glm::mat4 &view) {
   setUniform("Light.Position", view * glm::vec4{SceneLights::pLight.pos, 1.0f});
+  setUniform("PointNear", SceneLights::pointNear);
+  setUniform("PointFar", SceneLights::pointFar);
+
+  setUniform("InvViewMatrix", glm::inverse(view));
+
+  glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
+                 glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
   setUniform("Spot.Position", view * glm::vec4{SceneLights::spLight.pos, 1.0f});
   setUniform("Spot.Direction",
              glm::mat3(view) * glm::normalize(SceneLights::spLight.target -
                                               SceneLights::spLight.pos));
-
-  glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
-                 glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
-  setUniform("ShadowMatrix",
+  setUniform("SpotShadowMatrix",
              bias * SceneLights::spotViewProj() * glm::inverse(view));
 }
 void GLSLProgram::setLightConstants() {
@@ -309,8 +313,9 @@ void GLSLProgram::setLightConstants() {
   setUniform("Spot.Cutoff", spLight.cutoff);
 }
 
-void GLSLProgram::setShadowUniforms(const glm::mat4 &model) {
-  setUniform("LightMVP", SceneLights::spotViewProj() * model);
+void GLSLProgram::setShadowUniforms(const glm::mat4 &lightVP,
+                                    const glm::mat4 &model) {
+  setUniform("LightMVP", lightVP * model);
 }
 
 int GLSLProgram::getUniformLocation(const std::string &name) {

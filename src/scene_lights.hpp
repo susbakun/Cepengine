@@ -49,4 +49,31 @@ inline const glm::mat4 &spotViewProj() {
   return vp;
 }
 
+inline constexpr float pointNear{0.5f};
+inline constexpr float pointFar{40.0f};
+
+inline const std::array<glm::mat4, 6> &pointFaceViewProj() {
+  static const std::array<glm::mat4, 6> vps{[] {
+    const glm::vec3 p{pLight.pos};
+    const glm::mat4 proj{
+        glm::perspective(glm::radians(90.0f), 1.0f, pointNear, pointFar)};
+
+    // Standard cube-map face directions and up vectors
+    struct Face {
+      glm::vec3 dir, up;
+    };
+    const Face faces[6]{
+        {{1, 0, 0}, {0, -1, 0}}, {{-1, 0, 0}, {0, -1, 0}}, // +X, -X
+        {{0, 1, 0}, {0, 0, 1}},  {{0, -1, 0}, {0, 0, -1}}, // +Y, -Y
+        {{0, 0, 1}, {0, -1, 0}}, {{0, 0, -1}, {0, -1, 0}}, // +Z, -Z
+    };
+
+    std::array<glm::mat4, 6> out;
+    for (int i{}; i < 6; i++)
+      out[i] = proj * glm::lookAt(p, p + faces[i].dir, faces[i].up);
+    return out;
+  }()};
+  return vps;
+}
+
 } // namespace SceneLights

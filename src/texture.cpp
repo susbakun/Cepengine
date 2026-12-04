@@ -125,7 +125,13 @@ Texture::Texture(int width, int height, int depth, const void *data,
   glGenTextures(1, &m_textureId);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(m_target, m_textureId);
-  if (m_target == GL_TEXTURE_3D) {
+
+  if (m_target == GL_TEXTURE_CUBE_MAP) {
+    for (int f{}; f < 6; f++)
+      glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, desc.internalFormat,
+                   width, height, 0, format, type, nullptr);
+    glTexParameteri(m_target, GL_TEXTURE_WRAP_R, desc.wrapR);
+  } else if (m_target == GL_TEXTURE_3D) {
     glTexImage3D(GL_TEXTURE_3D, 0, desc.internalFormat, width, height, depth, 0,
                  format, type, data);
     glTexParameteri(m_target, GL_TEXTURE_WRAP_R, desc.wrapR);

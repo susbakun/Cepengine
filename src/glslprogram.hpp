@@ -59,7 +59,7 @@ public:
                          const glm::mat4 &modelMatrix);
   void setLightUniforms(const glm::mat4 &view);
   void setLightConstants();
-  void setShadowUniforms(const glm::mat4 &model);
+  void setShadowUniforms(const glm::mat4 &lightVP, const glm::mat4 &model);
 
   void findUniformLocations();
 
