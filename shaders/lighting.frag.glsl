@@ -9,7 +9,6 @@ uniform sampler2D AoTex;
 uniform sampler2DShadow ShadowMap;
 uniform sampler3D OffsetTex;
 uniform samplerCubeShadow PointShadowMap;
-uniform sampler2D NoiseTex;
 
 
 uniform mat4 InvViewMatrix;
@@ -142,8 +141,6 @@ vec3 phong() {
 }
 
 void main() {
-    // vec3 color = phong();
-    // FragColor = vec4(color, 1.0);
-    vec4 noise = texture(NoiseTex, TexCoords);
-    FragColor = vec4( noise.aaa , 1.0 );
+    vec3 color = phong();
+    FragColor = vec4(color, 1.0);
 }

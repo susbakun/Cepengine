@@ -105,7 +105,6 @@ int main() {
   lightingProgram.setUniform("ShadowMap", 4);
   lightingProgram.setUniform("OffsetTex", 5);
   lightingProgram.setUniform("PointShadowMap", 6);
-  lightingProgram.setUniform("NoiseTex", 7);
 
   // Skybox
   GLSLProgram skyboxProgram;
@@ -467,6 +466,19 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
+  GLSLProgram skyProgram;
+  try {
+    skyProgram.compileShader("shaders/flat.vert.glsl");
+    skyProgram.compileShader("shaders/sky.frag.glsl");
+    skyProgram.link();
+    skyProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  skyProgram.setUniform("NoiseTex", 0);
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -480,7 +492,7 @@ int main() {
   Texture gnormal{"assets/textures/normal/general_normal.png",
                   TexturePresets::Data};
   Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
-  Texture noiseTexture{NoiseTex::generate2DTex()};
+  Texture noiseTexture{NoiseTex::generate2DTex(6.0f, 0.5f, 512, 512)};
 
   // Ogre
   Model ogre{"assets/models/ogre.obj"};
@@ -591,183 +603,14 @@ int main() {
 
     glm::mat4 viewMatrix{cam.calculateViewMatrix()};
 
-    // Rendering skybox
-    hdrFBO.use();
-    glEnable(GL_DEPTH_TEST);
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-    glDepthMask(GL_FALSE); // skybox shouldn't write to depth buffer
-    skyboxProgram.use();
-    glm::mat4 skyView = glm::mat4(glm::mat3(viewMatrix));
-    skyboxProgram.setUniform("MVP", projectionMatrix * skyView);
-    skybox.bind_cubemap();
-    skybox.m_mesh->renderMesh();
-    checkGL("after skybox draw");
-    glDepthMask(GL_TRUE);
-
-    // Extract data to gbuffer
-    gbuffer.use();
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    gbufferProgram.use();
-    gbufferProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    gbufferProgram.setObjectUniforms(projectionMatrix, viewMatrix,
-                                     teapotMatrix);
-    teapot_m.bind(gbufferProgram);
-    teapot.renderModel();
-    gbufferProgram.setObjectUniforms(projectionMatrix, viewMatrix,
-                                     groundMatrix);
-    quad_m.bind(gbufferProgram);
-    ground.renderMesh();
-    checkGL("after render to gbuffer");
-
-    // SSAO
-    ssaoFBO.use();
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
-    ssaoProgram.use();
-    ssaoProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    gbuffer.bindPosition(0);
-    gbuffer.bindNormal(1);
-    randTexture.useTexture(2);
+    skyProgram.use();
+    noiseTexture.useTexture(0);
     rect.renderMesh();
-    checkGL("after ssao");
-
-    // SSAO blur
-    ssaoBlurFBO.use();
-    ssaoBlurProgram.use();
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    ssaoBlurProgram.use();
-    ssaoFBO.bindTexture(0, 0);
-    rect.renderMesh();
-    checkGL("after ssao blur");
-
-    // Point shadow pass
-    pointShadowFBO.use();
-    shadowMapProgram.use();
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_CULL_FACE);
-    glCullFace(GL_FRONT);
-    for (int face{}; face < 6; face++) {
-      pointShadowFBO.selectDepthFace(face);
-      glClear(GL_DEPTH_BUFFER_BIT);
-      const glm::mat4 &vp{SceneLights::pointFaceViewProj()[face]};
-      shadowMapProgram.setShadowUniforms(vp, teapotMatrix);
-      teapot.renderModel();
-      shadowMapProgram.setShadowUniforms(vp, groundMatrix);
-      ground.renderMesh();
-    }
-    checkGL("after point shadow map");
-
-    // Spotlight shadowmap pass
-    spotShadowFBO.use();
-    shadowMapProgram.use();
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_CULL_FACE);
-    glCullFace(GL_FRONT);
-    shadowMapProgram.setShadowUniforms(SceneLights::spotViewProj(),
-                                       teapotMatrix);
-    teapot.renderModel();
-    shadowMapProgram.setShadowUniforms(SceneLights::spotViewProj(),
-                                       groundMatrix);
-    ground.renderMesh();
-    checkGL("after spot shadow map");
-
-    // Render the scene to hdr texture attachment
-    hdrFBO.use();
-    glDisable(GL_DEPTH_TEST);
-    glCullFace(GL_BACK);
-    lightingProgram.use();
-    lightingProgram.setLightUniforms(viewMatrix);
-    gbuffer.bindPosition(0);
-    gbuffer.bindNormal(1);
-    gbuffer.bindAlbedo(2);
-    ssaoBlurFBO.bindTexture(0, 3);
-    spotShadowFBO.bindDepthTexture(4);
-    offsetTex.useTexture(5);
-    pointShadowFBO.bindDepthTexture(6);
-    noiseTexture.useTexture(7);
-    rect.renderMesh();
-    checkGL("after lighting");
-
-    // // Transparent accumulation
-    // gbuffer.blitDepthTo(oitFBO);
-    // oitFBO.use();
-    // glClearBufferfv(GL_COLOR, 0, zeros); // accumulation starts at 0
-    // glClearBufferfv(GL_COLOR, 1, ones);  // revealage starts at 1
-    // (fullyvisible) glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE);
-    // glDisable(GL_CULL_FACE);
-    // glEnable(GL_BLEND);
-    // glBlendFunci(0, GL_ONE, GL_ONE);                  // sum
-    // glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR); // multiply by (1 -
-    // alpha) transparentProgram.use();
-    // transparentProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    // transparentProgram.setLightUniforms(viewMatrix);
-    // transparentProgram.setObjectUniforms(projectionMatrix, viewMatrix,
-    //                                      dragonMatrix);
-    // dragon_m.bind(transparentProgram);
-    // dragon.renderModel();
-    // checkGL("after oit accumulate");
-
-    // // Composite over the lit scene
-    // hdrFBO.use();
-    // glDisable(GL_DEPTH_TEST);
-    // glBlendFunc(GL_SRC_ALPHA,
-    //             GL_ONE_MINUS_SRC_ALPHA); // resets both targets' funcs
-    // compositeProgram.use();
-    // oitFBO.bindTexture(0, 0);
-    // oitFBO.bindTexture(1, 1);
-    // rect.renderMesh();
-    // checkGL("after oit composite");
-    // glDisable(GL_BLEND);
-    // glDepthMask(GL_TRUE);
-
-    // Extract bright areas for blooming
-    brightPassFBO.use();
-    glClear(GL_COLOR_BUFFER_BIT);
-    brightPassProgram.use();
-    hdrFBO.bindTexture(0, 0);
-    rect.renderMesh();
-    checkGL("after bright collection");
-
-    // Horizontal blur of brgith areas
-    horizontalBlurFBO.use();
-    glClear(GL_COLOR_BUFFER_BIT);
-    blurProgram.use();
-    blurProgram.setUniform("Direction", glm::vec2(1.0f, 0.0f));
-    brightPassFBO.bindTexture(0, 0);
-    rect.renderMesh();
-    checkGL("after horizontal blur (bright areas)");
-
-    // Vertical blur of brgith areas
-    verticalBlurFBO.use();
-    glClear(GL_COLOR_BUFFER_BIT);
-    blurProgram.use();
-    blurProgram.setUniform("Direction", glm::vec2(0.0f, 1.0f));
-    horizontalBlurFBO.bindTexture(0, 0);
-    rect.renderMesh();
-    checkGL("after vertical blur (bright areas)");
-
-    // Log(Luminance)
-    logFBO.use();
-    glClear(GL_COLOR_BUFFER_BIT);
-    logLumProgram.use();
-    hdrFBO.bindTexture(0, 0);
-    rect.renderMesh();
-    checkGL("after collecting log luminance");
-
-    // Final pass
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glClear(GL_COLOR_BUFFER_BIT);
-    hdrProgram.use();
-    hdrFBO.bindTexture(0, 0);
-    logFBO.bindTexture(0, 1);
-    glGenerateMipmap(GL_TEXTURE_2D); // Generating mimmaps for loglum texture
-    verticalBlurFBO.bindTexture(0, 2);
-    rect.renderMesh();
-    checkGL("after tonemap");
-
-    glEnable(GL_CULL_FACE);
+    checkGL("After sky render");
 
     mainWindow.swapBuffers();
 
