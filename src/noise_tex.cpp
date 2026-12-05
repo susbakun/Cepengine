@@ -5,8 +5,8 @@
 #include "texture.hpp"
 #include "texture_presets.hpp"
 
-Texture NoiseTex::generate2DTex(float baseFreq, float persistence, int w,
-                                int h) {
+Texture NoiseTex::generate2DTex(float baseFreq, float persistence, int w, int h,
+                                bool periodic) {
   std::vector<GLubyte> data(w * h * 4);
 
   float xFactor = 1.0f / (w - 1);
@@ -22,7 +22,13 @@ Texture NoiseTex::generate2DTex(float baseFreq, float persistence, int w,
       // Compute the sum of each octave
       for (int oct{}; oct < 4; oct++) {
         glm::vec2 p{x * freq, y * freq};
-        float val{glm::perlin(p) / scale};
+        float val{0.0f};
+        if (periodic) {
+          val = glm::perlin(p, glm::vec2{freq}) / scale;
+        } else {
+          val = glm::perlin(p) / scale;
+        }
+
         sum += val;
         float result{(sum + 1.0f) / 2.0f};
 
