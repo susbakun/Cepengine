@@ -18,7 +18,7 @@ Texture NoiseTex::generate2DTex(float baseFreq, float persistence, int w, int h,
       float y{yFactor * row};
       float sum{0.0f};
       float freq{baseFreq};
-      float persist{persistence};
+      float persist{1.0f};
       // Compute the sum of each octave
       for (int oct{}; oct < 4; oct++) {
         glm::vec2 p{x * freq, y * freq};
