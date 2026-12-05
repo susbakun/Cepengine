@@ -27,7 +27,7 @@ Texture NoiseTex::generate2DTex(float baseFreq, float persistence, int w,
         float result{(sum + 1.0f) / 2.0f};
 
         // Store in texture buffer
-        data[(row * w + col) * 4] = static_cast<GLubyte>(result * 255.0f);
+        data[(row * w + col) * 4 + oct] = static_cast<GLubyte>(result * 255.0f);
         freq *= 2.0f;         // Double the frequency
         scale *= persistence; // Next power of b
       }

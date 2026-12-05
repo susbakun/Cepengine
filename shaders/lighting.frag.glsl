@@ -144,5 +144,6 @@ vec3 phong() {
 void main() {
     // vec3 color = phong();
     // FragColor = vec4(color, 1.0);
-    FragColor = texture(NoiseTex, TexCoords);
+    vec4 noise = texture(NoiseTex, TexCoords);
+    FragColor = vec4( noise.aaa , 1.0 );
 }
