@@ -26,6 +26,7 @@ add_executable(${CMAKE_PROJECT_NAME}
     src/framebuffer.cpp
     src/gbuffer.cpp
     src/helpers.cpp
+    src/noise_tex.cpp
 )
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE external/glad/include external/stb)

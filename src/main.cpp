@@ -22,6 +22,7 @@
 #include "material.hpp"
 #include "mesh.hpp"
 #include "model.hpp"
+#include "noise_tex.hpp"
 #include "random.hpp"
 #include "scene_lights.hpp"
 #include "skybox.hpp"
@@ -104,6 +105,7 @@ int main() {
   lightingProgram.setUniform("ShadowMap", 4);
   lightingProgram.setUniform("OffsetTex", 5);
   lightingProgram.setUniform("PointShadowMap", 6);
+  lightingProgram.setUniform("NoiseTex", 7);
 
   // Skybox
   GLSLProgram skyboxProgram;
@@ -473,11 +475,12 @@ int main() {
              3.5f,
              1.0f};
 
-  // Textures
+  // Stand-alone Textures
   Texture white{"assets/textures/other/white.png", TexturePresets::Diffuse};
   Texture gnormal{"assets/textures/normal/general_normal.png",
                   TexturePresets::Data};
   Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
+  Texture noiseTexture{NoiseTex::generate2DTex()};
 
   // Ogre
   Model ogre{"assets/models/ogre.obj"};
@@ -683,6 +686,7 @@ int main() {
     spotShadowFBO.bindDepthTexture(4);
     offsetTex.useTexture(5);
     pointShadowFBO.bindDepthTexture(6);
+    noiseTexture.useTexture(7);
     rect.renderMesh();
     checkGL("after lighting");
 
