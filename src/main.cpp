@@ -479,6 +479,26 @@ int main() {
 
   skyProgram.setUniform("NoiseTex", 0);
 
+  GLSLProgram woodProgram;
+  try {
+    woodProgram.compileShader("shaders/flat.vert.glsl");
+    woodProgram.compileShader("shaders/wood.frag.glsl");
+    woodProgram.link();
+    woodProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  woodProgram.setUniform("NoiseTex", 0);
+
+  glm::mat4 slice{1.0f};
+  slice = glm::rotate(slice, glm::radians(10.0f), glm::vec3(1.0, 0.0, 0.0));
+  slice = glm::rotate(slice, glm::radians(-20.0f), glm::vec3(0.0, 0.0, 1.0));
+  slice = glm::scale(slice, glm::vec3(40.0, 40.0, 1.0));
+  slice = glm::translate(slice, glm::vec3(-0.35, -0.5, 2.0));
+  woodProgram.setUniform("Slice", slice);
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -492,7 +512,7 @@ int main() {
   Texture gnormal{"assets/textures/normal/general_normal.png",
                   TexturePresets::Data};
   Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
-  Texture noiseTexture{NoiseTex::generate2DTex(6.0f, 0.5f, 512, 512)};
+  Texture noiseTexture{NoiseTex::generate2DTex(4.0f, 0.5f, 512, 512)};
 
   // Ogre
   Model ogre{"assets/models/ogre.obj"};
@@ -607,10 +627,10 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
-    skyProgram.use();
+    woodProgram.use();
     noiseTexture.useTexture(0);
     rect.renderMesh();
-    checkGL("After sky render");
+    checkGL("After wood render");
 
     mainWindow.swapBuffers();
 
