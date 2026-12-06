@@ -24,7 +24,6 @@
 #include "model.hpp"
 #include "noise_tex.hpp"
 #include "random.hpp"
-#include "scene_lights.hpp"
 #include "skybox.hpp"
 #include "texture.hpp"
 #include "texture_presets.hpp"
@@ -499,6 +498,22 @@ int main() {
   slice = glm::translate(slice, glm::vec3(-0.35, -0.5, 2.0));
   woodProgram.setUniform("Slice", slice);
 
+  GLSLProgram decayProgram;
+  try {
+    decayProgram.compileShader("shaders/base.vert.glsl");
+    decayProgram.compileShader("shaders/decay.frag.glsl");
+    decayProgram.link();
+    decayProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  decayProgram.setUniform("LowThreshold", 0.45f);
+  decayProgram.setUniform("HighThreshold", 0.65f);
+
+  decayProgram.setUniform("NoiseTex", 3);
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -625,11 +640,14 @@ int main() {
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
-    woodProgram.use();
-    noiseTexture.useTexture(0);
-    rect.renderMesh();
+    decayProgram.use();
+    decayProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    decayProgram.setObjectUniforms(projectionMatrix, viewMatrix, teapotMatrix);
+    decayProgram.setLightUniforms(viewMatrix);
+    decayProgram.setLightConstants();
+    noiseTexture.useTexture(3);
+    teapot_m.bind(decayProgram);
+    teapot.renderModel();
     checkGL("After wood render");
 
     mainWindow.swapBuffers();

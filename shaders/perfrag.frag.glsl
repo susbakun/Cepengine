@@ -10,7 +10,6 @@ uniform sampler2D BaseTex;
 uniform sampler2D NormalMap;
 uniform sampler2D HeightMap;
 
-uniform float Threshold;
 
 uniform struct LightInfo {
     vec4 Position; // Light position in cam coords
