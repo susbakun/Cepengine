@@ -514,6 +514,19 @@ int main() {
 
   decayProgram.setUniform("NoiseTex", 3);
 
+  GLSLProgram paintProgram;
+  try {
+    paintProgram.compileShader("shaders/base.vert.glsl");
+    paintProgram.compileShader("shaders/paint.frag.glsl");
+    paintProgram.link();
+    paintProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  paintProgram.setUniform("NoiseTex", 3);
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -527,7 +540,7 @@ int main() {
   Texture gnormal{"assets/textures/normal/general_normal.png",
                   TexturePresets::Data};
   Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
-  Texture noiseTexture{NoiseTex::generate2DTex(4.0f, 0.5f, 512, 512)};
+  Texture noiseTexture{NoiseTex::generate2DTex(32.0f, 0.5f, 512, 512, true)};
 
   // Ogre
   Model ogre{"assets/models/ogre.obj"};
@@ -640,13 +653,13 @@ int main() {
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    decayProgram.use();
-    decayProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    decayProgram.setObjectUniforms(projectionMatrix, viewMatrix, teapotMatrix);
-    decayProgram.setLightUniforms(viewMatrix);
-    decayProgram.setLightConstants();
+    paintProgram.use();
+    paintProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    paintProgram.setObjectUniforms(projectionMatrix, viewMatrix, teapotMatrix);
+    paintProgram.setLightUniforms(viewMatrix);
+    paintProgram.setLightConstants();
     noiseTexture.useTexture(3);
-    teapot_m.bind(decayProgram);
+    teapot_m.bind(paintProgram);
     teapot.renderModel();
     checkGL("After wood render");
 
