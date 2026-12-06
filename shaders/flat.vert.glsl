@@ -6,8 +6,6 @@ layout (location = 2) in vec2 VertexTextures;
 
 out vec2 TexCoords;
 
-void main() {
-    TexCoords = VertexTextures;
-    
+void main() {    
     gl_Position = vec4(vec2(VertexPosition.x, VertexPosition.y), 0.0, 1.0);
 }

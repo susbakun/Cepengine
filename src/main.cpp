@@ -467,7 +467,7 @@ int main() {
 
   GLSLProgram skyProgram;
   try {
-    skyProgram.compileShader("shaders/flat.vert.glsl");
+    skyProgram.compileShader("shaders/postp.vert.glsl");
     skyProgram.compileShader("shaders/sky.frag.glsl");
     skyProgram.link();
     skyProgram.use();
@@ -480,7 +480,7 @@ int main() {
 
   GLSLProgram woodProgram;
   try {
-    woodProgram.compileShader("shaders/flat.vert.glsl");
+    woodProgram.compileShader("shaders/postp.vert.glsl");
     woodProgram.compileShader("shaders/wood.frag.glsl");
     woodProgram.link();
     woodProgram.use();
@@ -527,6 +527,36 @@ int main() {
 
   paintProgram.setUniform("NoiseTex", 3);
 
+  GLSLProgram nightvisionProgram;
+  try {
+    nightvisionProgram.compileShader("shaders/postp.vert.glsl");
+    nightvisionProgram.compileShader("shaders/nightvision.frag.glsl");
+    nightvisionProgram.link();
+    nightvisionProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  // Samplers
+  nightvisionProgram.setUniform("RenderTex", 0);
+  nightvisionProgram.setUniform("NoiseTex", 1);
+
+  nightvisionProgram.setUniform("Width", width);
+  nightvisionProgram.setUniform("Height", height);
+  nightvisionProgram.setUniform("Radius", width / 3.5f);
+
+  GLSLProgram phongProgram;
+  try {
+    phongProgram.compileShader("shaders/base.vert.glsl");
+    phongProgram.compileShader("shaders/phong.frag.glsl");
+    phongProgram.link();
+    phongProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -540,7 +570,7 @@ int main() {
   Texture gnormal{"assets/textures/normal/general_normal.png",
                   TexturePresets::Data};
   Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
-  Texture noiseTexture{NoiseTex::generate2DTex(32.0f, 0.5f, 512, 512, true)};
+  Texture noiseTexture{NoiseTex::generate2DTex(200.0f, 0.5f, 512, 512, true)};
 
   // Ogre
   Model ogre{"assets/models/ogre.obj"};
@@ -651,17 +681,25 @@ int main() {
 
     glm::mat4 viewMatrix{cam.calculateViewMatrix()};
 
+    gbuffer.use();
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    phongProgram.use();
+    phongProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    phongProgram.setObjectUniforms(projectionMatrix, viewMatrix, teapotMatrix);
+    phongProgram.setLightUniforms(viewMatrix);
+    phongProgram.setLightConstants();
+    noiseTexture.useTexture(3);
+    teapot_m.bind(phongProgram);
+    teapot.renderModel();
+    checkGL("After color collection pass");
+
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    paintProgram.use();
-    paintProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    paintProgram.setObjectUniforms(projectionMatrix, viewMatrix, teapotMatrix);
-    paintProgram.setLightUniforms(viewMatrix);
-    paintProgram.setLightConstants();
-    noiseTexture.useTexture(3);
-    teapot_m.bind(paintProgram);
-    teapot.renderModel();
-    checkGL("After wood render");
+    nightvisionProgram.use();
+    gbuffer.bindAlbedo(0);
+    noiseTexture.useTexture(1);
+    rect.renderMesh();
+    checkGL("After nightvision pass");
 
     mainWindow.swapBuffers();
 
