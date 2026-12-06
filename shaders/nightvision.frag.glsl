@@ -8,6 +8,8 @@ uniform float Radius;
 uniform sampler2D RenderTex;
 uniform sampler2D NoiseTex;
 
+uniform vec2 NoiseOffset;
+
 out vec4 FragColor;
 
 float luminance( vec3 color ) {
@@ -16,7 +18,7 @@ float luminance( vec3 color ) {
 
 
 void main() {
-    vec4 noise = texture(NoiseTex, TexCoords);
+    vec4 noise = texture(NoiseTex, TexCoords + NoiseOffset);
     vec4 color = texture(RenderTex, TexCoords);
     float green = luminance(color.rgb);
 

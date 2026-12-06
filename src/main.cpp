@@ -698,6 +698,9 @@ int main() {
     nightvisionProgram.use();
     gbuffer.bindAlbedo(0);
     noiseTexture.useTexture(1);
+    const float t{static_cast<float>(glfwGetTime())};
+    nightvisionProgram.setUniform("NoiseOffset",
+                                  glm::vec2{0.37f * t, 0.91f * t});
     rect.renderMesh();
     checkGL("After nightvision pass");
 
