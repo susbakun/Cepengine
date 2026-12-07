@@ -29,6 +29,35 @@ Mesh getQuad(float halfSize, float uvRepeat) {
   return Mesh{vertices, indices, MeshPresets::Surface};
 }
 
+Mesh getPlane(float xSize, float zSize, int xDivs, int zDivs) {
+  std::vector<GLfloat> vertices;
+  vertices.reserve((xDivs + 1) * (zDivs + 1) * 12);
+
+  for (int z{}; z <= zDivs; z++) {
+    for (int x{}; x <= xDivs; x++) {
+      const float fx{static_cast<float>(x) / xDivs};
+      const float fz{static_cast<float>(z) / zDivs};
+      // position           normal         uv       tangent
+      vertices.insert(vertices.end(),
+                      {(fx - 0.5f) * xSize, 0.0f, (fz - 0.5f) * zSize, 0.0f,
+                       1.0f, 0.0f, fx, fz, 1.0f, 0.0f, 0.0f, 1.0f});
+    }
+  }
+
+  std::vector<GLuint> indices;
+  indices.reserve(xDivs * zDivs * 6);
+  const GLuint row{static_cast<GLuint>(xDivs + 1)};
+  for (int z{}; z < zDivs; z++) {
+    for (int x{}; x < xDivs; x++) {
+      const GLuint i0{z * row + x}, i1{i0 + 1}, i2{i0 + row}, i3{i2 + 1};
+      // counter-clockwise when viewed from above (+y)
+      indices.insert(indices.end(), {i0, i2, i1, i1, i2, i3});
+    }
+  }
+
+  return Mesh{vertices, indices, MeshPresets::Surface};
+}
+
 Mesh getPoint() {
   std::vector<GLfloat> vertices(12, 0.0f); // one vertex, all attributes zero
   std::vector<GLuint> indices = {0};

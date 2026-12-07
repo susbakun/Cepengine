@@ -18,7 +18,7 @@ uniform struct MaterialInfo {
 } Material;
 
 
-layout (location = 2) out vec4 FragColor;
+out vec4 FragColor;
 
 vec3 phongModel() {
     vec3 ambient = Light.La;

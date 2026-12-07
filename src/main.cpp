@@ -557,6 +557,17 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
+  GLSLProgram waveProgram;
+  try {
+    waveProgram.compileShader("shaders/wave.vert.glsl");
+    waveProgram.compileShader("shaders/phong.frag.glsl");
+    waveProgram.link();
+    waveProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -620,6 +631,16 @@ int main() {
   quad_m.set("NormalMap", &gnormal);
   quad_m.set("HeightMap", &white);
 
+  // Plane
+  Mesh plane{getPlane(10.0f, 10.0f, 200, 200)};
+  Material plane_m{};
+  plane_m.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
+  plane_m.set("Material.Shininess", 128.0f);
+  plane_m.set("Material.Alpha", 1.0f);
+  plane_m.set("BaseTex", &white);
+  plane_m.set("NormalMap", &gnormal);
+  plane_m.set("HeightMap", &white);
+
   // Point
   Mesh point{getPoint()};
   Material point_m{};
@@ -681,27 +702,17 @@ int main() {
 
     glm::mat4 viewMatrix{cam.calculateViewMatrix()};
 
-    gbuffer.use();
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    phongProgram.use();
-    phongProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    phongProgram.setObjectUniforms(projectionMatrix, viewMatrix, teapotMatrix);
-    phongProgram.setLightUniforms(viewMatrix);
-    phongProgram.setLightConstants();
-    noiseTexture.useTexture(3);
-    teapot_m.bind(phongProgram);
-    teapot.renderModel();
-    checkGL("After color collection pass");
-
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    nightvisionProgram.use();
-    gbuffer.bindAlbedo(0);
-    noiseTexture.useTexture(1);
-    const float t{static_cast<float>(glfwGetTime())};
-    nightvisionProgram.setUniform("NoiseOffset",
-                                  glm::vec2{0.37f * t, 0.91f * t});
-    rect.renderMesh();
+    glDisable(GL_CULL_FACE);
+    waveProgram.use();
+    waveProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    waveProgram.setLightUniforms(viewMatrix);
+    waveProgram.setLightConstants();
+    waveProgram.setObjectUniforms(projectionMatrix, viewMatrix, groundMatrix);
+    waveProgram.setUniform("Time", static_cast<float>(glfwGetTime()));
+    plane_m.bind(waveProgram);
+    plane.renderMesh();
     checkGL("After nightvision pass");
 
     mainWindow.swapBuffers();
