@@ -1,69 +1,14 @@
 #include "mesh_helpers.hpp"
 #include "mesh.hpp"
 #include "mesh_desc.hpp"
+#include "particle.hpp"
 #include "teapotdata.hpp"
 
 #include <array>
 #include <glm/glm.hpp>
 #include <map>
 
-Mesh getQuad(float halfSize, float uvRepeat) {
-  const float s = halfSize;
-
-  // clang-format off
-  // position (3)    normal (3)      uv (2)               tangent (4)
-  std::vector<GLfloat> vertices = {
-      -s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-left
-       s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, 0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-right
-       s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-right
-      -s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-left
-  };
-  // clang-format on
-
-  std::vector<GLuint> indices = {
-      0, 1, 2, // counter-clockwise on screen
-      0, 2, 3,
-  };
-
-  return Mesh{vertices, indices, MeshPresets::Surface};
-}
-
-Mesh getPlane(float xSize, float zSize, int xDivs, int zDivs) {
-  std::vector<GLfloat> vertices;
-  vertices.reserve((xDivs + 1) * (zDivs + 1) * 12);
-
-  for (int z{}; z <= zDivs; z++) {
-    for (int x{}; x <= xDivs; x++) {
-      const float fx{static_cast<float>(x) / xDivs};
-      const float fz{static_cast<float>(z) / zDivs};
-      // position           normal         uv       tangent
-      vertices.insert(vertices.end(),
-                      {(fx - 0.5f) * xSize, 0.0f, (fz - 0.5f) * zSize, 0.0f,
-                       1.0f, 0.0f, fx, fz, 1.0f, 0.0f, 0.0f, 1.0f});
-    }
-  }
-
-  std::vector<GLuint> indices;
-  indices.reserve(xDivs * zDivs * 6);
-  const GLuint row{static_cast<GLuint>(xDivs + 1)};
-  for (int z{}; z < zDivs; z++) {
-    for (int x{}; x < xDivs; x++) {
-      const GLuint i0{z * row + x}, i1{i0 + 1}, i2{i0 + row}, i3{i2 + 1};
-      // counter-clockwise when viewed from above (+y)
-      indices.insert(indices.end(), {i0, i2, i1, i1, i2, i3});
-    }
-  }
-
-  return Mesh{vertices, indices, MeshPresets::Surface};
-}
-
-Mesh getPoint() {
-  std::vector<GLfloat> vertices(12, 0.0f); // one vertex, all attributes zero
-  std::vector<GLuint> indices = {0};
-
-  return Mesh{vertices, indices, MeshPresets::Points};
-}
-
+// Patches
 Mesh getCurvePatch() {
   // 4 vertices × 12 floats; only the position matters here
   std::vector<GLfloat> v(4 * 12, 0.0f);
@@ -139,6 +84,78 @@ Mesh getTeapotPatches() {
   return Mesh{vertices, indices, MeshPresets::SurfacePatch};
 }
 
+// Mesh
+Mesh getPoint() {
+  std::vector<GLfloat> vertices(12, 0.0f); // one vertex, all attributes zero
+  std::vector<GLuint> indices = {0};
+
+  return Mesh{vertices, indices, MeshPresets::Points};
+}
+
+Mesh getQuad(float halfSize, float uvRepeat) {
+  const float s = halfSize;
+
+  // clang-format off
+  // position (3)    normal (3)      uv (2)               tangent (4)
+  std::vector<GLfloat> vertices = {
+      -s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-left
+       s, -s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, 0.0f,     1.0f, 0.0f, 0.0f, 1.0f,  // bottom-right
+       s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  uvRepeat, uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-right
+      -s,  s, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f,     uvRepeat, 1.0f, 0.0f, 0.0f, 1.0f,  // top-left
+  };
+  // clang-format on
+
+  std::vector<GLuint> indices = {
+      0, 1, 2, // counter-clockwise on screen
+      0, 2, 3,
+  };
+
+  return Mesh{vertices, indices, MeshPresets::Surface};
+}
+
+Mesh getPlane(float xSize, float zSize, int xDivs, int zDivs) {
+  std::vector<GLfloat> vertices;
+  vertices.reserve((xDivs + 1) * (zDivs + 1) * 12);
+
+  for (int z{}; z <= zDivs; z++) {
+    for (int x{}; x <= xDivs; x++) {
+      const float fx{static_cast<float>(x) / xDivs};
+      const float fz{static_cast<float>(z) / zDivs};
+      // position           normal         uv       tangent
+      vertices.insert(vertices.end(),
+                      {(fx - 0.5f) * xSize, 0.0f, (fz - 0.5f) * zSize, 0.0f,
+                       1.0f, 0.0f, fx, fz, 1.0f, 0.0f, 0.0f, 1.0f});
+    }
+  }
+
+  std::vector<GLuint> indices;
+  indices.reserve(xDivs * zDivs * 6);
+  const GLuint row{static_cast<GLuint>(xDivs + 1)};
+  for (int z{}; z < zDivs; z++) {
+    for (int x{}; x < xDivs; x++) {
+      const GLuint i0{z * row + x}, i1{i0 + 1}, i2{i0 + row}, i3{i2 + 1};
+      // counter-clockwise when viewed from above (+y)
+      indices.insert(indices.end(), {i0, i2, i1, i1, i2, i3});
+    }
+  }
+
+  return Mesh{vertices, indices, MeshPresets::Surface};
+}
+
+// Particles
+Mesh getFountainParticles(int nParticles, float lifetime,
+                          const glm::vec3 &dir) {
+  const glm::mat3 emitterBasis{Particle::makeArbitraryBasis(dir)};
+  const auto data{
+      Particle::makeFountainData(nParticles, lifetime, emitterBasis)};
+  Mesh particles{getQuad(0.5f)};
+  particles.addInstanceBuffer(4, 3, data.initVel);
+  particles.addInstanceBuffer(5, 1, data.startTime);
+
+  return particles;
+}
+
+// Utils
 std::vector<GLuint> buildAdjacency(const std::vector<GLfloat> &verts,
                                    int stride, const std::vector<GLuint> &idx) {
   // Weld vertices that share a position

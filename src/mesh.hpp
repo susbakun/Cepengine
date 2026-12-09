@@ -13,9 +13,14 @@ public:
 
   Mesh(const Mesh &) = delete;
   Mesh &operator=(const Mesh &) = delete;
+  Mesh(Mesh &&other) noexcept;
+
+  void addInstanceBuffer(GLuint location, GLint components,
+                         const std::vector<GLfloat> &data, GLuint divisor = 1);
 
   void renderMesh() const;
   void renderMeshViaArrayBuffer() const;
+  void renderMeshInstanced(GLsizei instances) const;
 
   void clearMesh();
 
@@ -29,4 +34,5 @@ private:
   GLsizei m_indexCount{};
   GLsizei m_verticesCount{};
   MeshDesc m_desc{};
+  std::vector<GLuint> m_instanceVbos{};
 };

@@ -43,6 +43,34 @@ Mesh::Mesh(const std::vector<GLfloat> &vertices,
   glBindVertexArray(0);
 }
 
+Mesh::Mesh(Mesh &&other) noexcept
+    : m_vao(std::exchange(other.m_vao, 0)),
+      m_vbo(std::exchange(other.m_vbo, 0)),
+      m_ebo(std::exchange(other.m_ebo, 0)),
+      m_indexCount(std::exchange(other.m_indexCount, 0)),
+      m_verticesCount(std::exchange(other.m_verticesCount, 0)),
+      m_desc(std::move(other.m_desc)),
+      m_instanceVbos(std::move(other.m_instanceVbos)) {}
+
+void Mesh::addInstanceBuffer(GLuint location, GLint components,
+                             const std::vector<GLfloat> &data, GLuint divisor) {
+  glBindVertexArray(m_vao);
+
+  GLuint vbo{};
+  glGenBuffers(1, &vbo);
+  glBindBuffer(GL_ARRAY_BUFFER, vbo);
+  glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * data.size(), data.data(),
+               GL_STATIC_DRAW);
+
+  glVertexAttribPointer(location, components, GL_FLOAT, GL_FALSE,
+                        sizeof(GLfloat) * components, nullptr);
+  glEnableVertexAttribArray(location);
+  glVertexAttribDivisor(location, divisor);
+
+  glBindVertexArray(0);
+  m_instanceVbos.push_back(vbo);
+}
+
 void Mesh::renderMesh() const {
   glBindVertexArray(m_vao);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
@@ -56,6 +84,12 @@ void Mesh::renderMeshViaArrayBuffer() const {
   glBindVertexArray(m_vao);
   glDrawArrays(m_desc.drawMode, 0, m_verticesCount);
   glBindVertexArray(0);
+}
+
+void Mesh::renderMeshInstanced(GLsizei instances) const {
+  glBindVertexArray(m_vao);
+  glDrawElementsInstanced(m_desc.drawMode, m_indexCount, GL_UNSIGNED_INT,
+                          nullptr, instances);
 }
 
 void Mesh::clearMesh() {
@@ -74,6 +108,10 @@ void Mesh::clearMesh() {
     m_vao = 0;
   }
 
+  for (GLuint vbo : m_instanceVbos)
+    glDeleteBuffers(1, &vbo);
+
+  m_instanceVbos.clear();
   m_indexCount = 0;
 }
 

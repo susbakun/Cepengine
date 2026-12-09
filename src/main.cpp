@@ -596,6 +596,10 @@ int main() {
   // Quad Patch
   Mesh quadPatch{getQuadPatch()};
 
+  // Fountain Particles
+  Mesh fountainParticles{
+      getFountainParticles(10000, 3.0f, glm::vec3{-1, 2, 0})};
+
   // Values
   double deltaTime{0.0};
   double lastTime{0.0};
@@ -648,6 +652,8 @@ int main() {
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDisable(GL_CULL_FACE);
     waveProgram.use();
     waveProgram.setCameraUniforms(projectionMatrix, viewMatrix);
