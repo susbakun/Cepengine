@@ -4,7 +4,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <random>
 
-glm::mat3 makeArbitraryBasis(const glm::vec3 &dir) {
+glm::mat3 Particle::makeArbitraryBasis(const glm::vec3 &dir) {
   glm::mat3 basis;
   glm::vec3 u, v, n;
   v = dir;

@@ -512,6 +512,26 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
+  GLSLProgram fountainProgram;
+  try {
+    fountainProgram.compileShader("shaders/fountain.vert.glsl");
+    fountainProgram.compileShader("shaders/fountain.frag.glsl");
+    fountainProgram.link();
+    fountainProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  fountainProgram.setUniform("ParticleTex", 0);
+  fountainProgram.setUniform("ParticleLifetime", 5.5f);
+  fountainProgram.setUniform("ParticleSize", 0.05f);
+  fountainProgram.setUniform("Gravity", glm::vec3(0.0f, -0.2f, 0.0f));
+  fountainProgram.setUniform("EmitterPos", glm::vec3(1.0f, 0.0f, 0.0f));
+
+  // Samplers
+  fountainProgram.setUniform("BaseTex", 0);
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -598,7 +618,11 @@ int main() {
 
   // Fountain Particles
   Mesh fountainParticles{
-      getFountainParticles(10000, 3.0f, glm::vec3{-1, 2, 0})};
+      getFountainParticles(10000, 5.5f, glm::vec3{-1, 2, 0})};
+  Material fountain_m{};
+  Texture fountain_diffuse{"assets/textures/diffuse/bluewater.png",
+                           TexturePresets::Diffuse};
+  fountain_m.set("BaseTex", &fountain_diffuse);
 
   // Values
   double deltaTime{0.0};
@@ -655,15 +679,14 @@ int main() {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDisable(GL_CULL_FACE);
-    waveProgram.use();
-    waveProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    waveProgram.setLightUniforms(viewMatrix);
-    waveProgram.setLightConstants();
-    waveProgram.setObjectUniforms(projectionMatrix, viewMatrix, groundMatrix);
-    waveProgram.setUniform("Time", static_cast<float>(glfwGetTime()));
-    plane_m.bind(waveProgram);
-    plane.renderMesh();
-    checkGL("After nightvision pass");
+    fountainProgram.use();
+    fountainProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    fountainProgram.setObjectUniforms(projectionMatrix, viewMatrix,
+                                      glm::mat4(1.0f));
+    fountainProgram.setUniform("Time", static_cast<float>(glfwGetTime()));
+    fountain_m.bind(fountainProgram);
+    fountainParticles.renderMeshInstanced(10000);
+    checkGL("After fountain particle");
 
     mainWindow.swapBuffers();
 
