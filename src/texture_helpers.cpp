@@ -1,3 +1,4 @@
+#include "random.hpp"
 #include "texture_presets.hpp"
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -45,4 +46,16 @@ Texture buildOffsetTex(int size, int samplesU, int samplesV) {
 
   return Texture{size, size, samples / 2, data.data(),
                  TexturePresets::JitterTable};
+}
+
+Texture randDirTex(int size, Random &rand) {
+  std::vector<GLfloat> randDirections(3 * size * size);
+  for (std::size_t i{}; i < size * size; i++) {
+    glm::vec3 v{rand.uniformCircle()};
+    randDirections[i * 3 + 0] = v.x;
+    randDirections[i * 3 + 1] = v.y;
+    randDirections[i * 3 + 2] = v.z;
+  }
+
+  return Texture{size, size, randDirections.data(), TexturePresets::Noise};
 }

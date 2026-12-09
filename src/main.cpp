@@ -183,27 +183,10 @@ int main() {
   }
 
   int kernelSize{64};
-  std::vector<float> kern(3 * kernelSize);
-  for (std::size_t i{}; i < kernelSize; i++) {
-    glm::vec3 randDir{rand.uniformHemisphere()};
-    float scale{static_cast<float>(i * i) / (kernelSize * kernelSize)};
-    randDir *= glm::mix(0.1f, 1.0f, scale);
+  auto kern{build_kernel(kernelSize, rand)};
 
-    kern[i * 3 + 0] = randDir.x;
-    kern[i * 3 + 1] = randDir.y;
-    kern[i * 3 + 2] = randDir.z;
-  }
-
-  int size{4};
-  std::vector<GLfloat> randDirections(3 * size * size);
-  for (std::size_t i{}; i < size * size; i++) {
-    glm::vec3 v{rand.uniformCircle()};
-    randDirections[i * 3 + 0] = v.x;
-    randDirections[i * 3 + 1] = v.y;
-    randDirections[i * 3 + 2] = v.z;
-  }
-
-  Texture randTexture{size, size, randDirections.data(), TexturePresets::Noise};
+  int randomDirTextureSize{4};
+  Texture randTexture{randDirTex(randomDirTextureSize, rand)};
 
   // Samplers
   ssaoProgram.setUniform("PositionTex", 0);
@@ -215,7 +198,8 @@ int main() {
         glm::vec3{kern[i * 3], kern[i * 3 + 1], kern[i * 3 + 2]});
   }
   ssaoProgram.setUniform("NoiseScale",
-                         glm::vec2(width, height) / static_cast<float>(size));
+                         glm::vec2(width, height) /
+                             static_cast<float>(randomDirTextureSize));
 
   GLSLProgram ssaoBlurProgram;
   try {
