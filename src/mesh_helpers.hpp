@@ -10,6 +10,5 @@ Mesh getPoint();
 Mesh getCurvePatch();
 Mesh getQuadPatch();
 Mesh getTeapotPatches();
-float gauss(float x, float sigma2);
 std::vector<GLuint> buildAdjacency(const std::vector<GLfloat> &verts,
                                    int stride, const std::vector<GLuint> &idx);

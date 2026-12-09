@@ -1,10 +1,9 @@
-#include "helpers.hpp"
+#include "mesh_helpers.hpp"
 #include "mesh.hpp"
 #include "mesh_desc.hpp"
 #include "teapotdata.hpp"
 
 #include <array>
-#include <cmath>
 #include <glm/glm.hpp>
 #include <map>
 
@@ -138,10 +137,6 @@ Mesh getTeapotPatches() {
   }
 
   return Mesh{vertices, indices, MeshPresets::SurfacePatch};
-}
-
-float gauss(float x, float sigma2) {
-  return std::exp(-(x * x) / (2.0f * sigma2));
 }
 
 std::vector<GLuint> buildAdjacency(const std::vector<GLfloat> &verts,

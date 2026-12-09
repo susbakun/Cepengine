@@ -25,7 +25,9 @@ add_executable(${CMAKE_PROJECT_NAME}
     src/material.cpp
     src/framebuffer.cpp
     src/gbuffer.cpp
-    src/helpers.cpp
+    src/mesh_helpers.cpp
+    src/texture_helpers.cpp
+    src/math.cpp
     src/noise_tex.cpp
 )
 

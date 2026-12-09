@@ -1,7 +1,7 @@
 #include "model.hpp"
 #include "check.hpp"
-#include "helpers.hpp"
 #include "mesh.hpp"
+#include "mesh_helpers.hpp"
 #include "texture.hpp"
 
 #include <cstddef>
