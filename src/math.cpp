@@ -23,3 +23,18 @@ std::vector<float> build_kernel(int size, Random &rand) {
 
   return kern;
 }
+
+glm::mat3 makeArbitraryBasis(const glm::vec3 &dir) {
+  glm::mat3 basis;
+  glm::vec3 u, v, n;
+  v = dir;
+  n = glm::cross(glm::vec3(1, 0, 0), v);
+  if (glm::length(n) < 0.00001f) {
+    n = glm::cross(glm::vec3(0, 1, 0), v);
+  }
+  u = glm::cross(v, n);
+  basis[0] = glm::normalize(u);
+  basis[1] = glm::normalize(v);
+  basis[2] = glm::normalize(n);
+  return basis;
+}

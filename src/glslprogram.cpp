@@ -320,7 +320,8 @@ void GLSLProgram::setShadowUniforms(const glm::mat4 &lightVP,
 }
 void GLSLProgram::setFeedbackVaryings(const std::vector<const char *> &names) {
   glTransformFeedbackVaryings(m_handle, static_cast<GLsizei>(names.size()),
-                              names.data(), GL_SEPARATE_ATTRIBS);
+                              names.data(),
+                              GL_SEPARATE_ATTRIBS); // Three separate buffers
 }
 
 int GLSLProgram::getUniformLocation(const std::string &name) {

@@ -28,7 +28,7 @@ add_executable(${CMAKE_PROJECT_NAME}
     src/mesh_helpers.cpp
     src/texture_helpers.cpp
     src/math.cpp
-    src/particle.cpp
+    src/particle_data.cpp
     src/particle_system.cpp
     src/noise_tex.cpp
 )

@@ -23,7 +23,7 @@
 #include "mesh_helpers.hpp"
 #include "model.hpp"
 #include "noise_tex.hpp"
-#include "particle.hpp"
+#include "particle_data.hpp"
 #include "particle_system.hpp"
 #include "random.hpp"
 #include "skybox.hpp"
@@ -629,9 +629,9 @@ int main() {
   Mesh quadPatch{getQuadPatch()};
 
   // Fountain Particles
-  const glm::mat3 emitterBasis{
-      Particle::makeArbitraryBasis(glm::vec3{-1, 2, 0})};
-  ParticleSystem particles{10000, 3.0f, emitterBasis};
+  const glm::mat3 emitterBasis{makeArbitraryBasis(glm::vec3{-1, 2, 0})};
+  ParticleSystem particles{
+      Particle::makeFountainData(10000, 3.0f, emitterBasis)};
   Material fountain_m{};
   Texture fountain_diffuse{"assets/textures/diffuse/bluewater.png",
                            TexturePresets::Diffuse};

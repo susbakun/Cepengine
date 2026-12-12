@@ -1,7 +1,6 @@
 #include "mesh_helpers.hpp"
 #include "mesh.hpp"
 #include "mesh_desc.hpp"
-#include "particle.hpp"
 #include "teapotdata.hpp"
 
 #include <array>
@@ -140,19 +139,6 @@ Mesh getPlane(float xSize, float zSize, int xDivs, int zDivs) {
   }
 
   return Mesh{vertices, indices, MeshPresets::Surface};
-}
-
-// Particles
-Mesh getFountainParticles(int nParticles, float lifetime,
-                          const glm::vec3 &dir) {
-  const glm::mat3 emitterBasis{Particle::makeArbitraryBasis(dir)};
-  const auto data{
-      Particle::makeFountainData(nParticles, lifetime, emitterBasis)};
-  Mesh particles{getQuad(0.5f)};
-  particles.addInstanceBuffer(4, 3, data.initVel);
-  particles.addInstanceBuffer(5, 1, data.startTime);
-
-  return particles;
 }
 
 // Utils

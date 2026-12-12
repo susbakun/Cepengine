@@ -5,9 +5,11 @@
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 
+class ParticleData;
+
 class ParticleSystem {
 public:
-  ParticleSystem(int count, float lifetime, const glm::mat3 &emitterBasis);
+  ParticleSystem(const ParticleData &pData);
   ~ParticleSystem();
   ParticleSystem(const ParticleSystem &) = delete;
   ParticleSystem &operator=(const ParticleSystem &) = delete;

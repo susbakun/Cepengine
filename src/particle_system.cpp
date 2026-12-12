@@ -1,7 +1,7 @@
 #include "particle_system.hpp"
 #include "mesh_desc.hpp"
 #include "mesh_helpers.hpp"
-#include "particle.hpp"
+#include "particle_data.hpp"
 #include <vector>
 
 namespace {
@@ -12,22 +12,21 @@ void bindAttrib(GLuint loc, GLint comps, GLuint buf) {
 }
 } // namespace
 
-ParticleSystem::ParticleSystem(int count, float lifetime,
-                               const glm::mat3 &emitterBasis)
-    : m_count{count}, m_quad{getQuad(0.5f), getQuad(0.5f)} {
-  const auto data{Particle::makeFountainData(count, lifetime, emitterBasis)};
+ParticleSystem::ParticleSystem(const ParticleData &pData)
+    : m_count{pData.count}, m_quad{getQuad(0.5f), getQuad(0.5f)} {
 
-  std::vector<GLfloat> positions(count * 3,
+  std::vector<GLfloat> positions(pData.count * 3,
                                  0.0f); // everything starts at the emitter
-  std::vector<GLfloat> ages(count);
-  const float rate{lifetime / count};
-  for (int i{}; i < count; i++) {
-    ages[i] = rate * (i - count); // negative: not born yet
+  std::vector<GLfloat> ages(pData.count);
+  const float rate{pData.lifetime / pData.count};
+  for (int i{}; i < pData.count; i++) {
+    ages[i] = rate * (i - pData.count); // negative: not born yet
   }
 
   const GLsizeiptr v3Bytes{
-      static_cast<GLsizeiptr>(sizeof(GLfloat) * count * 3)};
-  const GLsizeiptr v1Bytes{static_cast<GLsizeiptr>(sizeof(GLfloat) * count)};
+      static_cast<GLsizeiptr>(sizeof(GLfloat) * pData.count * 3)};
+  const GLsizeiptr v1Bytes{
+      static_cast<GLsizeiptr>(sizeof(GLfloat) * pData.count)};
 
   glGenBuffers(2, m_pos.data());
   glGenBuffers(2, m_vel.data());
@@ -41,11 +40,11 @@ ParticleSystem::ParticleSystem(int count, float lifetime,
   // set A holds the initial state, set B is just allocated
   alloc(m_pos[0], v3Bytes, positions.data(), GL_DYNAMIC_COPY);
   alloc(m_pos[1], v3Bytes, nullptr, GL_DYNAMIC_COPY);
-  alloc(m_vel[0], v3Bytes, data.initVel.data(), GL_DYNAMIC_COPY);
+  alloc(m_vel[0], v3Bytes, pData.initVel.data(), GL_DYNAMIC_COPY);
   alloc(m_vel[1], v3Bytes, nullptr, GL_DYNAMIC_COPY);
   alloc(m_age[0], v1Bytes, ages.data(), GL_DYNAMIC_COPY);
   alloc(m_age[1], v1Bytes, nullptr, GL_DYNAMIC_COPY);
-  alloc(m_initVel, v3Bytes, data.initVel.data(),
+  alloc(m_initVel, v3Bytes, pData.initVel.data(),
         GL_STATIC_DRAW); // read-only copy
 
   // Update side: one VAO per buffer set, plain per-vertex attributes (divisor
