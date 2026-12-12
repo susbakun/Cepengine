@@ -130,3 +130,26 @@ void Model::renderModel() const {
     m_meshList[i]->renderMesh();
   }
 }
+
+void Model::attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
+                                 GLuint divisor) {
+  for (auto &mesh : m_meshList)
+    mesh->attachInstanceBuffer(location, components, vbo, divisor);
+}
+
+void Model::renderModelInstanced(GLsizei instances) const {
+  for (std::size_t i{}; i < m_meshList.size(); i++) {
+    GLuint materialIndex{meshToTex[i]};
+
+    if (materialIndex < m_normalMapList.size() &&
+        m_normalMapList[materialIndex]) {
+      m_normalMapList[materialIndex]->useTexture(GL_TEXTURE1);
+    }
+
+    if (materialIndex < m_textureList.size() && m_textureList[materialIndex]) {
+      m_textureList[materialIndex]->useTexture();
+    }
+
+    m_meshList[i]->renderMeshInstanced(instances);
+  }
+}

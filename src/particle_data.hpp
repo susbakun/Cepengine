@@ -11,6 +11,5 @@ struct ParticleData {
 };
 
 namespace Particle {
-ParticleData makeFountainData(int n, float lifetime,
-                              const glm::mat3 &emitterBasis);
+ParticleData make(int n, float lifetime, const glm::mat3 &emitterBasis);
 } // namespace Particle

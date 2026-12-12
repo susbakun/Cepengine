@@ -514,35 +514,74 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  GLSLProgram particleUpdateProgram;
+  GLSLProgram fountainUpdateProgram;
   try {
-    particleUpdateProgram.compileShader("shaders/particle_update.vert.glsl");
-    particleUpdateProgram.setFeedbackVaryings({"Position", "Velocity", "Age"});
-    particleUpdateProgram.link();
-    particleUpdateProgram.use();
+    fountainUpdateProgram.compileShader("shaders/fountain_update.vert.glsl");
+    fountainUpdateProgram.setFeedbackVaryings({
+        "Position",
+        "Velocity",
+        "Age",
+    });
+    fountainUpdateProgram.link();
+    fountainUpdateProgram.use();
   } catch (GLSLProgramException &e) {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
 
-  particleUpdateProgram.setUniform("ParticleLifetime", 3.0f);
+  fountainUpdateProgram.setUniform("ParticleLifetime", 3.0f);
 
-  GLSLProgram particleRenderProgram;
+  GLSLProgram fountainRenderProgram;
   try {
-    particleRenderProgram.compileShader("shaders/particle_render.vert.glsl");
-    particleRenderProgram.compileShader("shaders/particle_render.frag.glsl");
-    particleRenderProgram.link();
-    particleRenderProgram.use();
+    fountainRenderProgram.compileShader("shaders/fountain_render.vert.glsl");
+    fountainRenderProgram.compileShader("shaders/fountain_render.frag.glsl");
+    fountainRenderProgram.link();
+    fountainRenderProgram.use();
   } catch (GLSLProgramException &e) {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
-  particleRenderProgram.setUniform("ParticleLifetime",
+  fountainRenderProgram.setUniform("ParticleLifetime",
                                    3.0f); // same value as the update program
-  particleRenderProgram.setUniform("ParticleSize", 0.05f);
+  fountainRenderProgram.setUniform("ParticleSize", 0.05f);
 
   // Samplers
-  particleRenderProgram.setUniform("BaseTex", 0);
+  fountainRenderProgram.setUniform("BaseTex", 0);
+
+  GLSLProgram instancedParticleUpdateProgram;
+  try {
+    instancedParticleUpdateProgram.compileShader(
+        "shaders/instanced_particle_update.vert.glsl");
+    instancedParticleUpdateProgram.setFeedbackVaryings({
+        "Position",
+        "Velocity",
+        "Age",
+    });
+    instancedParticleUpdateProgram.link();
+    instancedParticleUpdateProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  instancedParticleUpdateProgram.setUniform("ParticleLifetime", 3.0f);
+
+  GLSLProgram instancedParticleRenderProgram;
+  try {
+    instancedParticleRenderProgram.compileShader(
+        "shaders/instanced_particle_render.vert.glsl");
+    instancedParticleRenderProgram.compileShader(
+        "shaders/instanced_particle_render.frag.glsl");
+    instancedParticleRenderProgram.link();
+    instancedParticleRenderProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  instancedParticleRenderProgram.setUniform(
+      "ParticleLifetime",
+      10.5f); // same value as the update program
 
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -629,13 +668,18 @@ int main() {
   Mesh quadPatch{getQuadPatch()};
 
   // Fountain Particles
-  const glm::mat3 emitterBasis{makeArbitraryBasis(glm::vec3{-1, 2, 0})};
-  ParticleSystem particles{
-      Particle::makeFountainData(10000, 3.0f, emitterBasis)};
+  const glm::mat3 fEmitterBasis{
+      makeArbitraryBasis(glm::vec3{-1.0f, 2.0f, 0.0f})};
+  ParticleSystem fountainParticles{Particle::make(10000, 3.0f, fEmitterBasis)};
   Material fountain_m{};
   Texture fountain_diffuse{"assets/textures/diffuse/bluewater.png",
                            TexturePresets::Diffuse};
   fountain_m.set("BaseTex", &fountain_diffuse);
+
+  // Teapot Particles
+  const glm::mat3 tEmitterBasis{
+      makeArbitraryBasis(glm::vec3{0.0f, 1.0f, 0.0f})};
+  ParticleSystem teapotParticles{Particle::make(500, 10.5f, tEmitterBasis)};
 
   // Values
   double deltaTime{0.0};
@@ -692,26 +736,23 @@ int main() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    particleUpdateProgram.use();
-    particleUpdateProgram.setUniform(
+    instancedParticleUpdateProgram.use();
+    instancedParticleUpdateProgram.setUniform(
         "DeltaT", std::min(static_cast<float>(deltaTime), 0.05f));
-    particles.update();
+    instancedParticleUpdateProgram.setUniform("SpawnRadius", 30.0f);
+    teapotParticles.update();
+    checkGL("After particles update");
 
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glDisable(GL_CULL_FACE);
-    glDepthMask(GL_FALSE);
-
-    particleRenderProgram.use();
-    particleRenderProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    particleRenderProgram.setObjectUniforms(projectionMatrix, viewMatrix,
-                                            emitterMatrix);
-    fountain_m.bind(particleRenderProgram);
-    particles.render();
+    instancedParticleRenderProgram.use();
+    instancedParticleRenderProgram.setCameraUniforms(projectionMatrix,
+                                                     viewMatrix);
+    instancedParticleRenderProgram.setObjectUniforms(projectionMatrix,
+                                                     viewMatrix, emitterMatrix);
+    instancedParticleRenderProgram.setLightUniforms(viewMatrix);
+    instancedParticleRenderProgram.setLightConstants();
+    teapot_m.bind(instancedParticleRenderProgram);
+    teapotParticles.render(teapot);
     checkGL("After particles render");
-
-    glDepthMask(GL_TRUE);
-    glDisable(GL_BLEND);
 
     mainWindow.swapBuffers();
 

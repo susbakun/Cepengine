@@ -17,6 +17,10 @@ public:
         const MeshDesc &desc = MeshPresets::Surface);
   void renderModel() const;
 
+  void attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
+                            GLuint divisor);
+  void renderModelInstanced(GLsizei instances) const;
+
 private:
   void loadNode(const aiNode *node, const aiScene *scene);
   void loadMesh(const aiMesh *mesh);
