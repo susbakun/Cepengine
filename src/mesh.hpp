@@ -15,6 +15,8 @@ public:
   Mesh &operator=(const Mesh &) = delete;
   Mesh(Mesh &&other) noexcept;
 
+  void attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
+                            GLuint divisor);
   void addInstanceBuffer(GLuint location, GLint components,
                          const std::vector<GLfloat> &data, GLuint divisor = 1);
 

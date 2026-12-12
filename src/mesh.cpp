@@ -52,23 +52,27 @@ Mesh::Mesh(Mesh &&other) noexcept
       m_desc(std::move(other.m_desc)),
       m_instanceVbos(std::move(other.m_instanceVbos)) {}
 
+void Mesh::attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
+                                GLuint divisor) {
+  glBindVertexArray(m_vao);
+  glBindBuffer(GL_ARRAY_BUFFER, vbo);
+  glVertexAttribPointer(location, components, GL_FLOAT, GL_FALSE,
+                        sizeof(GLfloat) * components, nullptr);
+  glEnableVertexAttribArray(location);
+  glVertexAttribDivisor(location, divisor);
+  glBindVertexArray(0);
+}
+
 void Mesh::addInstanceBuffer(GLuint location, GLint components,
                              const std::vector<GLfloat> &data, GLuint divisor) {
-  glBindVertexArray(m_vao);
-
   GLuint vbo{};
   glGenBuffers(1, &vbo);
   glBindBuffer(GL_ARRAY_BUFFER, vbo);
   glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * data.size(), data.data(),
                GL_STATIC_DRAW);
 
-  glVertexAttribPointer(location, components, GL_FLOAT, GL_FALSE,
-                        sizeof(GLfloat) * components, nullptr);
-  glEnableVertexAttribArray(location);
-  glVertexAttribDivisor(location, divisor);
-
-  glBindVertexArray(0);
   m_instanceVbos.push_back(vbo);
+  attachInstanceBuffer(location, components, vbo, divisor);
 }
 
 void Mesh::renderMesh() const {

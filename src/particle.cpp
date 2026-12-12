@@ -1,7 +1,7 @@
 #include "particle.hpp"
 
 #include <cmath>
-#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/constants.hpp>
 #include <random>
 
 glm::mat3 Particle::makeArbitraryBasis(const glm::vec3 &dir) {
@@ -40,7 +40,7 @@ ParticleData Particle::makeFountainData(int n, float lifetime,
     d.initVel[3 * i + 0] = v.x;
     d.initVel[3 * i + 1] = v.y;
     d.initVel[3 * i + 2] = v.z;
-    d.startTime[i] = rate * i; // particles are born evenly across the lifetime
+    d.startTime[i] = rate * i;
   }
 
   return d;

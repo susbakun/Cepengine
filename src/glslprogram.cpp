@@ -29,24 +29,24 @@ std::map<std::string, GLSLShaderType> extensions = {
 };
 }
 
-GLSLProgram::GLSLProgram() : handle{0}, linked{false} {}
+GLSLProgram::GLSLProgram() : m_handle{0}, m_linked{false} {}
 
 GLSLProgram::~GLSLProgram() {
-  if (handle == 0)
+  if (m_handle == 0)
     return;
   detachAndDeleteShaderObjects();
   // Delete the program
-  glDeleteProgram(handle);
+  glDeleteProgram(m_handle);
 }
 
 void GLSLProgram::detachAndDeleteShaderObjects() {
   // Detach and delete the shader objects (if they're not already removed)
   GLint numShaders{0};
-  glGetProgramiv(handle, GL_ATTACHED_SHADERS, &numShaders);
+  glGetProgramiv(m_handle, GL_ATTACHED_SHADERS, &numShaders);
   std::vector<GLuint> shaders(numShaders);
-  glGetAttachedShaders(handle, numShaders, nullptr, shaders.data());
+  glGetAttachedShaders(m_handle, numShaders, nullptr, shaders.data());
   for (const auto shader : shaders) {
-    glDetachShader(handle, shader);
+    glDetachShader(m_handle, shader);
     glDeleteShader(shader);
   }
 }
@@ -97,9 +97,9 @@ void GLSLProgram::compileShader(const std::string &fileName,
     throw GLSLProgramException{message};
   }
 
-  if (handle <= 0) {
-    handle = glCreateProgram();
-    if (handle == 0) {
+  if (m_handle <= 0) {
+    m_handle = glCreateProgram();
+    if (m_handle == 0) {
       throw GLSLProgramException{"Unable to create shader program."};
     }
   }
@@ -147,36 +147,36 @@ void GLSLProgram::compileShader(const std::string &fileName,
     throw GLSLProgramException{msg};
   } else {
     // Compile succeded, attach shader
-    glAttachShader(handle, shader);
+    glAttachShader(m_handle, shader);
   }
 }
 
 void GLSLProgram::link() {
-  if (linked)
+  if (m_linked)
     return;
-  if (handle <= 0)
+  if (m_handle <= 0)
     throw GLSLProgramException{"Program has not been compiled."};
 
-  glLinkProgram(handle);
+  glLinkProgram(m_handle);
 
   GLint status;
   std::string msg{};
-  glGetProgramiv(handle, GL_LINK_STATUS, &status);
+  glGetProgramiv(m_handle, GL_LINK_STATUS, &status);
   if (status == GL_FALSE) {
     msg += "Program linking failed!\n";
 
     // Get and print the info log
     GLint logLen;
-    glGetProgramiv(handle, GL_INFO_LOG_LENGTH, &logLen);
+    glGetProgramiv(m_handle, GL_INFO_LOG_LENGTH, &logLen);
     if (logLen > 0) {
       std::string log(logLen, ' ');
       GLsizei written;
-      glGetProgramInfoLog(handle, logLen, &written, log.data());
+      glGetProgramInfoLog(m_handle, logLen, &written, log.data());
       msg += log;
     }
   } else {
     findUniformLocations();
-    linked = true;
+    m_linked = true;
   }
 
   detachAndDeleteShaderObjects();
@@ -186,13 +186,13 @@ void GLSLProgram::link() {
 }
 
 void GLSLProgram::findUniformLocations() {
-  uniformLocations.clear();
+  m_uniformLocations.clear();
 
   GLint numOfUniforms{0};
   GLint maxLen;
 
-  glGetProgramiv(handle, GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLen);
-  glGetProgramiv(handle, GL_ACTIVE_UNIFORMS, &numOfUniforms);
+  glGetProgramiv(m_handle, GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLen);
+  glGetProgramiv(m_handle, GL_ACTIVE_UNIFORMS, &numOfUniforms);
 
   std::string name(maxLen, ' ');
   for (int i{}; i < numOfUniforms; i++) {
@@ -200,22 +200,23 @@ void GLSLProgram::findUniformLocations() {
     GLenum type;
     GLsizei written;
 
-    glGetActiveUniform(handle, i, maxLen, &written, &size, &type, name.data());
-    GLint location{glGetUniformLocation(handle, name.data())};
-    uniformLocations[name] = location;
+    glGetActiveUniform(m_handle, i, maxLen, &written, &size, &type,
+                       name.data());
+    GLint location{glGetUniformLocation(m_handle, name.data())};
+    m_uniformLocations[name] = location;
   }
 }
 
 void GLSLProgram::use() {
-  if (handle <= 0 || !linked)
-    throw GLSLProgramException{"Shader has not been linked"};
+  if (m_handle <= 0 || !m_linked)
+    throw GLSLProgramException{"Shader has not been m_linked"};
 
-  glUseProgram(handle);
+  glUseProgram(m_handle);
 }
 
-int GLSLProgram::getHandle() { return handle; }
+int GLSLProgram::getHandle() { return m_handle; }
 
-bool GLSLProgram::isLinked() { return linked; }
+bool GLSLProgram::isLinked() { return m_linked; }
 
 void GLSLProgram::setUniform(const std::string &name, float x, float y,
                              float z) {
@@ -317,13 +318,17 @@ void GLSLProgram::setShadowUniforms(const glm::mat4 &lightVP,
                                     const glm::mat4 &model) {
   setUniform("LightMVP", lightVP * model);
 }
+void GLSLProgram::setFeedbackVaryings(const std::vector<const char *> &names) {
+  glTransformFeedbackVaryings(m_handle, static_cast<GLsizei>(names.size()),
+                              names.data(), GL_SEPARATE_ATTRIBS);
+}
 
 int GLSLProgram::getUniformLocation(const std::string &name) {
-  auto pos{uniformLocations.find(name)};
+  auto pos{m_uniformLocations.find(name)};
 
-  if (pos == uniformLocations.end()) {
-    GLint loc{glGetUniformLocation(handle, name.data())};
-    uniformLocations[name] = loc;
+  if (pos == m_uniformLocations.end()) {
+    GLint loc{glGetUniformLocation(m_handle, name.data())};
+    m_uniformLocations[name] = loc;
     return loc;
   }
 
@@ -331,19 +336,19 @@ int GLSLProgram::getUniformLocation(const std::string &name) {
 }
 
 void GLSLProgram::validate() {
-  if (!linked)
-    throw GLSLProgramException{"Program is not linked"};
+  if (!m_linked)
+    throw GLSLProgramException{"Program is not m_linked"};
   GLint status;
-  glValidateProgram(handle);
-  glGetProgramiv(handle, GL_VALIDATE_STATUS, &status);
+  glValidateProgram(m_handle);
+  glGetProgramiv(m_handle, GL_VALIDATE_STATUS, &status);
 
   if (status == GL_FALSE) {
     int len{};
 
-    glGetProgramiv(handle, GL_INFO_LOG_LENGTH, &len);
+    glGetProgramiv(m_handle, GL_INFO_LOG_LENGTH, &len);
     if (len > 0) {
       std::string log(len, ' ');
-      glGetProgramInfoLog(handle, len, nullptr, log.data());
+      glGetProgramInfoLog(m_handle, len, nullptr, log.data());
 
       throw GLSLProgramException{
           std::string("Program failed to validate\n" + log)};

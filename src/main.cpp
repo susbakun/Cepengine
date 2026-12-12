@@ -23,6 +23,8 @@
 #include "mesh_helpers.hpp"
 #include "model.hpp"
 #include "noise_tex.hpp"
+#include "particle.hpp"
+#include "particle_system.hpp"
 #include "random.hpp"
 #include "skybox.hpp"
 #include "texture.hpp"
@@ -532,6 +534,33 @@ int main() {
   // Samplers
   fountainProgram.setUniform("BaseTex", 0);
 
+  GLSLProgram particleUpdateProgram;
+  try {
+    particleUpdateProgram.compileShader("shaders/particle_update.vert.glsl");
+    particleUpdateProgram.setFeedbackVaryings({"Position", "Velocity", "Age"});
+    particleUpdateProgram.link();
+    particleUpdateProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  particleUpdateProgram.setUniform("ParticleLifetime", 3.0f);
+
+  GLSLProgram particleRenderProgram;
+  try {
+    particleRenderProgram.compileShader("shaders/particle_render.vert.glsl");
+    particleRenderProgram.compileShader("shaders/particle_render.frag.glsl");
+    particleRenderProgram.link();
+    particleRenderProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+  particleRenderProgram.setUniform("ParticleLifetime",
+                                   3.0f); // same value as the update program
+  particleRenderProgram.setUniform("ParticleSize", 0.05f);
+
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
              -90.0f,
@@ -617,8 +646,9 @@ int main() {
   Mesh quadPatch{getQuadPatch()};
 
   // Fountain Particles
-  Mesh fountainParticles{
-      getFountainParticles(10000, 5.5f, glm::vec3{-1, 2, 0})};
+  const glm::mat3 emitterBasis{
+      Particle::makeArbitraryBasis(glm::vec3{-1, 2, 0})};
+  ParticleSystem particles{10000, 3.0f, emitterBasis};
   Material fountain_m{};
   Texture fountain_diffuse{"assets/textures/diffuse/bluewater.png",
                            TexturePresets::Diffuse};
@@ -638,6 +668,8 @@ int main() {
                   glm::vec3{1.0f, 0.0f, 0.0f})};
   const glm::mat4 dragonMatrix{
       glm::translate(glm::mat4{1.0f}, glm::vec3{-1.5f, 0.0f, -4.0f})};
+  const glm::mat4 emitterMatrix{
+      glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -4.0f})};
 
   // Framebuffers
   Framebuffer hdrFBO{width, height, {TexturePresets::HDR}};
@@ -676,17 +708,26 @@ int main() {
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    particleUpdateProgram.use();
+    particleUpdateProgram.setUniform(
+        "DeltaT", std::min(static_cast<float>(deltaTime), 0.05f));
+    particles.update();
+
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDisable(GL_CULL_FACE);
-    fountainProgram.use();
-    fountainProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    fountainProgram.setObjectUniforms(projectionMatrix, viewMatrix,
-                                      glm::mat4(1.0f));
-    fountainProgram.setUniform("Time", static_cast<float>(glfwGetTime()));
-    fountain_m.bind(fountainProgram);
-    fountainParticles.renderMeshInstanced(10000);
-    checkGL("After fountain particle");
+    glDepthMask(GL_FALSE);
+
+    particleRenderProgram.use();
+    particleRenderProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    particleRenderProgram.setObjectUniforms(projectionMatrix, viewMatrix,
+                                            emitterMatrix);
+    particles.render();
+    checkGL("After particles render");
+
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
 
     mainWindow.swapBuffers();
 

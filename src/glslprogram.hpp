@@ -6,6 +6,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 class GLSLProgramException : public std::runtime_error {
 public:
@@ -61,14 +62,16 @@ public:
   void setLightConstants();
   void setShadowUniforms(const glm::mat4 &lightVP, const glm::mat4 &model);
 
+  void setFeedbackVaryings(const std::vector<const char *> &names);
+
   void findUniformLocations();
 
   ~GLSLProgram();
 
 private:
-  GLuint handle;
-  bool linked;
-  std::map<std::string, int> uniformLocations;
+  GLuint m_handle;
+  bool m_linked;
+  std::map<std::string, int> m_uniformLocations;
 
   GLint getUniformLocation(const std::string &name);
   void detachAndDeleteShaderObjects();
