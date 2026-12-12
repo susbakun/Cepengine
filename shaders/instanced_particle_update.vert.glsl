@@ -18,6 +18,7 @@ out vec3 Position;
 out vec3 Velocity;
 out float Age;
 out vec2 Rotation;
+uniform float MaxSpinSpeed = 2.0;   // radians per second
 
 const float PI = 3.14159265359;
 
@@ -39,7 +40,7 @@ void main() {
         Velocity = ParticleInitialVelocity;
         Age = (ParticleAge < 0.0) ? ParticleAge + DeltaT 
                                 : (ParticleAge - ParticleLifetime) + DeltaT;
-        Rotation = vec2(0.0, mix(-15.0, 15.0, hash(float(gl_VertexID))));
+        Rotation = vec2(0.0, mix(-MaxSpinSpeed, MaxSpinSpeed, hash(float(gl_VertexID))));
     } else {
         Position = ParticlePosition + ParticleVelocity * DeltaT;
         Velocity = ParticleVelocity + Accel * DeltaT;

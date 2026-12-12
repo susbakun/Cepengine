@@ -26,6 +26,7 @@ void main() {
 
     float cs = cos(ParticleRotation.x);
     float sn = sin(ParticleRotation.x);
+    
     mat4 rotationAndTranslation = mat4(
         1.0, 0.0, 0.0, 0.0,
         0.0, cs, sn, 0.0,

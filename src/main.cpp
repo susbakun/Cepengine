@@ -552,11 +552,8 @@ int main() {
   try {
     instancedParticleUpdateProgram.compileShader(
         "shaders/instanced_particle_update.vert.glsl");
-    instancedParticleUpdateProgram.setFeedbackVaryings({
-        "Position",
-        "Velocity",
-        "Age",
-    });
+    instancedParticleUpdateProgram.setFeedbackVaryings(
+        {"Position", "Velocity", "Age", "Rotation"});
     instancedParticleUpdateProgram.link();
     instancedParticleUpdateProgram.use();
   } catch (GLSLProgramException &e) {
