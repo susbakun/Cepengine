@@ -514,26 +514,6 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  GLSLProgram fountainProgram;
-  try {
-    fountainProgram.compileShader("shaders/fountain.vert.glsl");
-    fountainProgram.compileShader("shaders/fountain.frag.glsl");
-    fountainProgram.link();
-    fountainProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
-  fountainProgram.setUniform("ParticleTex", 0);
-  fountainProgram.setUniform("ParticleLifetime", 5.5f);
-  fountainProgram.setUniform("ParticleSize", 0.05f);
-  fountainProgram.setUniform("Gravity", glm::vec3(0.0f, -0.2f, 0.0f));
-  fountainProgram.setUniform("EmitterPos", glm::vec3(1.0f, 0.0f, 0.0f));
-
-  // Samplers
-  fountainProgram.setUniform("BaseTex", 0);
-
   GLSLProgram particleUpdateProgram;
   try {
     particleUpdateProgram.compileShader("shaders/particle_update.vert.glsl");
@@ -560,6 +540,9 @@ int main() {
   particleRenderProgram.setUniform("ParticleLifetime",
                                    3.0f); // same value as the update program
   particleRenderProgram.setUniform("ParticleSize", 0.05f);
+
+  // Samplers
+  particleRenderProgram.setUniform("BaseTex", 0);
 
   Camera cam{glm::vec3{0.0f, 2.0f, 2.0f},
              glm::vec3{0.0f, 1.0f, 0.0f},
@@ -723,6 +706,7 @@ int main() {
     particleRenderProgram.setCameraUniforms(projectionMatrix, viewMatrix);
     particleRenderProgram.setObjectUniforms(projectionMatrix, viewMatrix,
                                             emitterMatrix);
+    fountain_m.bind(particleRenderProgram);
     particles.render();
     checkGL("After particles render");
 
