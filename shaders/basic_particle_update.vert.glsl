@@ -13,11 +13,27 @@ uniform float DeltaT;
 uniform float ParticleLifetime;
 uniform vec3 Accel = vec3(0.0, -0.5, 0.0);
 uniform vec3 Emitter = vec3(0.0);
+uniform float SpawnRadius = 1.0;
+uniform float SpawnFlatten = 1.0;   // 1 = sphere (fountain), 0 = flat disk (fire)
+
+const float PI = 3.14159265359;
+
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+
+vec3 randomSpawnOffset(float id) {
+    float theta = 2.0 * PI * hash(id * 1.37 + 0.11);
+    float z     = 2.0 * hash(id * 2.71 + 0.23) - 1.0;
+    float r     = pow(hash(id * 3.14 + 0.37), 1.0 / 3.0) * SpawnRadius;
+    float s     = sqrt(1.0 - z * z);
+    vec3 o = r * vec3(s * cos(theta), z, s * sin(theta));
+    o.y *= SpawnFlatten;
+    return o;
+}
 
 void main() {
     if (ParticleAge < 0.0 || ParticleAge > ParticleLifetime) {
         // not born yet, or dead: sit at the emitter and wait or respawn
-        Position = Emitter;
+        Position = Emitter + randomSpawnOffset(float(gl_VertexID));
         Velocity = ParticleInitialVel;
         Age = (ParticleAge < 0.0) ? ParticleAge + DeltaT 
                                 : (ParticleAge - ParticleLifetime) + DeltaT;

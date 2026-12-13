@@ -514,22 +514,26 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  GLSLProgram fountainUpdateProgram;
+  GLSLProgram basicParticleProgram;
   try {
-    fountainUpdateProgram.compileShader("shaders/fountain_update.vert.glsl");
-    fountainUpdateProgram.setFeedbackVaryings({
+    basicParticleProgram.compileShader(
+        "shaders/basic_particle_update.vert.glsl");
+    basicParticleProgram.setFeedbackVaryings({
         "Position",
         "Velocity",
         "Age",
     });
-    fountainUpdateProgram.link();
-    fountainUpdateProgram.use();
+    basicParticleProgram.link();
+    basicParticleProgram.use();
   } catch (GLSLProgramException &e) {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
 
-  fountainUpdateProgram.setUniform("ParticleLifetime", 3.0f);
+  basicParticleProgram.setUniform("ParticleLifetime", 3.0f);
+  basicParticleProgram.setUniform("SpawnRadius", 1.5f);
+  basicParticleProgram.setUniform("SpawnFlatten", 0.0f); // flat base
+  basicParticleProgram.setUniform("Accel", glm::vec3(0.0f, 0.1f, 0.0f));
 
   GLSLProgram fountainRenderProgram;
   try {
@@ -547,6 +551,23 @@ int main() {
 
   // Samplers
   fountainRenderProgram.setUniform("BaseTex", 0);
+
+  GLSLProgram fireRenderProgram;
+  try {
+    fireRenderProgram.compileShader("shaders/fire_render.vert.glsl");
+    fireRenderProgram.compileShader("shaders/fire_render.frag.glsl");
+    fireRenderProgram.link();
+    fireRenderProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+  fireRenderProgram.setUniform("ParticleLifetime",
+                               3.0f); // same value as the update program
+  fireRenderProgram.setUniform("ParticleSize", 0.4f);
+
+  // Samplers
+  fireRenderProgram.setUniform("BaseTex", 0);
 
   GLSLProgram instancedParticleUpdateProgram;
   try {
@@ -634,6 +655,7 @@ int main() {
 
   // quad and ground
   Mesh rect{getQuad(1.0f)};
+  Mesh particleQuad{getQuad(0.5f)};
   Mesh ground{getQuad(10.0)};
   Material quad_m{};
   quad_m.set("Material.K", glm::vec3{0.21f});
@@ -665,18 +687,33 @@ int main() {
   Mesh quadPatch{getQuadPatch()};
 
   // Fountain Particles
-  const glm::mat3 fEmitterBasis{
+  const glm::mat3 fountainEmitterBasis{
       makeArbitraryBasis(glm::vec3{-1.0f, 2.0f, 0.0f})};
-  ParticleSystem fountainParticles{Particle::make(10000, 3.0f, fEmitterBasis)};
+  ParticleSystem fountainParticles{
+      Particle::make(10000, 3.0f, fountainEmitterBasis)};
   Material fountain_m{};
   Texture fountain_diffuse{"assets/textures/diffuse/bluewater.png",
                            TexturePresets::Diffuse};
   fountain_m.set("BaseTex", &fountain_diffuse);
 
   // Teapot Particles
-  const glm::mat3 tEmitterBasis{
+  const glm::mat3 teapotEmitterBasis{
       makeArbitraryBasis(glm::vec3{0.0f, 1.0f, 0.0f})};
-  ParticleSystem teapotParticles{Particle::make(100, 10.5f, tEmitterBasis)};
+  ParticleSystem teapotParticles{
+      Particle::make(100, 10.5f, teapotEmitterBasis)};
+
+  // Fire Particles
+  const glm::mat3 fireEmitterBasis{
+      makeArbitraryBasis(glm::vec3{0.0f, 1.0f, 0.0f})};
+  ParticleSystem fireParticles{
+      Particle::make(3000, 3.0f, fireEmitterBasis,
+                     {
+                         .coneAngle = glm::pi<float>() / 20.0f,
+                     })};
+  Material fire_m{};
+  Texture fire_diffuse{"assets/textures/diffuse/fire.png",
+                       TexturePresets::Diffuse};
+  fire_m.set("BaseTex", &fire_diffuse);
 
   // Values
   double deltaTime{0.0};
@@ -733,22 +770,23 @@ int main() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    instancedParticleUpdateProgram.use();
-    instancedParticleUpdateProgram.setUniform(
+    basicParticleProgram.use();
+    basicParticleProgram.setUniform(
         "DeltaT", std::min(static_cast<float>(deltaTime), 0.05f));
-    instancedParticleUpdateProgram.setUniform("SpawnRadius", 30.0f);
-    teapotParticles.update();
+    fireParticles.update();
     checkGL("After particles update");
 
-    instancedParticleRenderProgram.use();
-    instancedParticleRenderProgram.setCameraUniforms(projectionMatrix,
-                                                     viewMatrix);
-    instancedParticleRenderProgram.setObjectUniforms(projectionMatrix,
-                                                     viewMatrix, emitterMatrix);
-    instancedParticleRenderProgram.setLightUniforms(viewMatrix);
-    instancedParticleRenderProgram.setLightConstants();
-    teapot_m.bind(instancedParticleRenderProgram);
-    teapotParticles.render(teapot);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA,
+                GL_ONE);   // additive: overlapping flames add up and glow
+    glDepthMask(GL_FALSE); // particles must not hide each other
+
+    fireRenderProgram.use();
+    fireRenderProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    fireRenderProgram.setObjectUniforms(projectionMatrix, viewMatrix,
+                                        emitterMatrix);
+    fire_m.bind(fireRenderProgram);
+    fireParticles.render(particleQuad);
     checkGL("After particles render");
 
     mainWindow.swapBuffers();
