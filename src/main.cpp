@@ -514,26 +514,26 @@ int main() {
     exit(EXIT_FAILURE);
   }
 
-  GLSLProgram basicParticleProgram;
+  GLSLProgram fountainUpdateProgram;
   try {
-    basicParticleProgram.compileShader(
+    fountainUpdateProgram.compileShader(
         "shaders/basic_particle_update.vert.glsl");
-    basicParticleProgram.setFeedbackVaryings({
+    fountainUpdateProgram.setFeedbackVaryings({
         "Position",
         "Velocity",
         "Age",
     });
-    basicParticleProgram.link();
-    basicParticleProgram.use();
+    fountainUpdateProgram.link();
+    fountainUpdateProgram.use();
   } catch (GLSLProgramException &e) {
     std::cerr << e.what() << "\n";
     exit(EXIT_FAILURE);
   }
 
-  basicParticleProgram.setUniform("ParticleLifetime", 3.0f);
-  basicParticleProgram.setUniform("SpawnRadius", 1.5f);
-  basicParticleProgram.setUniform("SpawnFlatten", 0.0f); // flat base
-  basicParticleProgram.setUniform("Accel", glm::vec3(0.0f, 0.1f, 0.0f));
+  fountainUpdateProgram.setUniform("ParticleLifetime", 3.0f);
+  fountainUpdateProgram.setUniform("Accel", glm::vec3{0.0f, -0.5f, 0.0f});
+  // For fountain we don't want particles to scatter (no offset needed)
+  fountainUpdateProgram.setUniform("SpawnRadius", 0.0f);
 
   GLSLProgram fountainRenderProgram;
   try {
@@ -551,6 +551,25 @@ int main() {
 
   // Samplers
   fountainRenderProgram.setUniform("BaseTex", 0);
+
+  GLSLProgram fireUpdateProgram;
+  try {
+    fireUpdateProgram.compileShader("shaders/basic_particle_update.vert.glsl");
+    fireUpdateProgram.setFeedbackVaryings({
+        "Position",
+        "Velocity",
+        "Age",
+    });
+    fireUpdateProgram.link();
+    fireUpdateProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  fireUpdateProgram.setUniform("ParticleLifetime", 3.0f);
+  fireUpdateProgram.setUniform("Accel", glm::vec3{0.0f, 0.1f, 0.0f});
+  fireUpdateProgram.setUniform("SpawnRadius", 1.5f);
 
   GLSLProgram fireRenderProgram;
   try {
@@ -770,15 +789,14 @@ int main() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    basicParticleProgram.use();
-    basicParticleProgram.setUniform(
+    fireUpdateProgram.use();
+    fireUpdateProgram.setUniform(
         "DeltaT", std::min(static_cast<float>(deltaTime), 0.05f));
     fireParticles.update();
     checkGL("After particles update");
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA,
-                GL_ONE);   // additive: overlapping flames add up and glow
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE); // particles must not hide each other
 
     fireRenderProgram.use();
