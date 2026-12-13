@@ -3,6 +3,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include <initializer_list>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -25,7 +26,8 @@ enum GLSLShaderType {
 
 class GLSLProgram {
 public:
-  GLSLProgram();
+  GLSLProgram(std::initializer_list<const char *> files,
+              std::initializer_list<const char *> feedbackVaryings = {});
 
   // make it non-copyable
   GLSLProgram(const GLSLProgram &) = delete;
@@ -69,8 +71,8 @@ public:
   ~GLSLProgram();
 
 private:
-  GLuint m_handle;
-  bool m_linked;
+  GLuint m_handle{0};
+  bool m_linked{false};
   std::map<std::string, int> m_uniformLocations;
 
   GLint getUniformLocation(const std::string &name);

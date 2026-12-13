@@ -29,7 +29,14 @@ std::map<std::string, GLSLShaderType> extensions = {
 };
 }
 
-GLSLProgram::GLSLProgram() : m_handle{0}, m_linked{false} {}
+GLSLProgram::GLSLProgram(std::initializer_list<const char *> files,
+                         std::initializer_list<const char *> feedbackVaryings) {
+  for (const char *f : files)
+    compileShader(f);
+  if (feedbackVaryings.size() > 0)
+    setFeedbackVaryings(feedbackVaryings);
+  link();
+}
 
 GLSLProgram::~GLSLProgram() {
   if (m_handle == 0)

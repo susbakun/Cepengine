@@ -9,7 +9,6 @@
 
 #include <cstdlib>
 #include <cstring>
-#include <iostream>
 #include <vector>
 
 #include "camera.hpp"
@@ -42,23 +41,12 @@ int main() {
 
   Random rand{};
 
-  GLSLProgram lightingProgram;
-  try {
-    lightingProgram.compileShader("shaders/postp.vert.glsl");
-    lightingProgram.compileShader("shaders/lighting.frag.glsl");
-    lightingProgram.link();
-    lightingProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  // Lighting Program
+  GLSLProgram lightingProgram{
+      {"shaders/postp.vert.glsl", "shaders/lighting.frag.glsl"}};
   Texture offsetTex{buildOffsetTex(8, 4, 8)};
-
   lightingProgram.setLightConstants();
   lightingProgram.setUniform("Radius", 8.0f / 2048.0f);
-
-  // Samplers
   lightingProgram.setUniform("PositionTex", 0);
   lightingProgram.setUniform("NormalTex", 1);
   lightingProgram.setUniform("ColorTex", 2);
@@ -67,47 +55,19 @@ int main() {
   lightingProgram.setUniform("OffsetTex", 5);
   lightingProgram.setUniform("PointShadowMap", 6);
 
-  // Skybox
-  GLSLProgram skyboxProgram;
-  try {
-    skyboxProgram.compileShader("shaders/skybox.vert.glsl");
-    skyboxProgram.compileShader("shaders/skybox.frag.glsl");
-    skyboxProgram.link();
-    skyboxProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  // Skybox Program
+  GLSLProgram skyboxProgram{
+      {"shaders/skybox.vert.glsl", "shaders/skybox.frag.glsl"}};
   Skybox skybox{"assets/textures/skybox/mountain", ".jpg"};
 
   // Post process shaders
-  GLSLProgram brightPassProgram;
-  try {
-    brightPassProgram.compileShader("shaders/postp.vert.glsl");
-    brightPassProgram.compileShader("shaders/brightpass.frag.glsl");
-    brightPassProgram.link();
-    brightPassProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
-  // Samplers
+  GLSLProgram brightPassProgram{
+      {"shaders/postp.vert.glsl", "shaders/brightpass.frag.glsl"}};
   brightPassProgram.setUniform("RenderTex", 0);
-
   brightPassProgram.setUniform("LumThresh", 1.7f);
 
-  GLSLProgram blurProgram;
-  try {
-    blurProgram.compileShader("shaders/postp.vert.glsl");
-    blurProgram.compileShader("shaders/blur.frag.glsl");
-    blurProgram.link();
-    blurProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram blurProgram{
+      {"shaders/postp.vert.glsl", "shaders/blur.frag.glsl"}};
   std::array<float, 10> weights{};
   float sum{0.0f};
   float sigma2{25.0f};
@@ -116,7 +76,6 @@ int main() {
     weights[i] = gauss(i, sigma2);
     sum += 2 * weights[i];
   }
-
   // Normalize the weights and set the uniform
   for (int i{}; i < 10; i++) {
     const auto uniformName{std::format("Weight[{}]", i)};
@@ -124,73 +83,33 @@ int main() {
   }
   blurProgram.setUniform("RenderTex", 0);
 
-  GLSLProgram logLumProgram;
-  try {
-    logLumProgram.compileShader("shaders/postp.vert.glsl");
-    logLumProgram.compileShader("shaders/loglum.frag.glsl");
-    logLumProgram.link();
-    logLumProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
-  // Samplers
+  GLSLProgram logLumProgram{
+      {"shaders/postp.vert.glsl", "shaders/loglum.frag.glsl"}};
   logLumProgram.setUniform("RenderTex", 0);
 
-  GLSLProgram hdrProgram;
-  try {
-    hdrProgram.compileShader("shaders/postp.vert.glsl");
-    hdrProgram.compileShader("shaders/tonemap.frag.glsl");
-    hdrProgram.link();
-    hdrProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram hdrProgram{
+      {"shaders/postp.vert.glsl", "shaders/tonemap.frag.glsl"}};
   const int maxLevel{
       static_cast<int>(std::floor(std::log2(std::max(width, height))))};
-
-  // Samplers
   hdrProgram.setUniform("MaxLevel", maxLevel);
   hdrProgram.setUniform("RenderTex", 0);
   hdrProgram.setUniform("LogLumTex", 1);
   hdrProgram.setUniform("BlurTex", 2);
 
-  GLSLProgram gbufferProgram;
-  try {
-    gbufferProgram.compileShader("shaders/gbuffer.vert.glsl");
-    gbufferProgram.compileShader("shaders/gbuffer.frag.glsl");
-    gbufferProgram.link();
-    gbufferProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  //////////////////////////////////////////////////
 
-  // Samplers
+  GLSLProgram gbufferProgram{
+      {"shaders/gbuffer.vert.glsl", "shaders/gbuffer.frag.glsl"}};
   gbufferProgram.setUniform("BaseTex", 0);
   gbufferProgram.setUniform("NormalMap", 1);
   gbufferProgram.setUniform("HeightMap", 2);
 
-  GLSLProgram ssaoProgram;
-  try {
-    ssaoProgram.compileShader("shaders/postp.vert.glsl");
-    ssaoProgram.compileShader("shaders/ssao.frag.glsl");
-    ssaoProgram.link();
-    ssaoProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram ssaoProgram{
+      {"shaders/postp.vert.glsl", "shaders/ssao.frag.glsl"}};
   int kernelSize{64};
   auto kern{build_kernel(kernelSize, rand)};
-
   int randomDirTextureSize{4};
   Texture randTexture{randDirTex(randomDirTextureSize, rand)};
-
-  // Samplers
   ssaoProgram.setUniform("PositionTex", 0);
   ssaoProgram.setUniform("NormalTex", 1);
   ssaoProgram.setUniform("NoiseTex", 2);
@@ -203,145 +122,62 @@ int main() {
                          glm::vec2(width, height) /
                              static_cast<float>(randomDirTextureSize));
 
-  GLSLProgram ssaoBlurProgram;
-  try {
-    ssaoBlurProgram.compileShader("shaders/postp.vert.glsl");
-    ssaoBlurProgram.compileShader("shaders/ssao_blur.frag.glsl");
-    ssaoBlurProgram.link();
-    ssaoBlurProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram ssaoBlurProgram{
+      {"shaders/postp.vert.glsl", "shaders/ssao_blur.frag.glsl"}};
   ssaoBlurProgram.setUniform("AoTex", 0);
 
-  GLSLProgram transparentProgram;
-  try {
-    transparentProgram.compileShader("shaders/gbuffer.vert.glsl");
-    transparentProgram.compileShader("shaders/transparent.frag.glsl");
-    transparentProgram.link();
-    transparentProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram transparentProgram{
+      {"shaders/gbuffer.vert.glsl", "shaders/transparent.frag.glsl"}};
   ssaoBlurProgram.setLightConstants();
-
-  // Samplers
   ssaoBlurProgram.setUniform("BaseTex", 0);
   ssaoBlurProgram.setUniform("NormalMap", 1);
 
-  GLSLProgram compositeProgram;
-  try {
-    compositeProgram.compileShader("shaders/postp.vert.glsl");
-    compositeProgram.compileShader("shaders/oit_composite.frag.glsl");
-    compositeProgram.link();
-    compositeProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
-  // Samplers
+  GLSLProgram compositeProgram{
+      {"shaders/postp.vert.glsl", "shaders/oit_composite.frag.glsl"}};
   compositeProgram.setUniform("AccumTex", 0);
   compositeProgram.setUniform("RevealTex", 1);
 
-  GLSLProgram pointSpriteProgram;
-  try {
-    pointSpriteProgram.compileShader("shaders/pointsprite.vert.glsl");
-    pointSpriteProgram.compileShader("shaders/pointsprite.geom.glsl");
-    pointSpriteProgram.compileShader("shaders/pointsprite.frag.glsl");
-    pointSpriteProgram.link();
-    pointSpriteProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
-  // Samplers
+  GLSLProgram pointSpriteProgram{{"shaders/pointsprite.vert.glsl",
+                                  "shaders/pointsprite.geom.glsl",
+                                  "shaders/pointsprite.frag.glsl"}};
   pointSpriteProgram.setUniform("BaseTex", 0);
-
   pointSpriteProgram.setUniform("Size2", 0.15f);
 
-  GLSLProgram wireframeProgram;
-  try {
-    wireframeProgram.compileShader("shaders/wireframe.vert.glsl");
-    wireframeProgram.compileShader("shaders/wireframe.geom.glsl");
-    wireframeProgram.compileShader("shaders/wireframe.frag.glsl");
-    wireframeProgram.link();
-    wireframeProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram wireframeProgram{{"shaders/wireframe.vert.glsl",
+                                "shaders/wireframe.geom.glsl",
+                                "shaders/wireframe.frag.glsl"}};
 
   float w2 = width / 2.0f;
   float h2 = height / 2.0f;
   glm::mat4 viewport = glm::mat4(
       glm::vec4(w2, 0.0f, 0.0f, 0.0f), glm::vec4(0.0f, h2, 0.0f, 0.0f),
       glm::vec4(0.0f, 0.0f, 1.0f, 0.0f), glm::vec4(w2 + 0, h2 + 0, 0.0f, 1.0f));
-
   wireframeProgram.setUniform("ViewportMatrix", viewport);
-
-  // Line
   wireframeProgram.setUniform("Line.Width", 0.75f);
   wireframeProgram.setUniform("Line.Color",
                               glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
-
   wireframeProgram.setLightConstants();
 
-  GLSLProgram silhouetteProgram;
-  try {
-    silhouetteProgram.compileShader("shaders/silhouette.vert.glsl");
-    silhouetteProgram.compileShader("shaders/silhouette.geom.glsl");
-    silhouetteProgram.compileShader("shaders/silhouette.frag.glsl");
-    silhouetteProgram.link();
-    silhouetteProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram silhouetteProgram{{"shaders/silhouette.vert.glsl",
+                                 "shaders/silhouette.geom.glsl",
+                                 "shaders/silhouette.frag.glsl"}};
   silhouetteProgram.setLightConstants();
-
   silhouetteProgram.setUniform("EdgeWidth", 0.015f);
   silhouetteProgram.setUniform("PctExtend", 0.25f);
   silhouetteProgram.setUniform("LineColor",
                                glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
 
-  GLSLProgram bezcurveProgram;
-  try {
-    bezcurveProgram.compileShader("shaders/flat.vert.glsl");
-    bezcurveProgram.compileShader("shaders/bezcurve.tcs.glsl");
-    bezcurveProgram.compileShader("shaders/bezcurve.tes.glsl");
-    bezcurveProgram.compileShader("shaders/bezcurve.frag.glsl");
-    bezcurveProgram.link();
-    bezcurveProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram bezcurveProgram{
+      {"shaders/flat.vert.glsl", "shaders/bezcurve.tcs.glsl",
+       "shaders/bezcurve.tes.glsl", "shaders/bezcurve.frag.glsl"}};
   bezcurveProgram.setUniform("NumSegments", 50);
   bezcurveProgram.setUniform("NumStrips", 1);
   bezcurveProgram.setUniform("LineColor", glm::vec4(1.0f, 1.0f, 0.5f, 1.0f));
 
-  GLSLProgram quadtessProgram;
-  try {
-    quadtessProgram.compileShader("shaders/flat.vert.glsl");
-    quadtessProgram.compileShader("shaders/quadtess.tcs.glsl");
-    quadtessProgram.compileShader("shaders/quadtess.tes.glsl");
-    quadtessProgram.compileShader("shaders/quadtess.geom.glsl");
-    quadtessProgram.compileShader("shaders/quadtess.frag.glsl");
-    quadtessProgram.link();
-    quadtessProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram quadtessProgram{
+      {"shaders/flat.vert.glsl", "shaders/quadtess.tcs.glsl",
+       "shaders/quadtess.tes.glsl", "shaders/quadtess.geom.glsl",
+       "shaders/quadtess.frag.glsl"}};
   quadtessProgram.setUniform("Inner", 4);
   quadtessProgram.setUniform("Outer", 4);
   quadtessProgram.setUniform("LineWidth", 1.5f);
@@ -349,94 +185,40 @@ int main() {
   quadtessProgram.setUniform("QuadColor", glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
   quadtessProgram.setUniform("ViewportMatrix", viewport);
 
-  GLSLProgram surfacetessProgram;
-  try {
-    surfacetessProgram.compileShader("shaders/surface.vert.glsl");
-    surfacetessProgram.compileShader("shaders/surfacetess.tcs.glsl");
-    surfacetessProgram.compileShader("shaders/surfacetess.tes.glsl");
-    surfacetessProgram.compileShader("shaders/surfacetess.geom.glsl");
-    surfacetessProgram.compileShader("shaders/surfacetess.frag.glsl");
-    surfacetessProgram.link();
-    surfacetessProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram surfacetessProgram{
+      {"shaders/surface.vert.glsl", "shaders/surfacetess.tcs.glsl",
+       "shaders/surfacetess.tes.glsl", "shaders/surfacetess.geom.glsl",
+       "shaders/surfacetess.frag.glsl"}};
   surfacetessProgram.setUniform("ViewportMatrix", viewport);
   surfacetessProgram.setUniform("TessLevel", 4);
-
-  // Line
   surfacetessProgram.setUniform("Line.Width", 0.75f);
   surfacetessProgram.setUniform("Line.Color",
                                 glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
-
   surfacetessProgram.setLightConstants();
 
-  GLSLProgram surfaceDepthTessProgram;
-  try {
-    surfaceDepthTessProgram.compileShader("shaders/surface.vert.glsl");
-    surfaceDepthTessProgram.compileShader("shaders/surfacedepthtess.tcs.glsl");
-    surfaceDepthTessProgram.compileShader("shaders/surfacetess.tes.glsl");
-    surfaceDepthTessProgram.compileShader("shaders/surfacetess.geom.glsl");
-    surfaceDepthTessProgram.compileShader("shaders/surfacetess.frag.glsl");
-    surfaceDepthTessProgram.link();
-    surfaceDepthTessProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram surfaceDepthTessProgram{
+      {"shaders/surface.vert.glsl", "shaders/surfacedepthtess.tcs.glsl",
+       "shaders/surfacetess.tes.glsl", "shaders/surfacetess.geom.glsl",
+       "shaders/surfacetess.frag.glsl"}};
   surfaceDepthTessProgram.setUniform("ViewportMatrix", viewport);
   surfaceDepthTessProgram.setUniform("MinTessLevel", 2);
   surfaceDepthTessProgram.setUniform("MaxTessLevel", 15);
   surfaceDepthTessProgram.setUniform("MaxDepth", 20.0f);
   surfaceDepthTessProgram.setUniform("MinDepth", 2.0f);
-
-  // Line
   surfaceDepthTessProgram.setUniform("Line.Width", 0.75f);
   surfaceDepthTessProgram.setUniform("Line.Color",
                                      glm::vec4(0.05f, 0.0f, 0.05f, 1.0f));
-
   surfaceDepthTessProgram.setLightConstants();
 
-  GLSLProgram shadowMapProgram;
-  try {
-    shadowMapProgram.compileShader("shaders/shadow.vert.glsl");
-    shadowMapProgram.compileShader("shaders/shadow.frag.glsl");
-    shadowMapProgram.link();
-    shadowMapProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram shadowMapProgram{
+      {"shaders/shadow.vert.glsl", "shaders/shadow.frag.glsl"}};
 
-  GLSLProgram skyProgram;
-  try {
-    skyProgram.compileShader("shaders/postp.vert.glsl");
-    skyProgram.compileShader("shaders/sky.frag.glsl");
-    skyProgram.link();
-    skyProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram skyProgram{{"shaders/postp.vert.glsl", "shaders/sky.frag.glsl"}};
   skyProgram.setUniform("NoiseTex", 0);
 
-  GLSLProgram woodProgram;
-  try {
-    woodProgram.compileShader("shaders/postp.vert.glsl");
-    woodProgram.compileShader("shaders/wood.frag.glsl");
-    woodProgram.link();
-    woodProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram woodProgram{
+      {"shaders/postp.vert.glsl", "shaders/wood.frag.glsl"}};
   woodProgram.setUniform("NoiseTex", 0);
-
   glm::mat4 slice{1.0f};
   slice = glm::rotate(slice, glm::radians(10.0f), glm::vec3(1.0, 0.0, 0.0));
   slice = glm::rotate(slice, glm::radians(-20.0f), glm::vec3(0.0, 0.0, 1.0));
@@ -444,212 +226,89 @@ int main() {
   slice = glm::translate(slice, glm::vec3(-0.35, -0.5, 2.0));
   woodProgram.setUniform("Slice", slice);
 
-  GLSLProgram decayProgram;
-  try {
-    decayProgram.compileShader("shaders/base.vert.glsl");
-    decayProgram.compileShader("shaders/decay.frag.glsl");
-    decayProgram.link();
-    decayProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram decayProgram{
+      {"shaders/base.vert.glsl", "shaders/decay.frag.glsl"}};
   decayProgram.setUniform("LowThreshold", 0.45f);
   decayProgram.setUniform("HighThreshold", 0.65f);
-
   decayProgram.setUniform("NoiseTex", 3);
 
-  GLSLProgram paintProgram;
-  try {
-    paintProgram.compileShader("shaders/base.vert.glsl");
-    paintProgram.compileShader("shaders/paint.frag.glsl");
-    paintProgram.link();
-    paintProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram paintProgram{
+      {"shaders/base.vert.glsl", "shaders/paint.frag.glsl"}};
   paintProgram.setUniform("NoiseTex", 3);
 
-  GLSLProgram nightvisionProgram;
-  try {
-    nightvisionProgram.compileShader("shaders/postp.vert.glsl");
-    nightvisionProgram.compileShader("shaders/nightvision.frag.glsl");
-    nightvisionProgram.link();
-    nightvisionProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
-  // Samplers
+  GLSLProgram nightvisionProgram{
+      {"shaders/postp.vert.glsl", "shaders/nightvision.frag.glsl"}};
   nightvisionProgram.setUniform("RenderTex", 0);
   nightvisionProgram.setUniform("NoiseTex", 1);
-
   nightvisionProgram.setUniform("Width", width);
   nightvisionProgram.setUniform("Height", height);
   nightvisionProgram.setUniform("Radius", width / 3.5f);
 
-  GLSLProgram phongProgram;
-  try {
-    phongProgram.compileShader("shaders/base.vert.glsl");
-    phongProgram.compileShader("shaders/phong.frag.glsl");
-    phongProgram.link();
-    phongProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram phongProgram{
+      {"shaders/base.vert.glsl", "shaders/phong.frag.glsl"}};
 
-  GLSLProgram waveProgram;
-  try {
-    waveProgram.compileShader("shaders/wave.vert.glsl");
-    waveProgram.compileShader("shaders/phong.frag.glsl");
-    waveProgram.link();
-    waveProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram waveProgram{
+      {"shaders/wave.vert.glsl", "shaders/phong.frag.glsl"}};
 
-  GLSLProgram fountainUpdateProgram;
-  try {
-    fountainUpdateProgram.compileShader(
-        "shaders/basic_particle_update.vert.glsl");
-    fountainUpdateProgram.setFeedbackVaryings({
-        "Position",
-        "Velocity",
-        "Age",
-    });
-    fountainUpdateProgram.link();
-    fountainUpdateProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram fountainUpdateProgram{{"shaders/basic_particle_update.vert.glsl"},
+                                    {
+                                        "Position",
+                                        "Velocity",
+                                        "Age",
+                                    }};
   fountainUpdateProgram.setUniform("ParticleLifetime", 3.0f);
   fountainUpdateProgram.setUniform("Accel", glm::vec3{0.0f, -0.5f, 0.0f});
   // For fountain we don't want particles to scatter (no offset needed)
   fountainUpdateProgram.setUniform("SpawnRadius", 0.0f);
 
-  GLSLProgram fountainRenderProgram;
-  try {
-    fountainRenderProgram.compileShader("shaders/fountain_render.vert.glsl");
-    fountainRenderProgram.compileShader("shaders/fountain_render.frag.glsl");
-    fountainRenderProgram.link();
-    fountainRenderProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram fountainRenderProgram{{"shaders/fountain_render.vert.glsl",
+                                     "shaders/fountain_render.frag.glsl"}};
   fountainRenderProgram.setUniform("ParticleLifetime",
                                    3.0f); // same value as the update program
   fountainRenderProgram.setUniform("ParticleSize", 0.05f);
-
-  // Samplers
   fountainRenderProgram.setUniform("BaseTex", 0);
 
-  GLSLProgram fireUpdateProgram;
-  try {
-    fireUpdateProgram.compileShader("shaders/basic_particle_update.vert.glsl");
-    fireUpdateProgram.setFeedbackVaryings({
-        "Position",
-        "Velocity",
-        "Age",
-    });
-    fireUpdateProgram.link();
-    fireUpdateProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram fireUpdateProgram{{"shaders/basic_particle_update.vert.glsl"},
+                                {
+                                    "Position",
+                                    "Velocity",
+                                    "Age",
+                                }};
   fireUpdateProgram.setUniform("ParticleLifetime", 3.0f);
   fireUpdateProgram.setUniform("Accel", glm::vec3{0.0f, 0.1f, 0.0f});
   fireUpdateProgram.setUniform("SpawnRadius", 1.5f);
 
-  GLSLProgram fireRenderProgram;
-  try {
-    fireRenderProgram.compileShader("shaders/fire_render.vert.glsl");
-    fireRenderProgram.compileShader("shaders/fire_render.frag.glsl");
-    fireRenderProgram.link();
-    fireRenderProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram fireRenderProgram{
+      {"shaders/fire_render.vert.glsl", "shaders/fire_render.frag.glsl"}};
   fireRenderProgram.setUniform("ParticleLifetime",
                                3.0f); // same value as the update program
   fireRenderProgram.setUniform("ParticleSize", 0.4f);
-
-  // Samplers
   fireRenderProgram.setUniform("BaseTex", 0);
 
-  GLSLProgram smokeUpdateProgram;
-  try {
-    smokeUpdateProgram.compileShader("shaders/basic_particle_update.vert.glsl");
-    smokeUpdateProgram.setFeedbackVaryings({
-        "Position",
-        "Velocity",
-        "Age",
-    });
-    smokeUpdateProgram.link();
-    smokeUpdateProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram smokeUpdateProgram{{"shaders/basic_particle_update.vert.glsl"},
+                                 {
+                                     "Position",
+                                     "Velocity",
+                                     "Age",
+                                 }};
   smokeUpdateProgram.setUniform("ParticleLifetime", 5.0f);
   smokeUpdateProgram.setUniform("Accel", glm::vec3{0.0f, 0.1f, 0.0f});
   smokeUpdateProgram.setUniform("SpawnRadius", 1.5f);
 
-  GLSLProgram smokeRenderProgram;
-  try {
-    smokeRenderProgram.compileShader("shaders/smoke_render.vert.glsl");
-    smokeRenderProgram.compileShader("shaders/smoke_render.frag.glsl");
-    smokeRenderProgram.link();
-    smokeRenderProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
+  GLSLProgram smokeRenderProgram{
+      {"shaders/smoke_render.vert.glsl", "shaders/smoke_render.frag.glsl"}};
   smokeRenderProgram.setUniform("ParticleLifetime",
                                 5.0f); // same value as the update program
-  // Samplers
   smokeRenderProgram.setUniform("BaseTex", 0);
 
-  GLSLProgram instancedParticleUpdateProgram;
-  try {
-    instancedParticleUpdateProgram.compileShader(
-        "shaders/instanced_particle_update.vert.glsl");
-    instancedParticleUpdateProgram.setFeedbackVaryings(
-        {"Position", "Velocity", "Age", "Rotation"});
-    instancedParticleUpdateProgram.link();
-    instancedParticleUpdateProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram instancedParticleUpdateProgram{
+      {"shaders/instanced_particle_update.vert.glsl"},
+      {"Position", "Velocity", "Age", "Rotation"}};
   instancedParticleUpdateProgram.setUniform("ParticleLifetime", 3.0f);
 
-  GLSLProgram instancedParticleRenderProgram;
-  try {
-    instancedParticleRenderProgram.compileShader(
-        "shaders/instanced_particle_render.vert.glsl");
-    instancedParticleRenderProgram.compileShader(
-        "shaders/instanced_particle_render.frag.glsl");
-    instancedParticleRenderProgram.link();
-    instancedParticleRenderProgram.use();
-  } catch (GLSLProgramException &e) {
-    std::cerr << e.what() << "\n";
-    exit(EXIT_FAILURE);
-  }
-
+  GLSLProgram instancedParticleRenderProgram{
+      {"shaders/instanced_particle_render.vert.glsl",
+       "shaders/instanced_particle_render.frag.glsl"}};
   instancedParticleRenderProgram.setUniform(
       "ParticleLifetime",
       10.5f); // same value as the update program
