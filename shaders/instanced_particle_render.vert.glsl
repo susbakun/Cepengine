@@ -1,11 +1,11 @@
 #version 410
 
-layout (location = 0) in vec3 VertexPosition;   // quad corner
-layout (location = 1) in vec3 VertexNormal;   // quad corner
+layout (location = 0) in vec3 VertexPosition;
+layout (location = 1) in vec3 VertexNormal;
 layout (location = 2) in vec2 VertexTextures;
 layout (location = 4) in vec3 ParticlePosition; // per instance
 layout (location = 5) in float ParticleAge;     // per instance
-layout (location = 6) in vec2 ParticleRotation;
+layout (location = 6) in vec2 ParticleRotation; // per instance
 
 
 uniform float ParticleLifetime;

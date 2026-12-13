@@ -8,6 +8,13 @@
 class ParticleData;
 class Model;
 
+template <typename T>
+concept InstancedGeometry = requires(T &g, GLuint loc, GLint comps, GLuint vbo,
+                                     GLuint divisor, GLsizei count) {
+  g.attachInstanceBuffer(loc, comps, vbo, divisor);
+  g.renderInstanced(count);
+};
+
 class ParticleSystem {
 public:
   ParticleSystem(const ParticleData &pData);
@@ -15,11 +22,22 @@ public:
   ParticleSystem(const ParticleSystem &) = delete;
   ParticleSystem &operator=(const ParticleSystem &) = delete;
 
-  void update();       // caller has already bound the update program + uniforms
-  void render() const; // caller has already bound the render program + uniforms
-  void render(Model &model) const;
+  void update();
+
+  // Draw one instance of `geometry` per particle: a quad, a Model, any Mesh
+  template <InstancedGeometry G> void render(G &geometry) const {
+    geometry.attachInstanceBuffer(kPositionLoc, 3, m_pos[m_read], 1);
+    geometry.attachInstanceBuffer(kAgeLoc, 1, m_age[m_read], 1);
+    geometry.attachInstanceBuffer(kRotationLoc, 2, m_rot[m_read], 1);
+    geometry.renderInstanced(m_count);
+  }
 
 private:
+  // Attribute locations the render shaders read from (keep in sync with GLSL)
+  static constexpr GLuint kPositionLoc{4};
+  static constexpr GLuint kAgeLoc{5};
+  static constexpr GLuint kRotationLoc{6};
+
   int m_count;
   int m_read{0}; // which buffer set holds the current state
   std::array<GLuint, 2> m_pos{}, m_vel{}, m_age{}, m_rot{};

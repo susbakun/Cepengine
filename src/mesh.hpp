@@ -22,7 +22,7 @@ public:
 
   void renderMesh() const;
   void renderMeshViaArrayBuffer() const;
-  void renderMeshInstanced(GLsizei instances) const;
+  void renderInstanced(GLsizei instances) const;
 
   void clearMesh();
 

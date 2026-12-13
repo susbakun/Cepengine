@@ -90,7 +90,7 @@ void Mesh::renderMeshViaArrayBuffer() const {
   glBindVertexArray(0);
 }
 
-void Mesh::renderMeshInstanced(GLsizei instances) const {
+void Mesh::renderInstanced(GLsizei instances) const {
   glBindVertexArray(m_vao);
   glDrawElementsInstanced(m_desc.drawMode, m_indexCount, GL_UNSIGNED_INT,
                           nullptr, instances);

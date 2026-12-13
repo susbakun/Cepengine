@@ -137,7 +137,7 @@ void Model::attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
     mesh->attachInstanceBuffer(location, components, vbo, divisor);
 }
 
-void Model::renderModelInstanced(GLsizei instances) const {
+void Model::renderInstanced(GLsizei instances) const {
   for (std::size_t i{}; i < m_meshList.size(); i++) {
     GLuint materialIndex{meshToTex[i]};
 
@@ -150,6 +150,6 @@ void Model::renderModelInstanced(GLsizei instances) const {
       m_textureList[materialIndex]->useTexture();
     }
 
-    m_meshList[i]->renderMeshInstanced(instances);
+    m_meshList[i]->renderInstanced(instances);
   }
 }

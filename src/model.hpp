@@ -19,7 +19,7 @@ public:
 
   void attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
                             GLuint divisor);
-  void renderModelInstanced(GLsizei instances) const;
+  void renderInstanced(GLsizei instances) const;
 
 private:
   void loadNode(const aiNode *node, const aiScene *scene);

@@ -676,7 +676,7 @@ int main() {
   // Teapot Particles
   const glm::mat3 tEmitterBasis{
       makeArbitraryBasis(glm::vec3{0.0f, 1.0f, 0.0f})};
-  ParticleSystem teapotParticles{Particle::make(500, 10.5f, tEmitterBasis)};
+  ParticleSystem teapotParticles{Particle::make(100, 10.5f, tEmitterBasis)};
 
   // Values
   double deltaTime{0.0};

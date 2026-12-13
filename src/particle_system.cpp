@@ -1,7 +1,6 @@
 #include "particle_system.hpp"
 #include "mesh_desc.hpp"
 #include "mesh_helpers.hpp"
-#include "model.hpp"
 #include "particle_data.hpp"
 #include <vector>
 
@@ -76,16 +75,8 @@ ParticleSystem::ParticleSystem(const ParticleData &pData)
     glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 2, m_age[i]);
     glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 3, m_rot[i]);
   }
+
   glBindTransformFeedback(GL_TRANSFORM_FEEDBACK, 0);
-
-  // Render side: the quad, with this set's position and age as per-instance
-  // attributes
-  for (int i{}; i < 2; i++) {
-    m_quad[i].attachInstanceBuffer(4, 3, m_pos[i], 1);
-    m_quad[i].attachInstanceBuffer(5, 1, m_age[i], 1);
-    m_quad[i].attachInstanceBuffer(6, 2, m_rot[i], 1);
-  }
-
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
@@ -104,17 +95,6 @@ void ParticleSystem::update() {
   glDisable(GL_RASTERIZER_DISCARD);
 
   m_read = write; // the new state becomes current
-}
-
-void ParticleSystem::render() const {
-  m_quad[m_read].renderMeshInstanced(m_count);
-}
-
-void ParticleSystem::render(Model &model) const {
-  model.attachInstanceBuffer(4, 3, m_pos[m_read], 1);
-  model.attachInstanceBuffer(5, 1, m_age[m_read], 1);
-  model.attachInstanceBuffer(6, 2, m_rot[m_read], 1);
-  model.renderModelInstanced(m_count);
 }
 
 ParticleSystem::~ParticleSystem() {
