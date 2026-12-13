@@ -588,6 +588,40 @@ int main() {
   // Samplers
   fireRenderProgram.setUniform("BaseTex", 0);
 
+  GLSLProgram smokeUpdateProgram;
+  try {
+    smokeUpdateProgram.compileShader("shaders/basic_particle_update.vert.glsl");
+    smokeUpdateProgram.setFeedbackVaryings({
+        "Position",
+        "Velocity",
+        "Age",
+    });
+    smokeUpdateProgram.link();
+    smokeUpdateProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+
+  smokeUpdateProgram.setUniform("ParticleLifetime", 5.0f);
+  smokeUpdateProgram.setUniform("Accel", glm::vec3{0.0f, 0.1f, 0.0f});
+  smokeUpdateProgram.setUniform("SpawnRadius", 1.5f);
+
+  GLSLProgram smokeRenderProgram;
+  try {
+    smokeRenderProgram.compileShader("shaders/smoke_render.vert.glsl");
+    smokeRenderProgram.compileShader("shaders/smoke_render.frag.glsl");
+    smokeRenderProgram.link();
+    smokeRenderProgram.use();
+  } catch (GLSLProgramException &e) {
+    std::cerr << e.what() << "\n";
+    exit(EXIT_FAILURE);
+  }
+  smokeRenderProgram.setUniform("ParticleLifetime",
+                                5.0f); // same value as the update program
+  // Samplers
+  smokeRenderProgram.setUniform("BaseTex", 0);
+
   GLSLProgram instancedParticleUpdateProgram;
   try {
     instancedParticleUpdateProgram.compileShader(
@@ -724,15 +758,20 @@ int main() {
   // Fire Particles
   const glm::mat3 fireEmitterBasis{
       makeArbitraryBasis(glm::vec3{0.0f, 1.0f, 0.0f})};
-  ParticleSystem fireParticles{
-      Particle::make(3000, 3.0f, fireEmitterBasis,
-                     {
-                         .coneAngle = glm::pi<float>() / 20.0f,
-                     })};
+  ParticleSystem fireParticles{Particle::make(3000, 3.0f, fireEmitterBasis)};
   Material fire_m{};
   Texture fire_diffuse{"assets/textures/diffuse/fire.png",
                        TexturePresets::Diffuse};
   fire_m.set("BaseTex", &fire_diffuse);
+
+  // Smoke Particles
+  const glm::mat3 smokeEmitterBasis{
+      makeArbitraryBasis(glm::vec3{0.0f, 1.0f, 0.0f})};
+  ParticleSystem smokeParticles{Particle::make(3000, 10.0f, smokeEmitterBasis)};
+  Material smoke_m{};
+  Texture smoke_diffuse{"assets/textures/diffuse/smoke.png",
+                        TexturePresets::Diffuse};
+  smoke_m.set("BaseTex", &smoke_diffuse);
 
   // Values
   double deltaTime{0.0};
@@ -789,22 +828,22 @@ int main() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    fireUpdateProgram.use();
-    fireUpdateProgram.setUniform(
+    smokeUpdateProgram.use();
+    smokeUpdateProgram.setUniform(
         "DeltaT", std::min(static_cast<float>(deltaTime), 0.05f));
-    fireParticles.update();
+    smokeParticles.update();
     checkGL("After particles update");
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE); // particles must not hide each other
 
-    fireRenderProgram.use();
-    fireRenderProgram.setCameraUniforms(projectionMatrix, viewMatrix);
-    fireRenderProgram.setObjectUniforms(projectionMatrix, viewMatrix,
-                                        emitterMatrix);
-    fire_m.bind(fireRenderProgram);
-    fireParticles.render(particleQuad);
+    smokeRenderProgram.use();
+    smokeRenderProgram.setCameraUniforms(projectionMatrix, viewMatrix);
+    smokeRenderProgram.setObjectUniforms(projectionMatrix, viewMatrix,
+                                         emitterMatrix);
+    smoke_m.bind(smokeRenderProgram);
+    smokeParticles.render(particleQuad);
     checkGL("After particles render");
 
     mainWindow.swapBuffers();
