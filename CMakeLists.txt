@@ -15,6 +15,7 @@ file(GLOB_RECURSE SHD4_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
 add_executable(${PROJECT_NAME}
     external/glad/src/gl.c
+    external/miniaudio/miniaudio.c
     ${SHD4_SOURCES}
 )
 
@@ -22,6 +23,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     src/core src/gfx src/mesh src/rendering
     src/particles src/scenes src/utils
     external/glad/include 
+    external/miniaudio
     external/stb
 )
 
