@@ -19,7 +19,8 @@ add_executable(${PROJECT_NAME}
 )
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE 
-    src 
+    src/core src/gfx src/mesh src/rendering
+    src/particles src/scenes src/utils
     external/glad/include 
     external/stb
 )
