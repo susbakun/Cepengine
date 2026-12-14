@@ -95,6 +95,32 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_compositeProgram.use();
   m_compositeProgram.setUniform("AccumTex", 0);
   m_compositeProgram.setUniform("RevealTex", 1);
+  ////////////////////////////////////////////////////////
+
+  // Noise programs
+  m_woodProgram.use();
+  m_woodProgram.setUniform("NoiseTex", 0);
+  glm::mat4 slice{1.0f};
+  slice = glm::rotate(slice, glm::radians(10.0f), glm::vec3(1.0, 0.0, 0.0));
+  slice = glm::rotate(slice, glm::radians(-20.0f), glm::vec3(0.0, 0.0, 1.0));
+  slice = glm::scale(slice, glm::vec3(40.0, 40.0, 1.0));
+  slice = glm::translate(slice, glm::vec3(-0.35, -0.5, 2.0));
+  m_woodProgram.setUniform("Slice", slice);
+
+  m_decayProgram.use();
+  m_decayProgram.setUniform("LowThreshold", 0.45f);
+  m_decayProgram.setUniform("HighThreshold", 0.65f);
+  m_decayProgram.setUniform("NoiseTex", 3);
+
+  m_paintProgram.use();
+  m_paintProgram.setUniform("NoiseTex", 3);
+
+  m_nightvisionProgram.use();
+  m_nightvisionProgram.setUniform("RenderTex", 0);
+  m_nightvisionProgram.setUniform("NoiseTex", 1);
+  m_nightvisionProgram.setUniform("Width", width);
+  m_nightvisionProgram.setUniform("Height", height);
+  m_nightvisionProgram.setUniform("Radius", width / 3.5f);
 }
 
 void DeferredRenderer::render(const FrameContext &f,

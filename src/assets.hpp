@@ -4,6 +4,7 @@
 #include "mesh_desc.hpp"
 #include "mesh_helpers.hpp"
 #include "model.hpp"
+#include "noise_tex.hpp"
 #include "random.hpp"
 #include "texture.hpp"
 #include "texture_presets.hpp"
@@ -31,6 +32,7 @@ struct Assets {
                       TexturePresets::Diffuse};
   Texture smokeTex{"assets/textures/diffuse/smoke.png",
                    TexturePresets::Diffuse};
+  Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
 
   Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png",
                  TexturePresets::Diffuse};
@@ -38,4 +40,6 @@ struct Assets {
                  TexturePresets::Data};
   Texture ogre_h{"assets/textures/height/ogre_heightmap.png",
                  TexturePresets::Data};
+
+  Texture noiseTexture{NoiseTex::generate2DTex(200.0f, 0.5f, 512, 512, true)};
 };

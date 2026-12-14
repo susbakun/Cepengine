@@ -86,4 +86,14 @@ private:
       {"shaders/gbuffer.vert.glsl", "shaders/transparent.frag.glsl"}};
   GLSLProgram m_compositeProgram{
       {"shaders/postp.vert.glsl", "shaders/oit_composite.frag.glsl"}};
+
+  // Noise programs
+  GLSLProgram m_woodProgram{
+      {"shaders/postp.vert.glsl", "shaders/wood.frag.glsl"}};
+  GLSLProgram m_decayProgram{
+      {"shaders/base.vert.glsl", "shaders/decay.frag.glsl"}};
+  GLSLProgram m_paintProgram{
+      {"shaders/base.vert.glsl", "shaders/paint.frag.glsl"}};
+  GLSLProgram m_nightvisionProgram{
+      {"shaders/postp.vert.glsl", "shaders/nightvision.frag.glsl"}};
 };
