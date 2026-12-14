@@ -1,6 +1,7 @@
 #include "particles_scene.hpp"
 #include "check.hpp"
 
+#include <GLFW/glfw3.h>
 #include <glad/gl.h>
 
 ParticlesScene::ParticlesScene(Assets &a, ParticleEffect effect)
@@ -38,16 +39,29 @@ ParticlesScene::ParticlesScene(Assets &a, ParticleEffect effect)
   m_teapotInstanceRender.setUniform("ParticleLifetime", 10.5f);
   m_teapotInstanceRender.setLightConstants();
 
+  m_waveProgram.use();
+  m_waveProgram.setLightConstants();
+
   // Materials set
   m_fireMat.set("BaseTex", &a.fireTex);
+
   m_fountainMat.set("BaseTex", &a.fountainTex);
+
   m_smokeMat.set("BaseTex", &a.smokeTex);
+
   m_teapotInstanceMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_teapotInstanceMat.set("Material.Shininess", 128.0f);
   m_teapotInstanceMat.set("Material.Alpha", 1.0f);
   m_teapotInstanceMat.set("BaseTex", &m_a.whiteTex);
   m_teapotInstanceMat.set("NormalMap", &m_a.gnormalTex);
   m_teapotInstanceMat.set("HeightMap", &m_a.whiteTex);
+
+  m_waveMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
+  m_waveMat.set("Material.Shininess", 128.0f);
+  m_waveMat.set("Material.Alpha", 1.0f);
+  m_waveMat.set("BaseTex", &m_a.whiteTex);
+  m_waveMat.set("NormalMap", &m_a.gnormalTex);
+  m_waveMat.set("HeightMap", &m_a.whiteTex);
 }
 
 void ParticlesScene::update(const FrameContext &f) {
@@ -74,6 +88,11 @@ void ParticlesScene::update(const FrameContext &f) {
     m_teapotInstanceUpdate.use();
     m_teapotInstanceUpdate.setUniform("DeltaT", f.dt);
     m_teapotInstance.update();
+    break;
+
+  case ParticleEffect::Wave:
+    m_waveProgram.use();
+    m_waveProgram.setUniform("Time", static_cast<float>(glfwGetTime()));
     break;
   }
 }
@@ -126,6 +145,15 @@ void ParticlesScene::render(const FrameContext &f) {
     m_teapotInstance.render(m_a.teapot);
     checkGL("After teapot render");
     break;
+
+  case ParticleEffect::Wave:
+    m_waveProgram.use();
+    m_waveProgram.setCameraUniforms(f.proj, f.view);
+    m_waveProgram.setLightUniforms(f.view);
+    m_waveProgram.setObjectUniforms(f.proj, f.view, emitterMatrix);
+    m_waveMat.bind(m_waveProgram);
+    m_a.plane.renderMesh();
+    checkGL("After wave render");
   }
 
   glDepthMask(GL_TRUE);

@@ -18,7 +18,7 @@ public:
   void run();
 
 private:
-  static constexpr int kSceneCount{12};
+  static constexpr int kSceneCount{13};
 
   void switchScene(int index);
   Window m_window;

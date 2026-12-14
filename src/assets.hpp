@@ -18,6 +18,7 @@ struct Assets {
   Mesh quadPatch{getQuadPatch()};
   Mesh point{getPoint()};
   Mesh teapotPatches{getTeapotPatches()};
+  Mesh plane{getPlane(10.0f, 10.0f, 200, 200)};
 
   Model teapot{"assets/models/teapot.obj"};
   Model dragon{"assets/models/dragon.obj"};

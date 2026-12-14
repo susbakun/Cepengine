@@ -14,7 +14,7 @@ constexpr glm::mat4 emitterMatrix{
     glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -4.0f})};
 } // namespace
 
-enum class ParticleEffect { Fire, Fountain, Smoke, Teapot };
+enum class ParticleEffect { Fire, Fountain, Smoke, Teapot, Wave };
 
 class ParticlesScene : public Scene {
 public:
@@ -63,4 +63,9 @@ private:
   ParticleSystem m_teapotInstance{Particle::make(
       400, 10.5f, makeArbitraryBasis(glm::vec3{0.0f, 1.0f, 0.0f}))};
   Material m_teapotInstanceMat;
+
+  // Wave
+  GLSLProgram m_waveProgram{
+      {"shaders/wave.vert.glsl", "shaders/phong.frag.glsl"}};
+  Material m_waveMat;
 };
