@@ -22,6 +22,7 @@ public:
   GLfloat getCameraFOV() const;
 
   glm::mat4 calculateViewMatrix() const;
+  glm::mat4 calculateProjectionMatrix(int w, int h) const;
 
 private:
   glm::vec3 m_position;

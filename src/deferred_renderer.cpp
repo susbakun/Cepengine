@@ -1,0 +1,311 @@
+#include "deferred_renderer.hpp"
+#include "check.hpp"
+#include "math.hpp"
+#include "scene_lights.hpp"
+#include "texture_helpers.hpp"
+#include <format>
+
+DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
+    : m_width{width}, m_height{height}, m_assets{assets},
+      hdrFBO{width, height, {TexturePresets::HDR}},
+      brightPassFBO{width, height, {TexturePresets::HDR}},
+      horizontalBlurFBO{width, height, {TexturePresets::HDR}},
+      verticalBlurFBO{width, height, {TexturePresets::HDR}},
+      logFBO{width, height, {TexturePresets::LogLuminance}},
+      ssaoFBO{width, height, {TexturePresets::AoTarget}},
+      ssaoBlurFBO{width, height, {TexturePresets::AoTarget}},
+      oitFBO{
+          width, height, {TexturePresets::OitAccum, TexturePresets::OitReveal}},
+      gbuffer{width, height},
+      m_noiseTex{randDirTex(randomDirTextureSize, assets.rand)},
+      m_offsetTex{buildOffsetTex(8, 4, 8)},
+      m_kern{build_kernel(kernelSize, assets.rand)} {
+
+  m_lightingProgram.use();
+  m_lightingProgram.setLightConstants();
+  m_lightingProgram.setUniform("Radius", 8.0f / 2048.0f);
+  m_lightingProgram.setUniform("PositionTex", 0);
+  m_lightingProgram.setUniform("NormalTex", 1);
+  m_lightingProgram.setUniform("ColorTex", 2);
+  m_lightingProgram.setUniform("AoTex", 3);
+  m_lightingProgram.setUniform("ShadowMap", 4);
+  m_lightingProgram.setUniform("OffsetTex", 5);
+  m_lightingProgram.setUniform("PointShadowMap", 6);
+
+  m_gbufferProgram.use();
+  m_gbufferProgram.setUniform("BaseTex", 0);
+  m_gbufferProgram.setUniform("NormalMap", 1);
+  m_gbufferProgram.setUniform("HeightMap", 2);
+
+  // Postprocess
+  m_brightProgram.use();
+  m_brightProgram.setUniform("RenderTex", 0);
+  m_brightProgram.setUniform("LumThresh", 1.7f);
+
+  m_blurProgram.use();
+  std::array<float, 10> weights{};
+  float sum{0.0f};
+  float sigma2{25.0f};
+  weights[0] = gauss(0, sigma2);
+  for (int i{1}; i < 10; i++) {
+    weights[i] = gauss(i, sigma2);
+    sum += 2 * weights[i];
+  }
+  // Normalize the weights and set the uniform
+  for (int i{}; i < 10; i++) {
+    const auto uniformName{std::format("Weight[{}]", i)};
+    m_blurProgram.setUniform(uniformName, weights[i] / sum);
+  }
+  m_blurProgram.setUniform("RenderTex", 0);
+
+  m_logLumProgram.use();
+  m_logLumProgram.setUniform("RenderTex", 0);
+
+  m_tonemapProgram.use();
+  const int maxLevel{
+      static_cast<int>(std::floor(std::log2(std::max(width, height))))};
+  m_tonemapProgram.setUniform("MaxLevel", maxLevel);
+  m_tonemapProgram.setUniform("RenderTex", 0);
+  m_tonemapProgram.setUniform("LogLumTex", 1);
+  m_tonemapProgram.setUniform("BlurTex", 2);
+  //////////////////////////////////////////////////////////////////////////////
+
+  m_ssaoProgram.use();
+  m_ssaoProgram.setUniform("PositionTex", 0);
+  m_ssaoProgram.setUniform("NormalTex", 1);
+  m_ssaoProgram.setUniform("NoiseTex", 2);
+  for (int i{}; i < kernelSize; i++) {
+    m_ssaoProgram.setUniform(
+        std::format("SampleKernel[{}]", i),
+        glm::vec3{m_kern[i * 3], m_kern[i * 3 + 1], m_kern[i * 3 + 2]});
+  }
+  m_ssaoProgram.setUniform("NoiseScale",
+                           glm::vec2(width, height) /
+                               static_cast<float>(randomDirTextureSize));
+
+  m_ssaoBlurProgram.use();
+  m_ssaoBlurProgram.setUniform("AoTex", 0);
+
+  // Order independent transparency
+  m_transparentProgram.use();
+  m_transparentProgram.setLightConstants();
+  m_transparentProgram.setUniform("BaseTex", 0);
+  m_transparentProgram.setUniform("NormalMap", 1);
+
+  m_compositeProgram.use();
+  m_compositeProgram.setUniform("AccumTex", 0);
+  m_compositeProgram.setUniform("RevealTex", 1);
+}
+
+void DeferredRenderer::render(const FrameContext &f,
+                              const std::vector<Drawable> &opaque,
+                              const std::function<void()> &forward,
+                              const std::vector<Drawable> &transparent) {
+  skyPass(f);
+  geometryPass(f, opaque);
+  ssaoPass(f);
+  shadowPass(opaque);
+  lightingPass(f);
+
+  if (forward) {
+    gbuffer.blitDepthTo(hdrFBO);
+    hdrFBO.use();
+    forward();
+  }
+
+  if (!transparent.empty())
+    transparencyPass(f, transparent);
+
+  bloomPass();
+  tonemapPass();
+}
+
+void DeferredRenderer::skyPass(const FrameContext &f) {
+  hdrFBO.use();
+  glClear(GL_COLOR_BUFFER_BIT |
+          GL_DEPTH_BUFFER_BIT); // clear first: the mask is on
+  glEnable(GL_DEPTH_TEST);
+  glDepthMask(GL_FALSE);
+  glEnable(GL_CULL_FACE);
+  glCullFace(GL_BACK);
+  m_skyboxProgram.use();
+  m_skyboxProgram.setUniform("MVP", f.proj * glm::mat4(glm::mat3(f.view)));
+  m_skybox.bind_cubemap();
+  m_skybox.m_mesh->renderMesh();
+  checkGL("After skybox render");
+  glDepthMask(GL_TRUE);
+}
+
+void DeferredRenderer::geometryPass(const FrameContext &f,
+                                    const std::vector<Drawable> &opaque) {
+  gbuffer.use();
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  glEnable(GL_DEPTH_TEST);
+  glEnable(GL_CULL_FACE);
+  glCullFace(GL_BACK);
+  m_gbufferProgram.use();
+  m_gbufferProgram.setCameraUniforms(f.proj, f.view);
+  for (const auto &d : opaque) {
+    m_gbufferProgram.setObjectUniforms(f.proj, f.view, d.transform);
+    d.material->bind(m_gbufferProgram);
+    d.draw();
+  }
+  checkGL("After gbuffer pass");
+}
+
+void DeferredRenderer::ssaoPass(const FrameContext &f) {
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_CULL_FACE);
+
+  ssaoFBO.use();
+  glClear(GL_COLOR_BUFFER_BIT);
+  m_ssaoProgram.use();
+  m_ssaoProgram.setCameraUniforms(f.proj, f.view);
+  gbuffer.bindPosition(0);
+  gbuffer.bindNormal(1);
+  m_noiseTex.useTexture(2);
+  m_assets.rect.renderMesh();
+  checkGL("after ssao pass");
+
+  ssaoBlurFBO.use();
+  glClear(GL_COLOR_BUFFER_BIT);
+  m_ssaoBlurProgram.use();
+  ssaoFBO.bindTexture(0, 0);
+  m_assets.rect.renderMesh();
+  checkGL("after ssao blur");
+}
+
+void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque) {
+  glEnable(GL_DEPTH_TEST);
+  glDepthMask(GL_TRUE);
+  glEnable(GL_CULL_FACE);
+  glCullFace(GL_FRONT);
+  m_shadowProgram.use();
+
+  spotShadowFBO.use();
+  glClear(GL_DEPTH_BUFFER_BIT);
+  for (const auto &d : opaque) {
+    m_shadowProgram.setShadowUniforms(SceneLights::spotViewProj(), d.transform);
+    d.draw();
+  }
+  checkGL("After spot shadow pass");
+
+  pointShadowFBO.use();
+  for (int face{}; face < 6; face++) {
+    pointShadowFBO.selectDepthFace(face);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    const glm::mat4 &vp{SceneLights::pointFaceViewProj()[face]};
+    for (const auto &d : opaque) {
+      m_shadowProgram.setShadowUniforms(vp, d.transform);
+      d.draw();
+    }
+    checkGL("After point shadow pass");
+  }
+  glCullFace(GL_BACK);
+}
+
+void DeferredRenderer::lightingPass(const FrameContext &f) {
+  hdrFBO.use(); // no clear: the sky is already in it
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_CULL_FACE);
+  m_lightingProgram.use();
+  m_lightingProgram.setLightUniforms(f.view);
+  gbuffer.bindPosition(0);
+  gbuffer.bindNormal(1);
+  gbuffer.bindAlbedo(2);
+  ssaoBlurFBO.bindTexture(0, 3);
+  spotShadowFBO.bindDepthTexture(4);
+  m_offsetTex.useTexture(5);
+  pointShadowFBO.bindDepthTexture(6);
+  m_assets.rect.renderMesh();
+  checkGL("After light pass");
+}
+
+void DeferredRenderer::transparencyPass(
+    const FrameContext &f, const std::vector<Drawable> &transparent) {
+  // Accumulate: test against opaque depth, but don't write it
+  gbuffer.blitDepthTo(oitFBO);
+  oitFBO.use();
+  const GLfloat zero[]{0.0f, 0.0f, 0.0f, 0.0f};
+  const GLfloat one[]{1.0f, 1.0f, 1.0f, 1.0f};
+  glClearBufferfv(GL_COLOR, 0, zero); // accum
+  glClearBufferfv(GL_COLOR, 1, one);  // reveal
+
+  glEnable(GL_DEPTH_TEST);
+  glDepthMask(GL_FALSE);
+  glDisable(GL_CULL_FACE);
+  glEnable(GL_BLEND);
+  glBlendFunci(0, GL_ONE, GL_ONE);
+  glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
+
+  m_transparentProgram.use();
+  m_transparentProgram.setCameraUniforms(f.proj, f.view);
+  m_transparentProgram.setLightUniforms(f.view);
+  for (const auto &d : transparent) {
+    m_transparentProgram.setObjectUniforms(f.proj, f.view, d.transform);
+    d.material->bind(m_transparentProgram);
+    d.draw();
+  }
+  checkGL("After transparent pass");
+
+  // Composite over the lit opaque image
+  hdrFBO.use();
+  glDisable(GL_DEPTH_TEST);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  m_compositeProgram.use();
+  oitFBO.bindTexture(0, 0);
+  oitFBO.bindTexture(1, 1);
+  m_assets.rect.renderMesh();
+
+  glDisable(GL_BLEND);
+  glDepthMask(GL_TRUE);
+  checkGL("After OIT composite");
+}
+
+void DeferredRenderer::bloomPass() {
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_CULL_FACE);
+
+  brightPassFBO.use();
+  glClear(GL_COLOR_BUFFER_BIT);
+  m_brightProgram.use();
+  hdrFBO.bindTexture(0, 0);
+  m_assets.rect.renderMesh();
+  checkGL("After bright pass");
+
+  horizontalBlurFBO.use();
+  glClear(GL_COLOR_BUFFER_BIT);
+  m_blurProgram.use();
+  m_blurProgram.setUniform("Direction", glm::vec2{1.0f, 0.0f});
+  brightPassFBO.bindTexture(0, 0);
+  m_assets.rect.renderMesh();
+  checkGL("After horizontal pass");
+
+  verticalBlurFBO.use();
+  glClear(GL_COLOR_BUFFER_BIT);
+  m_blurProgram.setUniform("Direction", glm::vec2{0.0f, 1.0f});
+  horizontalBlurFBO.bindTexture(0, 0);
+  m_assets.rect.renderMesh();
+  checkGL("After vertical blur pass");
+
+  logFBO.use();
+  glClear(GL_COLOR_BUFFER_BIT);
+  m_logLumProgram.use();
+  hdrFBO.bindTexture(0, 0);
+  m_assets.rect.renderMesh();
+  checkGL("After log lum pass");
+  logFBO.generateMipmaps(0);
+}
+
+void DeferredRenderer::tonemapPass() {
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glViewport(0, 0, m_width, m_height);
+  glDisable(GL_DEPTH_TEST);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  m_tonemapProgram.use();
+  hdrFBO.bindTexture(0, 0);
+  logFBO.bindTexture(0, 1);
+  verticalBlurFBO.bindTexture(0, 2);
+  m_assets.rect.renderMesh();
+  checkGL("After tonemap pass");
+}

@@ -11,28 +11,17 @@ find_package(OpenGL REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(assimp REQUIRED)
 
+file(GLOB_RECURSE SHD4_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
-add_executable(${CMAKE_PROJECT_NAME} 
-    external/glad/src/gl.c 
-    src/main.cpp 
-    src/glslprogram.cpp 
-    src/camera.cpp 
-    src/window.cpp 
-    src/model.cpp 
-    src/mesh.cpp 
-    src/texture.cpp 
-    src/skybox.cpp
-    src/material.cpp
-    src/framebuffer.cpp
-    src/gbuffer.cpp
-    src/mesh_helpers.cpp
-    src/texture_helpers.cpp
-    src/math.cpp
-    src/particle_data.cpp
-    src/particle_system.cpp
-    src/noise_tex.cpp
+add_executable(${PROJECT_NAME}
+    external/glad/src/gl.c
+    ${SHD4_SOURCES}
 )
 
-target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE external/glad/include external/stb)
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE 
+    src 
+    external/glad/include 
+    external/stb
+)
 
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE glfw OpenGL::GL glm::glm assimp::assimp)

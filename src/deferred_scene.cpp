@@ -1,0 +1,36 @@
+#include "deferred_scene.hpp"
+
+DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
+  m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
+  m_teapotMat.set("Material.Shininess", 128.0f);
+  m_teapotMat.set("Material.Alpha", 1.0f);
+  m_teapotMat.set("BaseTex", &a.whiteTex);
+  m_teapotMat.set("NormalMap", &a.gnormalTex);
+  m_teapotMat.set("HeightMap", &a.whiteTex);
+
+  m_groundMat.set("Material.K", glm::vec3{0.21f});
+  m_groundMat.set("Material.Shininess", 50.0f);
+  m_groundMat.set("Material.Alpha", 1.0f);
+  m_groundMat.set("BaseTex", &a.whiteTex);
+  m_groundMat.set("NormalMap", &a.gnormalTex);
+  m_groundMat.set("HeightMap", &a.whiteTex);
+
+  m_dragonMat.set("Material.K", glm::vec3{0.0f, 0.8f, 0.2f});
+  m_dragonMat.set("Material.Shininess", 128.0f);
+  m_dragonMat.set("Material.Alpha", 0.4f);
+  m_dragonMat.set("BaseTex", &a.whiteTex);
+  m_dragonMat.set("NormalMap", &a.gnormalTex);
+  m_dragonMat.set("HeightMap", &a.whiteTex);
+
+  m_opaque = {
+      {[&a] { a.teapot.renderModel(); }, &m_teapotMat, teapotMatrix},
+      {[&a] { a.ground.renderMesh(); }, &m_groundMat, groundMatrix},
+  };
+
+  m_transparent = {
+      {[&a] { a.dragon.renderModel(); }, &m_dragonMat, dragonMatrix}};
+}
+
+void DeferredScene::render(const FrameContext &f) {
+  m_renderer.render(f, m_opaque, {}, {});
+}

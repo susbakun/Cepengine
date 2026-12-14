@@ -72,6 +72,10 @@ void Camera::scrollControl(GLfloat yScroll) {
 glm::mat4 Camera::calculateViewMatrix() const {
   return glm::lookAt(m_position, m_position + m_front, m_worldUp);
 }
+glm::mat4 Camera::calculateProjectionMatrix(int w, int h) const {
+  return glm::perspective(glm::radians(getCameraFOV()),
+                          static_cast<float>(w) / h, 0.1f, 100.0f);
+}
 
 glm::vec3 Camera::getCameraPosition() { return m_position; };
 

@@ -20,6 +20,7 @@ public:
   void bindTexture(GLuint attachment, GLuint textureUnit = 0) const;
   void bindDepthTexture(GLuint textureUnit) const;
   void selectDepthFace(int face) const;
+  void generateMipmaps(GLuint attachment) const;
 
   void use() const;
 

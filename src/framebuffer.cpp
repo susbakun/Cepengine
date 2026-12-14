@@ -95,6 +95,11 @@ void Framebuffer::selectDepthFace(int face) const {
                          m_depthTex->getId(), 0);
 }
 
+void Framebuffer::generateMipmaps(GLuint attachment) const {
+  glBindTexture(GL_TEXTURE_2D, m_colorAttachments[attachment].getId());
+  glGenerateMipmap(GL_TEXTURE_2D);
+}
+
 void Framebuffer::use() const {
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
   glViewport(0, 0, m_width, m_height);

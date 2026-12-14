@@ -1,0 +1,89 @@
+#pragma once
+
+#include "assets.hpp"
+#include "frame_context.hpp"
+#include "framebuffer.hpp"
+#include "gbuffer.hpp"
+#include "glslprogram.hpp"
+#include "material.hpp"
+#include "skybox.hpp"
+
+#include <functional>
+#include <glm/gtc/matrix_transform.hpp>
+#include <vector>
+
+struct Drawable {
+  std::function<void()> draw;
+  Material *material;
+  glm::mat4 transform;
+};
+
+constexpr int randomDirTextureSize{4};
+constexpr int kernelSize{64};
+
+class DeferredRenderer {
+public:
+  DeferredRenderer(int width, int height, Assets &assets);
+  void render(const FrameContext &f, const std::vector<Drawable> &opaque,
+              const std::function<void()> &forward = {},
+              const std::vector<Drawable> &transparent = {});
+
+private:
+  Assets &m_assets;
+  int m_width, m_height;
+
+  void skyPass(const FrameContext &);
+  void geometryPass(const FrameContext &, const std::vector<Drawable> &);
+  void ssaoPass(const FrameContext &);
+  void shadowPass(const std::vector<Drawable> &opaque);
+  void lightingPass(const FrameContext &);
+  void transparencyPass(const FrameContext &,
+                        const std::vector<Drawable> &opaque);
+  void bloomPass();
+  void tonemapPass();
+
+  // Framebuffers
+  Framebuffer hdrFBO;
+  Framebuffer brightPassFBO;
+  Framebuffer horizontalBlurFBO;
+  Framebuffer verticalBlurFBO;
+  Framebuffer logFBO;
+  Framebuffer ssaoFBO;
+  Framebuffer ssaoBlurFBO;
+  Framebuffer oitFBO;
+  Framebuffer pointShadowFBO{1024, 1024, {}, DepthKind::CubeTexture};
+  Framebuffer spotShadowFBO{2048, 2048, {}, DepthKind::Texture};
+  GBuffer gbuffer;
+
+  // Textures, kernels and skybox
+  Texture m_noiseTex;  // SSAO random directions
+  Texture m_offsetTex; // soft-shadow jitter table
+  Skybox m_skybox{"assets/textures/skybox/mountain", ".jpg"};
+  std::vector<float> m_kern;
+
+  // Programs
+  GLSLProgram m_skyboxProgram{
+      {"shaders/skybox.vert.glsl", "shaders/skybox.frag.glsl"}};
+  GLSLProgram m_gbufferProgram{
+      {"shaders/gbuffer.vert.glsl", "shaders/gbuffer.frag.glsl"}};
+  GLSLProgram m_ssaoProgram{
+      {"shaders/postp.vert.glsl", "shaders/ssao.frag.glsl"}};
+  GLSLProgram m_ssaoBlurProgram{
+      {"shaders/postp.vert.glsl", "shaders/ssao_blur.frag.glsl"}};
+  GLSLProgram m_shadowProgram{
+      {"shaders/shadow.vert.glsl", "shaders/shadow.frag.glsl"}};
+  GLSLProgram m_lightingProgram{
+      {"shaders/postp.vert.glsl", "shaders/lighting.frag.glsl"}};
+  GLSLProgram m_brightProgram{
+      {"shaders/postp.vert.glsl", "shaders/brightpass.frag.glsl"}};
+  GLSLProgram m_blurProgram{
+      {"shaders/postp.vert.glsl", "shaders/blur.frag.glsl"}};
+  GLSLProgram m_logLumProgram{
+      {"shaders/postp.vert.glsl", "shaders/loglum.frag.glsl"}};
+  GLSLProgram m_tonemapProgram{
+      {"shaders/postp.vert.glsl", "shaders/tonemap.frag.glsl"}};
+  GLSLProgram m_transparentProgram{
+      {"shaders/gbuffer.vert.glsl", "shaders/transparent.frag.glsl"}};
+  GLSLProgram m_compositeProgram{
+      {"shaders/postp.vert.glsl", "shaders/oit_composite.frag.glsl"}};
+};

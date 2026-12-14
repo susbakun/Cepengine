@@ -1,5 +1,4 @@
 #include "skybox.hpp"
-#include "glslprogram.hpp"
 #include "mesh_desc.hpp"
 #include "stb_image.h"
 #include "texture_presets.hpp"
