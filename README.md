@@ -3,8 +3,9 @@
 A small OpenGL 4.1 playground for learning shader programming in modern C++.
 It started as a way to work through the _OpenGL 4 Shading Language Cookbook_ and
 grew into a small deferred renderer with a free-fly camera, model loading, HDR
-post-processing, shadows, and a collection of lighting, texturing, geometry, and
-tessellation techniques.
+post-processing, shadows, GPU particles, and a collection of lighting,
+texturing, geometry, and tessellation techniques, organized into switchable
+scenes.
 
 ## Features
 
@@ -36,8 +37,8 @@ tessellation techniques.
   converted to linear, see [Conventions](#conventions))
 - SSAO: 64-sample hemisphere kernel, 4x4 tiling noise texture, and a blur pass
   that removes the noise pattern
-- Shadow mapping for the spotlight: depth texture with hardware comparison,
-  hardware PCF through linear filtering, front-face culling in the shadow pass
+- Shadow mapping for the spotlight (2D depth map) and the point light (depth
+  cube map, one pass per face), with front-face culling in the shadow passes
 - Order-independent transparency with weighted blended OIT, shaded in a forward
   pass after the deferred lighting and merged over the lit scene
 
@@ -47,7 +48,16 @@ tessellation techniques.
 - Wireframe overlay drawn in screen space using per-vertex edge distances
 - Silhouette edges and toon shading using `triangles_adjacency` input
 - Tessellated Bézier curve (`isolines`)
-- Tessellated bicubic Bézier patches (the Utah teapot built from control points)
+- Tessellated quad
+- Tessellated bicubic Bézier patches (the Utah teapot built from control
+  points), with a fixed or depth-based tessellation level
+
+**GPU particles**
+
+- Simulated in vertex shaders with transform feedback, ping-ponging between two
+  buffer sets
+- Fire, fountain, and smoke effects drawn as textured quads
+- Instanced, lit, rotating teapots
 
 **Engine pieces**
 
@@ -57,7 +67,7 @@ tessellation techniques.
 - `GLSLProgram` helper that compiles, links, and sets uniforms by name; stages
   are picked from the file name (`.vert`, `.frag`, `.geom`, `.tcs`, `.tes`)
 - `Framebuffer` with any number of color attachments and either a depth
-  renderbuffer or a depth texture (used by the shadow map), plus a depth blit
+  renderbuffer or a depth texture (used by the shadow maps), plus a depth blit
 - `GBuffer` built on `Framebuffer`
 - `Texture`, `Mesh`, `Model`, and `Material` classes
 - Descriptor presets for textures (`TexturePresets`) and meshes (`MeshPresets`)
@@ -83,7 +93,7 @@ What that rules out, and how the project works around it:
 - No `glTexStorage2D` (GL 4.2): textures use `glTexImage2D`.
 - No atomic counters, image load/store, or shader storage buffers (GL 4.2/4.3),
   so linked-list OIT is not possible. Weighted blended OIT is used instead.
-- No compute shaders.
+- No compute shaders, so particles use transform feedback.
 - No `KHR_debug` or `glDebugMessageCallback`, see
   [Debugging notes](#debugging-notes-macos).
 - Geometry and tessellation shaders are available (GL 3.2 and 4.0).
@@ -131,6 +141,9 @@ relative to the working directory:
 - **Sprite, curve, or patch is invisible**: check that it is in front of the
   camera. A model at the origin with the camera also at the origin sits inside
   the near plane and is clipped.
+- **Particles stay in a flat layer at the emitter**: check that every uniform
+  name set in C++ matches the update shader. If `Lifetime` is left unset, it is
+  zero and particles respawn before they can move.
 - **Shadows missing**: the shadow pass viewport must match the shadow map size,
   the depth texture needs compare mode `GL_COMPARE_REF_TO_TEXTURE`, and the
   light's target must be where the objects are.
@@ -147,13 +160,33 @@ relative to the working directory:
 | Scroll wheel    | Zoom (field of view) |
 | `Esc`           | Quit                 |
 
+Switch scenes with the number row:
+
+| Key | Scene                        |
+| --- | ---------------------------- |
+| `1` | Deferred: teapot and ground  |
+| `2` | Particles: fire              |
+| `3` | Particles: fountain          |
+| `4` | Particles: smoke             |
+| `5` | Particles: instanced teapots |
+| `6` | Geometry: wireframe          |
+| `7` | Geometry: silhouette         |
+| `8` | Geometry: point sprite       |
+| `9` | Tessellation: Bézier curve   |
+| `0` | Tessellation: quad           |
+| `-` | Tessellation: Bézier surface |
+| `=` | Tessellation: depth-based    |
+
 ## Frame pipeline
 
+This is the deferred scene's pipeline. Particle and geometry scenes draw
+straight to the default framebuffer and skip it.
+
 ```
-skybox ──> G-buffer ──> SSAO ──> SSAO blur ──> shadow map ──> lighting ──┐
+skybox ──> G-buffer ──> SSAO ──> SSAO blur ──> shadow maps ──> lighting ─┐
                                                                          │
   ┌──────────────────────────────────────────────────────────────────────┘
-  │   (optional) transparent accumulation ──> OIT composite
+  │   (optional) forward draws ──> OIT accumulation ──> OIT composite
   ▼
 bright pass ──> horizontal blur ──> vertical blur ─┐
         └──────> log-luminance ───────────────────┤
@@ -161,9 +194,12 @@ bright pass ──> horizontal blur ──> vertical blur ─┐
                                     tone map + gamma ──> screen
 ```
 
-All passes after the G-buffer draw a full-screen quad, so they run once per
-pixel regardless of scene complexity. Geometry is only drawn in the skybox,
-G-buffer, shadow, and transparent passes.
+SSAO, lighting, compositing, and post-processing draw a full-screen quad, so
+their cost does not depend on scene complexity. Geometry is drawn in the
+skybox, G-buffer, shadow, forward, and transparent passes. `render` takes an
+optional `forward` callback for objects that bypass the G-buffer and an
+optional list of transparent drawables; both are depth tested against the
+opaque geometry.
 
 The G-buffer layout:
 
@@ -181,35 +217,27 @@ them and the skybox underneath stays visible.
 ```
 shd4/
 ├── CMakeLists.txt
-├── external/glad/         generated OpenGL 4.1 core loader
-├── shaders/               GLSL shaders, grouped by technique:
-│                            gbuffer, lighting, ssao, ssao_blur, shadow,
-│                            skybox, postp (full-screen vertex), brightpass,
-│                            blur, loglum, tonemap, transparent, oit_composite,
-│                            pointsprite, wireframe, silhouette,
-│                            bezcurve, surfacetess
+├── external/glad/   generated OpenGL 4.1 core loader
+├── shaders/         GLSL shaders
 ├── assets/
-│   ├── models/            .obj files
-│   └── textures/          diffuse, normal, and height maps, skybox faces
+│   ├── models/      .obj files
+│   └── textures/    diffuse, normal, and height maps, skybox faces
 └── src/
-    ├── main.cpp           scene setup and render loop
-    ├── window.*           GLFW window, input callbacks
-    ├── camera.*           free-fly camera
-    ├── glslprogram.*      shader compile/link/uniform helper
-    ├── framebuffer.*      FBOs with color attachments and depth renderbuffer/texture
-    ├── gbuffer.*          deferred G-buffer
-    ├── model.* mesh.*     Assimp loading, GPU buffers
-    ├── mesh_desc.hpp      MeshDesc and MeshPresets (draw mode, patch size)
-    ├── texture.*          stb_image upload, filtering, render-target textures
-    ├── texture_presets.hpp  TextureDesc presets by role
-    ├── material.hpp       material uniforms and texture bindings
-    ├── skybox.*           cubemap skybox
-    ├── scene_lights.hpp   light positions, colors, and the spot's view-projection
-    ├── helpers.*          quad / point / curve / patch meshes, adjacency builder
-    ├── teapotdata.hpp     Utah teapot Bézier patch data
-    ├── random.hpp         hemisphere and circle sampling for SSAO
-    └── check.hpp          checkGL error helper
+    ├── main.cpp     entry point
+    ├── core/        engine loop and scene switching, window, camera, assets,
+    │                frame context
+    ├── gfx/         shader programs, framebuffers, G-buffer, materials,
+    │                textures and presets, noise textures
+    ├── mesh/        meshes, MeshPresets, mesh helpers, Assimp models,
+    │                teapot patch data
+    ├── rendering/   deferred renderer, skybox, scene lights
+    ├── particles/   particle data and transform feedback system
+    ├── scenes/      scene interface, deferred, particle, and geometry scenes
+    └── utils/       math, random sampling, checkGL
 ```
+
+Every folder under `src/` is on the include path, so includes use bare file
+names.
 
 ## Conventions
 
@@ -225,6 +253,10 @@ shd4/
 Point and patch meshes use the same layout and leave unused attributes at zero.
 Adjacency meshes keep this vertex buffer but use an index buffer with six
 indices per triangle (`v0, adj, v1, adj, v2, adj`), built by `buildAdjacency`.
+
+**Particles.** Update shaders write their outputs through transform feedback
+into separate buffers. Uniform names in C++ must match the shader exactly
+(`Lifetime`, `DeltaT`, `Accel`, `SpawnRadius`).
 
 **Color space.** All lighting is done in linear space and the gamma curve is
 applied once, in the tone-map pass.
@@ -261,17 +293,18 @@ data changes, so each pass calls only what it needs:
 | `setCameraUniforms(proj, view)` | once per frame             | `ProjectionMatrix`, `ViewMatrix`              |
 | `setObjectUniforms(...)`        | once per draw              | model, model-view, MVP, normal matrices       |
 | `setLightUniforms(view)`        | once per frame             | light positions in view space, `ShadowMatrix` |
-| `setShadowUniforms(model)`      | once per draw, shadow pass | `LightMVP`                                    |
+| `setShadowUniforms(vp, model)`  | once per draw, shadow pass | `LightMVP`                                    |
 
-Fixed light colors and the spot exponent and cutoff are set once at startup.
+`setLightConstants()` sets the fixed light colors and the spot exponent and
+cutoff. Call it once on every program that does lighting.
 
 ## Limitations
 
 - Parallax self-shadowing needs the light direction, so it only exists in the
   forward shaders, not in the deferred path.
-- Only the spotlight casts shadows. A point light would need a cube shadow map.
+- Particle and geometry scenes skip the HDR, bloom, and tone-mapping chain.
 - Transparent objects are shaded in a separate forward pass. They do not write
-  to the G-buffer, so they receive no SSAO or shadows.
+  to the G-buffer, so they receive no SSAO.
 - Weighted blended OIT is an approximation. Layers with very different colors
   at similar depths can blend incorrectly.
 - Models drawn with `MeshPresets::Adjacency` or a patch preset can only be drawn
