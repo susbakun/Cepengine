@@ -13,6 +13,20 @@ find_package(assimp REQUIRED)
 
 file(GLOB_RECURSE SHD4_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
+set(IMGUI_DIR external/imgui)
+add_library(imgui STATIC
+    ${IMGUI_DIR}/imgui.cpp
+    ${IMGUI_DIR}/imgui_draw.cpp
+    ${IMGUI_DIR}/imgui_tables.cpp
+    ${IMGUI_DIR}/imgui_widgets.cpp
+    ${IMGUI_DIR}/imgui_demo.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
+)
+target_include_directories(imgui PUBLIC ${IMGUI_DIR} ${IMGUI_DIR}/backends)
+target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
+target_compile_definitions(imgui PUBLIC GL_SILENCE_DEPRECATION)
+
 add_executable(${PROJECT_NAME}
     external/glad/src/gl.c
     external/miniaudio/miniaudio.c
