@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets.hpp"
+#include "audio_engine.hpp"
 #include "frame_context.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
@@ -8,23 +9,28 @@
 #include "particle_data.hpp"
 #include "particle_system.hpp"
 #include "scene.hpp"
+#include "sound.hpp"
+
+#include <memory>
 
 namespace {
-constexpr glm::mat4 emitterMatrix{
-    glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -4.0f})};
+constexpr glm::vec3 emitterPos{0.0f, 0.0f, -4.0f};
+constexpr glm::mat4 emitterMatrix{glm::translate(glm::mat4{1.0f}, emitterPos)};
 } // namespace
 
 enum class ParticleEffect { Fire, Fountain, Smoke, Teapot, Wave };
 
 class ParticlesScene : public Scene {
 public:
-  explicit ParticlesScene(Assets &a, ParticleEffect effect);
+  explicit ParticlesScene(Assets &a, AudioEngine &audioEngine,
+                          ParticleEffect effect);
   void update(const FrameContext &f) override;
   void render(const FrameContext &f) override;
 
 private:
   Assets &m_a;
   ParticleEffect m_effect{ParticleEffect::Fire};
+  std::unique_ptr<Sound> m_sound;
 
   // Fire
   GLSLProgram m_fireUpdate{{"shaders/basic_particle_update.vert.glsl"},

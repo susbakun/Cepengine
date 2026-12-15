@@ -4,7 +4,8 @@
 #include <GLFW/glfw3.h>
 #include <glad/gl.h>
 
-ParticlesScene::ParticlesScene(Assets &a, ParticleEffect effect)
+ParticlesScene::ParticlesScene(Assets &a, AudioEngine &audioEngine,
+                               ParticleEffect effect)
     : m_a{a}, m_effect{effect} {
 
   // Uniforms
@@ -62,6 +63,16 @@ ParticlesScene::ParticlesScene(Assets &a, ParticleEffect effect)
   m_waveMat.set("BaseTex", &m_a.whiteTex);
   m_waveMat.set("NormalMap", &m_a.gnormalTex);
   m_waveMat.set("HeightMap", &m_a.whiteTex);
+
+  // Audio
+  if (effect == ParticleEffect::Fire) {
+    m_sound =
+        std::make_unique<Sound>(audioEngine, "assets/audio/fire_crackle.mp3",
+                                Sound::Loop | Sound::Spatial);
+    m_sound->setPosition(emitterPos);
+    m_sound->setRange(1.0f, 20.0f);
+    m_sound->play();
+  }
 }
 
 void ParticlesScene::update(const FrameContext &f) {
