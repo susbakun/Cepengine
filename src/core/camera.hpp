@@ -17,8 +17,9 @@ public:
   void mouseControl(GLfloat xChange, GLfloat yChange);
   void scrollControl(GLfloat yScroll);
 
-  glm::vec3 getCameraPosition();
-  glm::vec3 getCameraDirection();
+  glm::vec3 getCameraPosition() const;
+  glm::vec3 getCameraDirection() const;
+  glm::vec3 getCameraUp() const;
   GLfloat getCameraFOV() const;
 
   glm::mat4 calculateViewMatrix() const;

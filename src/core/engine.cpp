@@ -46,6 +46,9 @@ void Engine::run() {
         m_window.getBufferWidth(),
         m_window.getBufferHeight()};
 
+    m_audioEngine.setListener(m_cam.getCameraPosition(),
+                              m_cam.getCameraDirection(), m_cam.getCameraUp());
+
     m_scene->update(frame);
     m_scene->render(frame);
     m_window.swapBuffers();

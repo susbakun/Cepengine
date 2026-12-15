@@ -77,9 +77,11 @@ glm::mat4 Camera::calculateProjectionMatrix(int w, int h) const {
                           static_cast<float>(w) / h, 0.1f, 100.0f);
 }
 
-glm::vec3 Camera::getCameraPosition() { return m_position; };
+glm::vec3 Camera::getCameraPosition() const { return m_position; };
 
-glm::vec3 Camera::getCameraDirection() { return glm::normalize(m_front); }
+glm::vec3 Camera::getCameraDirection() const { return glm::normalize(m_front); }
+
+glm::vec3 Camera::getCameraUp() const { return glm::normalize(m_up); }
 
 GLfloat Camera::getCameraFOV() const { return m_fov; }
 

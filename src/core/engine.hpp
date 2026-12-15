@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets.hpp"
+#include "audio_engine.hpp"
 #include "camera.hpp"
 #include "scene.hpp"
 #include "window.hpp"
@@ -23,6 +24,7 @@ private:
   void switchScene(int index);
   Window m_window;
   Camera m_cam;
+  AudioEngine m_audioEngine;
   std::unique_ptr<Assets> m_assets;
   std::unique_ptr<Scene> m_scene;
   int m_sceneIndex{-1};
