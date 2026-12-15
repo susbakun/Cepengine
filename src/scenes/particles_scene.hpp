@@ -26,6 +26,7 @@ public:
                           ParticleEffect effect);
   void update(const FrameContext &f) override;
   void render(const FrameContext &f) override;
+  void reset() override;
 
 private:
   Assets &m_a;

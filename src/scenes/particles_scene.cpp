@@ -170,3 +170,8 @@ void ParticlesScene::render(const FrameContext &f) {
   glDepthMask(GL_TRUE);
   glDisable(GL_BLEND);
 }
+
+void ParticlesScene::reset() {
+  if (m_sound)
+    m_sound->stop();
+}

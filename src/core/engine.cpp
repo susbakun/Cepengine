@@ -62,6 +62,10 @@ void Engine::switchScene(int index) {
   const int w{m_window.getBufferWidth()};
   const int h{m_window.getBufferHeight()};
 
+  // Reset the current scene before moving to the next one
+  if (m_scene)
+    m_scene->reset();
+
   if (index == 0) {
     m_scene = std::make_unique<DeferredScene>(*m_assets, w, h);
   } else if (index > 0 && index <= 5) {
