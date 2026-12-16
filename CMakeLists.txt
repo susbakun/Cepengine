@@ -10,6 +10,7 @@ find_package(glfw3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(assimp REQUIRED)
+find_package(Freetype REQUIRED)
 
 file(GLOB_RECURSE SHD4_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
@@ -33,8 +34,9 @@ add_executable(${PROJECT_NAME}
     ${SHD4_SOURCES}
 )
 
+
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE 
-    src/core src/gfx src/mesh src/rendering src/ui
+    src/core src/gl src/mesh src/rendering src/ui
     src/particles src/scenes src/utils src/audio
     external/glad/include 
     external/miniaudio
@@ -42,4 +44,11 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     external/imgui
 )
 
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE glfw OpenGL::GL glm::glm assimp::assimp imgui)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE 
+    glfw 
+    OpenGL::GL 
+    glm::glm 
+    assimp::assimp 
+    imgui 
+    Freetype::Freetype
+)

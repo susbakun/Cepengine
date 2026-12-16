@@ -121,6 +121,10 @@ Texture::Texture(int width, int height, int depth, const void *data,
     format = GL_RG;
     type = GL_FLOAT;
     break;
+  case GL_R8:
+    format = GL_RED;
+    type = GL_UNSIGNED_BYTE;
+    break;
   case GL_RGB32F:
     format = GL_RGB;
     type = GL_FLOAT;

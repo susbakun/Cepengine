@@ -123,4 +123,14 @@ constexpr TextureDesc ShadowCube{
     .compareFunc = GL_LESS,
 };
 
+constexpr TextureDesc GlyphTexture{
+    .target = GL_TEXTURE_2D,
+    .internalFormat = GL_R8,
+    .minFilter = GL_LINEAR,
+    .magFilter = GL_LINEAR,
+    .wrapS = GL_CLAMP_TO_EDGE,
+    .wrapT = GL_CLAMP_TO_EDGE,
+    .generateMipmaps = false,
+};
+
 } // namespace TexturePresets
