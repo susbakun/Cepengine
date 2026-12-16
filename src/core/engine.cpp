@@ -82,7 +82,7 @@ void Engine::setUiMode(bool on) {
 }
 
 void Engine::switchScene(int index) {
-  assert(index >= 0 && index <= 11);
+  assert(index >= 0 && index <= kSceneCount);
 
   m_sceneIndex = index;
   const int w{m_window.getBufferWidth()};
@@ -99,7 +99,7 @@ void Engine::switchScene(int index) {
         *m_assets, m_audioEngine, static_cast<ParticleEffect>(index - 1));
   } else if (index > 5 && index <= 12) {
     m_scene = std::make_unique<GeometryScene>(
-        *m_assets, w, h, static_cast<GeometryEffect>(index - 5));
+        *m_assets, w, h, static_cast<GeometryEffect>(index - 6));
   }
 }
 

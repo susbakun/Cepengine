@@ -29,7 +29,7 @@ public:
               const std::vector<Drawable> &transparent = {});
 
 private:
-  Assets &m_assets;
+  Assets &m_a;
   int m_width, m_height;
 
   void skyPass(const FrameContext &);
@@ -41,6 +41,7 @@ private:
                         const std::vector<Drawable> &opaque);
   void bloomPass();
   void tonemapPass();
+  void textPass(const FrameContext &f);
 
   // Framebuffers
   Framebuffer hdrFBO;

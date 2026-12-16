@@ -22,11 +22,11 @@ public:
   void run();
 
 private:
-  static constexpr int kSceneCount{12};
+  static constexpr int kSceneCount{13};
   static constexpr std::array<const char *, kSceneCount> kSceneNames{
-      "Deferred",    "Fire",      "Fountain",    "Smoke",
-      "Teapots",     "Wireframe", "Silhouette",  "Point Sprite",
-      "BezierCurve", "QuadTess",  "SurfaceTess", "DepthTess",
+      "Deferred", "Fire",        "Fountain",   "Smoke",        "Teapots",
+      "Wave",     "Wireframe",   "Silhouette", "Point Sprite", "BezierCurve",
+      "QuadTess", "SurfaceTess", "DepthTess",
   };
 
   void setUiMode(bool on);

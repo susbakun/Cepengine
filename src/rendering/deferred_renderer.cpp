@@ -6,7 +6,7 @@
 #include <format>
 
 DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
-    : m_width{width}, m_height{height}, m_assets{assets},
+    : m_width{width}, m_height{height}, m_a{assets},
       hdrFBO{width, height, {TexturePresets::HDR}},
       brightPassFBO{width, height, {TexturePresets::HDR}},
       horizontalBlurFBO{width, height, {TexturePresets::HDR}},
@@ -144,10 +144,7 @@ void DeferredRenderer::render(const FrameContext &f,
 
   bloomPass();
   tonemapPass();
-
-  m_assets.textRenderer.renderText("Fire demo", 20.0f, f.height - 60.0f, 0.6f,
-                                   glm::vec3{1.0f, 0.8f, 0.2f}, f.width,
-                                   f.height);
+  textPass(f);
 }
 
 void DeferredRenderer::skyPass(const FrameContext &f) {
@@ -194,14 +191,14 @@ void DeferredRenderer::ssaoPass(const FrameContext &f) {
   gbuffer.bindPosition(0);
   gbuffer.bindNormal(1);
   m_noiseTex.useTexture(2);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("after ssao pass");
 
   ssaoBlurFBO.use();
   glClear(GL_COLOR_BUFFER_BIT);
   m_ssaoBlurProgram.use();
   ssaoFBO.bindTexture(0, 0);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("after ssao blur");
 }
 
@@ -247,7 +244,7 @@ void DeferredRenderer::lightingPass(const FrameContext &f) {
   spotShadowFBO.bindDepthTexture(4);
   m_offsetTex.useTexture(5);
   pointShadowFBO.bindDepthTexture(6);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("After light pass");
 }
 
@@ -285,7 +282,7 @@ void DeferredRenderer::transparencyPass(
   m_compositeProgram.use();
   oitFBO.bindTexture(0, 0);
   oitFBO.bindTexture(1, 1);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
 
   glDisable(GL_BLEND);
   glDepthMask(GL_TRUE);
@@ -300,7 +297,7 @@ void DeferredRenderer::bloomPass() {
   glClear(GL_COLOR_BUFFER_BIT);
   m_brightProgram.use();
   hdrFBO.bindTexture(0, 0);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("After bright pass");
 
   horizontalBlurFBO.use();
@@ -308,21 +305,21 @@ void DeferredRenderer::bloomPass() {
   m_blurProgram.use();
   m_blurProgram.setUniform("Direction", glm::vec2{1.0f, 0.0f});
   brightPassFBO.bindTexture(0, 0);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("After horizontal pass");
 
   verticalBlurFBO.use();
   glClear(GL_COLOR_BUFFER_BIT);
   m_blurProgram.setUniform("Direction", glm::vec2{0.0f, 1.0f});
   horizontalBlurFBO.bindTexture(0, 0);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("After vertical blur pass");
 
   logFBO.use();
   glClear(GL_COLOR_BUFFER_BIT);
   m_logLumProgram.use();
   hdrFBO.bindTexture(0, 0);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("After log lum pass");
   logFBO.generateMipmaps(0);
 }
@@ -336,6 +333,11 @@ void DeferredRenderer::tonemapPass() {
   hdrFBO.bindTexture(0, 0);
   logFBO.bindTexture(0, 1);
   verticalBlurFBO.bindTexture(0, 2);
-  m_assets.rect.renderMesh();
+  m_a.rect.renderMesh();
   checkGL("After tonemap pass");
+}
+
+void DeferredRenderer::textPass(const FrameContext &f) {
+  m_a.textRenderer.renderText("Cepengine", 20.0f, f.height - 60.0f, 0.6f,
+                              glm::vec3{1.0f, 0.8f, 0.2f}, f.width, f.height);
 }
