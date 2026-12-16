@@ -5,7 +5,7 @@
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 
-class ParticleData;
+struct ParticleData;
 class Model;
 
 template <typename T>
