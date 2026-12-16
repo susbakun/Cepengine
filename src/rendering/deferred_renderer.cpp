@@ -144,6 +144,10 @@ void DeferredRenderer::render(const FrameContext &f,
 
   bloomPass();
   tonemapPass();
+
+  m_assets.textRenderer.renderText("Fire demo", 20.0f, f.height - 60.0f, 0.6f,
+                                   glm::vec3{1.0f, 0.8f, 0.2f}, f.width,
+                                   f.height);
 }
 
 void DeferredRenderer::skyPass(const FrameContext &f) {

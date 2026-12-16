@@ -6,11 +6,15 @@
 #include "model.hpp"
 #include "noise_tex.hpp"
 #include "random.hpp"
+#include "text_renderer.hpp"
 #include "texture.hpp"
 #include "texture_presets.hpp"
 
 struct Assets {
   Random rand;
+
+  TextRenderer textRenderer{"assets/fonts/Antonio-Regular.ttf", 48};
+
   Mesh rect{getQuad(1.0f)}; // full-screen quad
   Mesh particleQuad{getQuad(0.5f)};
   Mesh ground{getQuad(10.0f)};

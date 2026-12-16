@@ -17,26 +17,26 @@ TextRenderer::TextRenderer(const std::string &fontPath, int pixelHeight) {
     return;
   }
 
-  FT_Set_Pixel_Sizes(face, 0, pixelHeight);
+  FT_Set_Pixel_Sizes(m_face, 0, pixelHeight);
 
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // disable byte-alignment restriction
 
   for (unsigned c{}; c < 128; c++) {
-    if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {
+    if (FT_Load_Char(m_face, c, FT_LOAD_RENDER)) {
       std::cerr << "FreeType: Failed to load Glyph" << "\n";
       return;
     }
 
-    int width{static_cast<int>(face->glyph->bitmap.width)};
-    int height{static_cast<int>(face->glyph->bitmap.rows)};
+    int width{static_cast<int>(m_face->glyph->bitmap.width)};
+    int height{static_cast<int>(m_face->glyph->bitmap.rows)};
     glm::ivec2 size{
-        glm::ivec2(face->glyph->bitmap.width, face->glyph->bitmap.rows)};
+        glm::ivec2(m_face->glyph->bitmap.width, m_face->glyph->bitmap.rows)};
     glm::ivec2 bearing{
-        glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top)};
-    unsigned int advance{static_cast<unsigned int>(face->glyph->advance.x)};
+        glm::ivec2(m_face->glyph->bitmap_left, m_face->glyph->bitmap_top)};
+    unsigned int advance{static_cast<unsigned int>(m_face->glyph->advance.x)};
 
     auto texture{std::make_unique<Texture>(width, height,
-                                           face->glyph->bitmap.buffer,
+                                           m_face->glyph->bitmap.buffer,
                                            TexturePresets::GlyphTexture)};
 
     m_chars[c] = {std::move(texture), size, bearing, advance};
@@ -118,8 +118,8 @@ void TextRenderer::renderText(const std::string &text, float x, float y,
     glEnable(GL_DEPTH_TEST);
   if (cull)
     glEnable(GL_CULL_FACE);
-  if (blend)
-    glEnable(GL_BLEND);
+  if (!blend)
+    glDisable(GL_BLEND);
 }
 
 TextRenderer::~TextRenderer() {

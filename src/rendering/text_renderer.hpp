@@ -26,8 +26,8 @@ public:
                   const glm::vec3 &color, int screenW, int screenH);
 
 private:
-  FT_Library m_ft;
-  FT_Face m_face;
+  FT_Library m_ft{};
+  FT_Face m_face{};
 
   GLuint m_vao{0}, m_vbo{0};
   std::array<Character, 128> m_chars{};
