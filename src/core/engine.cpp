@@ -43,10 +43,6 @@ void Engine::run() {
       m_cam.scrollControl(m_window.getYScroll());
     }
 
-    for (int i{}; i < kSceneCount; i++)
-      if (m_window.getKeys()[keys[i]] && i != m_sceneIndex)
-        switchScene(i);
-
     const FrameContext frame{
         m_cam.calculateProjectionMatrix(m_window.getBufferWidth(),
                                         m_window.getBufferHeight()),
