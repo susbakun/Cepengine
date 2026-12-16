@@ -17,6 +17,7 @@ Engine::Engine()
             3.5f,
             1.0f} {
   m_window.initilize();
+  m_ui = std::make_unique<ImGuiLayer>(&m_window.getWindow());
   m_assets = std::make_unique<Assets>();
   switchScene(0);
 }
@@ -25,13 +26,22 @@ void Engine::run() {
   double last{glfwGetTime()};
   while (!m_window.getShouldClose()) {
     glfwPollEvents();
+    m_ui->beginFrame();
+
     const double now{glfwGetTime()};
     const float dt{std::min(static_cast<float>(now - last), 0.05f)};
     last = now;
 
-    m_cam.keyControl(m_window.getKeys(), dt);
-    m_cam.mouseControl(m_window.getXChange(), m_window.getYChange());
-    m_cam.scrollControl(m_window.getYScroll());
+    const bool tab{m_window.getKeys()[GLFW_KEY_TAB]};
+    if (tab && !m_tabWasDown)
+      setUiMode(!m_uiMode);
+    m_tabWasDown = tab;
+
+    if (!m_uiMode) {
+      m_cam.keyControl(m_window.getKeys(), dt);
+      m_cam.mouseControl(m_window.getXChange(), m_window.getYChange());
+      m_cam.scrollControl(m_window.getYScroll());
+    }
 
     for (int i{}; i < kSceneCount; i++)
       if (m_window.getKeys()[keys[i]] && i != m_sceneIndex)
@@ -49,9 +59,25 @@ void Engine::run() {
     m_audioEngine.setListener(m_cam.getCameraPosition(),
                               m_cam.getCameraDirection(), m_cam.getCameraUp());
 
+    drawEngineUI();
+    m_scene->drawUI();
     m_scene->update(frame);
     m_scene->render(frame);
+
+    m_ui->endFrame();
     m_window.swapBuffers();
+  }
+}
+
+void Engine::setUiMode(bool on) {
+  m_uiMode = on;
+  glfwSetInputMode(&m_window.getWindow(), GLFW_CURSOR,
+                   on ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
+  // throw away mouse movement accumulated while in UI mode
+  if (!on) {
+    m_window.getXChange();
+    m_window.getYChange();
+    m_window.getYScroll();
   }
 }
 
@@ -75,4 +101,15 @@ void Engine::switchScene(int index) {
     m_scene = std::make_unique<GeometryScene>(
         *m_assets, w, h, static_cast<GeometryEffect>(index - 5));
   }
+}
+
+void Engine::drawEngineUI() {
+  ImGui::Begin("Engine");
+  ImGui::Text("%.1f FPS", ImGui::GetIO().Framerate);
+  for (int i{}; i < kSceneCount; i++) {
+    if (ImGui::RadioButton(kSceneNames[i], m_sceneIndex == i))
+      switchScene(i);
+  }
+  ImGui::TextDisabled("Tab: switch camera / UI");
+  ImGui::End();
 }

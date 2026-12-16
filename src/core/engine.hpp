@@ -3,8 +3,11 @@
 #include "assets.hpp"
 #include "audio_engine.hpp"
 #include "camera.hpp"
+#include "imgui_layer.hpp"
 #include "scene.hpp"
 #include "window.hpp"
+
+#include <array>
 #include <memory>
 
 namespace {
@@ -19,13 +22,24 @@ public:
   void run();
 
 private:
-  static constexpr int kSceneCount{13};
+  static constexpr int kSceneCount{12};
+  static constexpr std::array<const char *, kSceneCount> kSceneNames{
+      "Deferred",    "Fire",      "Fountain",    "Smoke",
+      "Teapots",     "Wireframe", "Silhouette",  "Point Sprite",
+      "BezierCurve", "QuadTess",  "SurfaceTess", "DepthTess",
+  };
 
+  void setUiMode(bool on);
   void switchScene(int index);
+  void drawEngineUI();
+
   Window m_window;
   Camera m_cam;
   AudioEngine m_audioEngine;
+  std::unique_ptr<ImGuiLayer> m_ui;
   std::unique_ptr<Assets> m_assets;
   std::unique_ptr<Scene> m_scene;
   int m_sceneIndex{-1};
+  bool m_uiMode{false};
+  bool m_tabWasDown{false};
 };
