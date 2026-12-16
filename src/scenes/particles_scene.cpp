@@ -158,6 +158,10 @@ void ParticlesScene::render(const FrameContext &f) {
     break;
 
   case ParticleEffect::Wave:
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+
     m_waveProgram.use();
     m_waveProgram.setCameraUniforms(f.proj, f.view);
     m_waveProgram.setLightUniforms(f.view);
