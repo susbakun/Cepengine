@@ -20,12 +20,18 @@ uniform struct MaterialInfo {
 
 uniform struct LightInfo {
     vec4 Position; // view space
-    vec3 La; vec3 Ld; vec3 Ls;
+    vec3 La; 
+    vec3 Ld; 
+    vec3 Ls;
+    vec3 Atten;
 } Light;
 
 uniform struct SpotLightInfo {
     vec4 Position; // view space
-    vec3 La; vec3 Ld; vec3 Ls;
+    vec3 La; 
+    vec3 Ld; 
+    vec3 Ls;
+    vec3 Atten;
     vec3 Direction; // view space
     float Exponent;
     float Cutoff;
@@ -36,24 +42,33 @@ vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
     vec3 v = normalize(-pos);
 
     // Point light
-    vec3 s = normalize(Light.Position.xyz - pos);
+    vec3 toLight = Light.Position.xyz - pos;
+    vec3 s = normalize(toLight);
+    float d = length(toLight);
+    float att = 1.0 / (Light.Atten.x + Light.Atten.y * d + Light.Atten.z * d * d);
     vec3 h = normalize(v + s);
     float sDotN = max(dot(s, n), 0.0);
     vec3 color = Light.La * albedo;
-    if (sDotN > 0.0)
-        color += Light.Ld * albedo * sDotN
-               + Light.Ls * pow(max(dot(h, n), 0.0), shin);
+    if (sDotN > 0.0){
+        vec3 diff = Light.Ld * albedo * sDotN;
+        vec3 spec = Light.Ls * pow(max(dot(h, n), 0.0), shin);
+        color += att * (diff + spec);
+    }
 
     // Spot light
-    s = normalize(Spot.Position.xyz - pos);
+    toLight = Spot.Position.xyz - pos;
+    d = length(toLight);
+    s = normalize(toLight);
+    att = 1.0 / (Spot.Atten.x + Spot.Atten.y * d + Spot.Atten.z * d * d);
     h = normalize(v + s);
     float cosAng = dot(-s, normalize(Spot.Direction));
     color += Spot.La * albedo;
     if (acos(cosAng) < Spot.Cutoff) {
         sDotN = max(dot(s, n), 0.0);
         float scale = pow(cosAng, Spot.Exponent);
-        color += scale * (Spot.Ld * albedo * sDotN
-               + Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN);
+        vec3 diff = Spot.Ld * albedo * sDotN;
+        vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN;
+        color += att * scale * sf * (diff + spec);
     }
     return color;
 }
