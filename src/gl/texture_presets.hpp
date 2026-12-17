@@ -13,6 +13,7 @@ constexpr TextureDesc Skybox{
     .wrapT = GL_CLAMP_TO_EDGE,
     .wrapR = GL_CLAMP_TO_EDGE,
     .generateMipmaps = false,
+    .sRGB = true,
 };
 
 constexpr TextureDesc HDR{
