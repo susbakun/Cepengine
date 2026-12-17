@@ -9,6 +9,7 @@ struct LightProperties {
   glm::vec3 La; // ambient
   glm::vec3 Ld; // diffuse
   glm::vec3 Ls; // specular
+  glm::vec3 atten;
 };
 
 struct PointLight {
@@ -29,6 +30,7 @@ constexpr inline PointLight pLight{
         .La{0.1f, 0.1f, 0.1f},
         .Ld{0.8f, 0.8f, 0.8f},
         .Ls{1.5f, 1.5f, 1.5f},
+        .atten{1.0f, 0.0f, 0.0156f},
     },
 };
 
@@ -39,6 +41,7 @@ constexpr inline SpotLight spLight{
         .La{0.5f, 0.5f, 0.5f},
         .Ld{3.0f, 1.2f, 0.2f},
         .Ls{5.0f, 2.0f, 0.5f},
+        .atten{1.0f, 0.0f, 0.0156f},
     },
     .exponent = 50.0f,
     .cutoff = 0.2617994f, // 15 degrees in radians

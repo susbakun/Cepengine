@@ -313,10 +313,12 @@ void GLSLProgram::setLightConstants() {
   setUniform("Light.La", pLight.properties.La);
   setUniform("Light.Ld", pLight.properties.Ld);
   setUniform("Light.Ls", pLight.properties.Ls);
+  setUniform("Light.Atten", pLight.properties.atten);
 
   setUniform("Spot.La", spLight.properties.La);
   setUniform("Spot.Ld", spLight.properties.Ld);
   setUniform("Spot.Ls", spLight.properties.Ls);
+  setUniform("Spot.Atten", spLight.properties.atten);
   setUniform("Spot.Exponent", spLight.exponent);
   setUniform("Spot.Cutoff", spLight.cutoff);
 }
