@@ -29,6 +29,7 @@ private:
   std::vector<std::unique_ptr<Mesh>> m_meshList{};
   std::vector<std::unique_ptr<Texture>> m_textureList{};
   std::vector<std::unique_ptr<Texture>> m_normalMapList{};
+  std::vector<std::unique_ptr<Texture>> m_heightMapList{};
   std::vector<GLuint> meshToTex{};
   MeshDesc m_desc{};
 };

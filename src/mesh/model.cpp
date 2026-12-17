@@ -100,15 +100,26 @@ void Model::loadMaterials(const aiScene *scene) {
     if (material->GetTextureCount(aiTextureType_DIFFUSE)) {
       aiString path;
       if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS) {
-        std::string texturePath{std::format("assets/textures/{}", path.data)};
+        std::string texturePath{
+            std::format("assets/textures/diffuse/{}", path.data)};
         m_textureList[i] = std::make_unique<Texture>(texturePath);
       }
     }
     if (material->GetTextureCount(aiTextureType_HEIGHT)) {
       aiString path;
       if (material->GetTexture(aiTextureType_HEIGHT, 0, &path) == AI_SUCCESS) {
-        std::string texturePath{std::format("assets/textures/{}", path.data)};
+        std::string texturePath{
+            std::format("assets/textures/normal/{}", path.data)};
         m_normalMapList[i] = std::make_unique<Texture>(texturePath);
+      }
+    }
+    if (material->GetTextureCount(aiTextureType_DISPLACEMENT)) {
+      aiString path;
+      if (material->GetTexture(aiTextureType_DISPLACEMENT, 0, &path) ==
+          AI_SUCCESS) {
+        std::string texturePath{
+            std::format("assets/textures/height/{}", path.data)};
+        m_heightMapList[i] = std::make_unique<Texture>(texturePath);
       }
     }
   }
@@ -118,13 +129,18 @@ void Model::renderModel() const {
   for (std::size_t i{}; i < m_meshList.size(); i++) {
     GLuint materialIndex{meshToTex[i]};
 
-    if (materialIndex < m_normalMapList.size() &&
-        m_normalMapList[materialIndex]) {
-      m_normalMapList[materialIndex]->useTexture(GL_TEXTURE1);
-    }
-
     if (materialIndex < m_textureList.size() && m_textureList[materialIndex]) {
       m_textureList[materialIndex]->useTexture();
+    }
+
+    if (materialIndex < m_normalMapList.size() &&
+        m_normalMapList[materialIndex]) {
+      m_normalMapList[materialIndex]->useTexture(1);
+    }
+
+    if (materialIndex < m_heightMapList.size() &&
+        m_heightMapList[materialIndex]) {
+      m_heightMapList[materialIndex]->useTexture(2);
     }
 
     m_meshList[i]->renderMesh();
