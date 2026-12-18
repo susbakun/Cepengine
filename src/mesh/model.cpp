@@ -49,7 +49,12 @@ void Model::loadMesh(const aiMesh *mesh) {
 
   for (std::size_t i{}; i < mesh->mNumVertices; i++) {
     auto &position{mesh->mVertices[i]};
-    auto &normals{mesh->mNormals[i]};
+
+    glm::vec3 normals{0.0f, 1.0f, 0.0f};
+    if (mesh->HasNormals()) {
+      auto &aiNormals{mesh->mNormals[i]};
+      normals = glm::vec3{aiNormals.x, aiNormals.y, aiNormals.z};
+    }
 
     vertices.insert(vertices.end(), {position.x, position.y, position.z});
     vertices.insert(vertices.end(), {normals.x, normals.y, normals.z});
