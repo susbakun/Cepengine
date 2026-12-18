@@ -61,5 +61,9 @@ struct Assets {
   Assets()
       : teapot{"assets/models/teapot.obj", *this},
         dragon{"assets/models/dragon.obj", *this},
-        ogre{"assets/models/ogre.obj", *this, MeshPresets::Adjacency} {}
+        ogre{"assets/models/ogre.obj", *this, MeshPresets::Adjacency} {
+    teapot.setMaterialOverride(true);
+    dragon.setMaterialOverride(true);
+    ogre.setMaterialOverride(true);
+  }
 };

@@ -62,7 +62,6 @@ GeometryScene::GeometryScene(Assets &a, int width, int height,
   m_teapotMat.set("BaseTex", m_a.whiteTex);
   m_teapotMat.set("NormalMap", m_a.gnormalTex);
   m_teapotMat.set("HeightMap", m_a.whiteTex);
-  m_a.teapot.setMaterialOverride(true);
 
   m_pointMat.set("BaseTex", m_a.whiteTex);
 
@@ -72,7 +71,6 @@ GeometryScene::GeometryScene(Assets &a, int width, int height,
   m_ogreMat.set("BaseTex", m_a.ogre_t);
   m_ogreMat.set("NormalMap", m_a.ogre_n);
   m_ogreMat.set("HeightMap", m_a.ogre_h);
-  m_a.ogre.setMaterialOverride(true);
 }
 
 void GeometryScene::render(const FrameContext &f) {

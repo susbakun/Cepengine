@@ -9,7 +9,6 @@ DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
   m_teapotMat.set("BaseTex", a.whiteTex);
   m_teapotMat.set("NormalMap", a.gnormalTex);
   m_teapotMat.set("HeightMap", a.whiteTex);
-  a.teapot.setMaterialOverride(true);
 
   m_groundMat.set("Material.K", glm::vec3{0.21f});
   m_groundMat.set("Material.Shininess", 50.0f);
@@ -24,7 +23,6 @@ DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
   m_dragonMat.set("BaseTex", a.whiteTex);
   m_dragonMat.set("NormalMap", a.gnormalTex);
   m_dragonMat.set("HeightMap", a.whiteTex);
-  a.dragon.setMaterialOverride(true);
 
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
