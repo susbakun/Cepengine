@@ -27,6 +27,8 @@ Model::Model(const std::string &fileName, Assets &assets, const MeshDesc &desc)
     return;
   }
 
+  m_dir = std::filesystem::path(fileName).parent_path();
+
   loadNode(scene->mRootNode, scene);
   loadMaterials(scene);
 }
@@ -48,7 +50,6 @@ void Model::loadMesh(const aiMesh *mesh) {
   for (std::size_t i{}; i < mesh->mNumVertices; i++) {
     auto &position{mesh->mVertices[i]};
     auto &normals{mesh->mNormals[i]};
-    auto &tangents{mesh->mTangents[i]};
 
     vertices.insert(vertices.end(), {position.x, position.y, position.z});
     vertices.insert(vertices.end(), {normals.x, normals.y, normals.z});
@@ -105,8 +106,7 @@ void Model::loadMaterials(const aiScene *scene) {
     if (material->GetTextureCount(aiTextureType_DIFFUSE)) {
       aiString path;
       if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS) {
-        std::string texturePath{
-            std::format("assets/textures/diffuse/{}", path.data)};
+        std::string texturePath{resolve(m_dir, path.C_Str())};
         m_materialList[i]->set("BaseTex",
                                std::make_shared<Texture>(texturePath));
       }
@@ -117,8 +117,7 @@ void Model::loadMaterials(const aiScene *scene) {
     if (material->GetTextureCount(aiTextureType_HEIGHT)) {
       aiString path;
       if (material->GetTexture(aiTextureType_HEIGHT, 0, &path) == AI_SUCCESS) {
-        std::string texturePath{
-            std::format("assets/textures/normal/{}", path.data)};
+        std::string texturePath{resolve(m_dir, path.C_Str())};
         m_materialList[i]->set("NormalMap",
                                std::make_shared<Texture>(texturePath));
       }
@@ -130,8 +129,7 @@ void Model::loadMaterials(const aiScene *scene) {
       aiString path;
       if (material->GetTexture(aiTextureType_DISPLACEMENT, 0, &path) ==
           AI_SUCCESS) {
-        std::string texturePath{
-            std::format("assets/textures/height/{}", path.data)};
+        std::string texturePath{resolve(m_dir, path.C_Str())};
         m_materialList[i]->set("HeightMap",
                                std::make_shared<Texture>(texturePath));
       }

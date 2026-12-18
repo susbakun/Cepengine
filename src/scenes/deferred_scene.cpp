@@ -27,6 +27,8 @@ DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
        &m_teapotMat, teapotMatrix},
+      {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
+       payphoneMatrix},
       {[&a](GLSLProgram &shader) { a.ground.renderMesh(); }, &m_groundMat,
        groundMatrix},
   };

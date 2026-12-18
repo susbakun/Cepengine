@@ -16,6 +16,11 @@ const glm::mat4 groundMatrix{
                 glm::vec3{1.0f, 0.0f, 0.0f})};
 constexpr glm::mat4 dragonMatrix{
     glm::translate(glm::mat4{1.0f}, glm::vec3{-4.0f, 2.0f, -4.0f})};
+const glm::mat4 payphoneMatrix{
+    glm::translate(glm::mat4{1.0f}, glm::vec3{-8.0f, groundY, -2.0f}) *
+    glm::rotate(glm::mat4{1.0f}, glm::radians(90.0f),
+                glm::vec3{0.0f, 1.0f, 0.0f}) *
+    glm::scale(glm::mat4{1.0f}, glm::vec3{0.05f})};
 } // namespace
 
 class DeferredScene : public Scene {

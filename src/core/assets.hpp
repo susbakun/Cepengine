@@ -24,10 +24,6 @@ struct Assets {
   Mesh teapotPatches{getTeapotPatches()};
   Mesh plane{getPlane(10.0f, 10.0f, 200, 200)};
 
-  Model teapot;
-  Model dragon;
-  Model ogre;
-
   std::shared_ptr<Texture> whiteTex{std::make_shared<Texture>(
       "assets/textures/other/white.png", TexturePresets::Diffuse)};
 
@@ -58,10 +54,19 @@ struct Assets {
   std::shared_ptr<Texture> noiseTexture{std::make_shared<Texture>(
       NoiseTex::generate2DTex(200.0f, 0.5f, 512, 512, true))};
 
+  Model teapot;
+  Model dragon;
+  Model ogre;
+  Model payphone;
+
   Assets()
       : teapot{"assets/models/teapot.obj", *this},
         dragon{"assets/models/dragon.obj", *this},
-        ogre{"assets/models/ogre.obj", *this, MeshPresets::Adjacency} {
+        ogre{"assets/models/ogre.obj", *this, MeshPresets::Adjacency},
+        payphone{
+            "assets/models/payphone/payphone_obj.obj",
+            *this,
+        } {
     teapot.setMaterialOverride(true);
     dragon.setMaterialOverride(true);
     ogre.setMaterialOverride(true);
