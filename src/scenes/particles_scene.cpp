@@ -44,25 +44,25 @@ ParticlesScene::ParticlesScene(Assets &a, AudioEngine &audioEngine,
   m_waveProgram.setLightConstants();
 
   // Materials set
-  m_fireMat.set("BaseTex", &a.fireTex);
+  m_fireMat.set("BaseTex", a.fireTex);
 
-  m_fountainMat.set("BaseTex", &a.fountainTex);
+  m_fountainMat.set("BaseTex", a.fountainTex);
 
-  m_smokeMat.set("BaseTex", &a.smokeTex);
+  m_smokeMat.set("BaseTex", a.smokeTex);
 
   m_teapotInstanceMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_teapotInstanceMat.set("Material.Shininess", 128.0f);
   m_teapotInstanceMat.set("Material.Alpha", 1.0f);
-  m_teapotInstanceMat.set("BaseTex", &m_a.whiteTex);
-  m_teapotInstanceMat.set("NormalMap", &m_a.gnormalTex);
-  m_teapotInstanceMat.set("HeightMap", &m_a.whiteTex);
+  m_teapotInstanceMat.set("BaseTex", m_a.whiteTex);
+  m_teapotInstanceMat.set("NormalMap", m_a.gnormalTex);
+  m_teapotInstanceMat.set("HeightMap", m_a.whiteTex);
 
   m_waveMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_waveMat.set("Material.Shininess", 128.0f);
   m_waveMat.set("Material.Alpha", 1.0f);
-  m_waveMat.set("BaseTex", &m_a.whiteTex);
-  m_waveMat.set("NormalMap", &m_a.gnormalTex);
-  m_waveMat.set("HeightMap", &m_a.whiteTex);
+  m_waveMat.set("BaseTex", m_a.whiteTex);
+  m_waveMat.set("NormalMap", m_a.gnormalTex);
+  m_waveMat.set("HeightMap", m_a.whiteTex);
 
   // Audio
   if (effect == ParticleEffect::Fire) {
@@ -121,7 +121,7 @@ void ParticlesScene::render(const FrameContext &f) {
     m_fireRender.setCameraUniforms(f.proj, f.view);
     m_fireRender.setObjectUniforms(f.proj, f.view, emitterMatrix);
     m_fireMat.bind(m_fireRender);
-    m_fire.render(m_a.particleQuad);
+    m_fire.render(m_a.particleQuad, m_fireRender);
     checkGL("After fire render");
     break;
 
@@ -130,7 +130,7 @@ void ParticlesScene::render(const FrameContext &f) {
     m_fountainRender.setCameraUniforms(f.proj, f.view);
     m_fountainRender.setObjectUniforms(f.proj, f.view, emitterMatrix);
     m_fountainMat.bind(m_fountainRender);
-    m_fountain.render(m_a.particleQuad);
+    m_fountain.render(m_a.particleQuad, m_fountainRender);
     checkGL("After fountain render");
     break;
 
@@ -139,7 +139,7 @@ void ParticlesScene::render(const FrameContext &f) {
     m_smokeRender.setCameraUniforms(f.proj, f.view);
     m_smokeRender.setObjectUniforms(f.proj, f.view, emitterMatrix);
     m_smokeMat.bind(m_smokeRender);
-    m_smoke.render(m_a.particleQuad);
+    m_smoke.render(m_a.particleQuad, m_smokeRender);
     checkGL("After smoke render");
     break;
 
@@ -153,7 +153,7 @@ void ParticlesScene::render(const FrameContext &f) {
     m_teapotInstanceRender.setObjectUniforms(f.proj, f.view, emitterMatrix);
     m_teapotInstanceRender.setLightUniforms(f.view);
     m_teapotInstanceMat.bind(m_teapotInstanceRender);
-    m_teapotInstance.render(m_a.teapot);
+    m_teapotInstance.render(m_a.teapot, m_teapotInstanceRender);
     checkGL("After teapot render");
     break;
 

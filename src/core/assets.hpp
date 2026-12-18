@@ -24,27 +24,42 @@ struct Assets {
   Mesh teapotPatches{getTeapotPatches()};
   Mesh plane{getPlane(10.0f, 10.0f, 200, 200)};
 
-  Model teapot{"assets/models/teapot.obj"};
-  Model dragon{"assets/models/dragon.obj"};
-  Model ogre{"assets/models/ogre.obj", MeshPresets::Adjacency};
+  Model teapot;
+  Model dragon;
+  Model ogre;
 
-  Texture whiteTex{"assets/textures/other/white.png", TexturePresets::Diffuse};
-  Texture gnormalTex{"assets/textures/normal/general_normal.png",
-                     TexturePresets::Data};
+  std::shared_ptr<Texture> whiteTex{std::make_shared<Texture>(
+      "assets/textures/other/white.png", TexturePresets::Diffuse)};
 
-  Texture fireTex{"assets/textures/diffuse/fire.png", TexturePresets::Diffuse};
-  Texture fountainTex{"assets/textures/diffuse/bluewater.png",
-                      TexturePresets::Diffuse};
-  Texture smokeTex{"assets/textures/diffuse/smoke.png",
-                   TexturePresets::Diffuse};
-  Texture flower{"assets/textures/diffuse/flower.png", TexturePresets::Diffuse};
+  std::shared_ptr<Texture> gnormalTex{std::make_shared<Texture>(
+      "assets/textures/normal/general_normal.png", TexturePresets::Data)};
 
-  Texture ogre_t{"assets/textures/diffuse/ogre_diffuse.png",
-                 TexturePresets::Diffuse};
-  Texture ogre_n{"assets/textures/normal/ogre_normalmap.png",
-                 TexturePresets::Data};
-  Texture ogre_h{"assets/textures/height/ogre_heightmap.png",
-                 TexturePresets::Data};
+  std::shared_ptr<Texture> fireTex{std::make_shared<Texture>(
+      "assets/textures/diffuse/fire.png", TexturePresets::Diffuse)};
 
-  Texture noiseTexture{NoiseTex::generate2DTex(200.0f, 0.5f, 512, 512, true)};
+  std::shared_ptr<Texture> fountainTex{std::make_shared<Texture>(
+      "assets/textures/diffuse/bluewater.png", TexturePresets::Diffuse)};
+
+  std::shared_ptr<Texture> smokeTex{std::make_shared<Texture>(
+      "assets/textures/diffuse/smoke.png", TexturePresets::Diffuse)};
+
+  std::shared_ptr<Texture> flower{std::make_shared<Texture>(
+      "assets/textures/diffuse/flower.png", TexturePresets::Diffuse)};
+
+  std::shared_ptr<Texture> ogre_t{std::make_shared<Texture>(
+      "assets/textures/diffuse/ogre_diffuse.png", TexturePresets::Diffuse)};
+
+  std::shared_ptr<Texture> ogre_n{std::make_shared<Texture>(
+      "assets/textures/normal/ogre_normalmap.png", TexturePresets::Data)};
+
+  std::shared_ptr<Texture> ogre_h{std::make_shared<Texture>(
+      "assets/textures/height/ogre_heightmap.png", TexturePresets::Data)};
+
+  std::shared_ptr<Texture> noiseTexture{std::make_shared<Texture>(
+      NoiseTex::generate2DTex(200.0f, 0.5f, 512, 512, true))};
+
+  Assets()
+      : teapot{"assets/models/teapot.obj", *this},
+        dragon{"assets/models/dragon.obj", *this},
+        ogre{"assets/models/ogre.obj", *this, MeshPresets::Adjacency} {}
 };

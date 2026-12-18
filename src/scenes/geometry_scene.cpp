@@ -59,18 +59,20 @@ GeometryScene::GeometryScene(Assets &a, int width, int height,
   m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_teapotMat.set("Material.Shininess", 128.0f);
   m_teapotMat.set("Material.Alpha", 1.0f);
-  m_teapotMat.set("BaseTex", &a.whiteTex);
-  m_teapotMat.set("NormalMap", &a.gnormalTex);
-  m_teapotMat.set("HeightMap", &a.whiteTex);
+  m_teapotMat.set("BaseTex", m_a.whiteTex);
+  m_teapotMat.set("NormalMap", m_a.gnormalTex);
+  m_teapotMat.set("HeightMap", m_a.whiteTex);
+  m_a.teapot.setMaterialOverride(true);
 
-  m_pointMat.set("BaseTex", &a.whiteTex);
+  m_pointMat.set("BaseTex", m_a.whiteTex);
 
   m_ogreMat.set("Material.K", glm::vec3{0.2f});
   m_ogreMat.set("Material.Shininess", 80.0f);
   m_ogreMat.set("Material.Alpha", 0.4f);
-  m_ogreMat.set("BaseTex", &a.ogre_t);
-  m_ogreMat.set("NormalMap", &a.ogre_n);
-  m_ogreMat.set("HeightMap", &a.ogre_h);
+  m_ogreMat.set("BaseTex", m_a.ogre_t);
+  m_ogreMat.set("NormalMap", m_a.ogre_n);
+  m_ogreMat.set("HeightMap", m_a.ogre_h);
+  m_a.ogre.setMaterialOverride(true);
 }
 
 void GeometryScene::render(const FrameContext &f) {
@@ -99,7 +101,7 @@ void GeometryScene::render(const FrameContext &f) {
     m_wireframe.setObjectUniforms(f.proj, f.view, model);
     m_wireframe.setLightUniforms(f.view);
     m_teapotMat.bind(m_wireframe);
-    m_a.teapot.renderModel();
+    m_a.teapot.renderModel(m_wireframe);
     checkGL("After wireframe render");
     break;
 
@@ -109,7 +111,7 @@ void GeometryScene::render(const FrameContext &f) {
     m_silhouette.setObjectUniforms(f.proj, f.view, model);
     m_silhouette.setLightUniforms(f.view);
     m_ogreMat.bind(m_silhouette);
-    m_a.ogre.renderModel();
+    m_a.ogre.renderModel(m_silhouette);
     checkGL("After silhouette render");
     break;
 

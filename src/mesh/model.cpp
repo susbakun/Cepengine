@@ -1,5 +1,8 @@
 #include "model.hpp"
+#include "assets.hpp"
 #include "check.hpp"
+#include "glslprogram.hpp"
+#include "material.hpp"
 #include "mesh.hpp"
 #include "mesh_helpers.hpp"
 #include "texture.hpp"
@@ -10,7 +13,8 @@
 
 #include <glm/glm.hpp>
 
-Model::Model(const std::string &fileName, const MeshDesc &desc) : m_desc{desc} {
+Model::Model(const std::string &fileName, Assets &assets, const MeshDesc &desc)
+    : m_a{assets}, m_desc{desc} {
   Assimp::Importer importer;
   const aiScene *scene{
       importer.ReadFile(fileName, aiProcess_Triangulate | aiProcess_FlipUVs |
@@ -91,10 +95,11 @@ void Model::loadMesh(const aiMesh *mesh) {
 }
 
 void Model::loadMaterials(const aiScene *scene) {
-  m_textureList.reserve(scene->mNumMaterials);
-  m_normalMapList.resize(scene->mNumMaterials);
+  m_materialList.resize(scene->mNumMaterials);
 
   for (std::size_t i{}; i < scene->mNumMaterials; i++) {
+    m_materialList[i] = std::make_unique<Material>();
+
     const aiMaterial *material{scene->mMaterials[i]};
 
     if (material->GetTextureCount(aiTextureType_DIFFUSE)) {
@@ -102,45 +107,64 @@ void Model::loadMaterials(const aiScene *scene) {
       if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS) {
         std::string texturePath{
             std::format("assets/textures/diffuse/{}", path.data)};
-        m_textureList[i] = std::make_unique<Texture>(texturePath);
+        m_materialList[i]->set("BaseTex",
+                               std::make_shared<Texture>(texturePath));
       }
+    } else {
+      m_materialList[i]->set("BaseTex", m_a.whiteTex);
     }
+
     if (material->GetTextureCount(aiTextureType_HEIGHT)) {
       aiString path;
       if (material->GetTexture(aiTextureType_HEIGHT, 0, &path) == AI_SUCCESS) {
         std::string texturePath{
             std::format("assets/textures/normal/{}", path.data)};
-        m_normalMapList[i] = std::make_unique<Texture>(texturePath);
+        m_materialList[i]->set("NormalMap",
+                               std::make_shared<Texture>(texturePath));
       }
+    } else {
+      m_materialList[i]->set("NormalMap", m_a.gnormalTex);
     }
+
     if (material->GetTextureCount(aiTextureType_DISPLACEMENT)) {
       aiString path;
       if (material->GetTexture(aiTextureType_DISPLACEMENT, 0, &path) ==
           AI_SUCCESS) {
         std::string texturePath{
             std::format("assets/textures/height/{}", path.data)};
-        m_heightMapList[i] = std::make_unique<Texture>(texturePath);
+        m_materialList[i]->set("HeightMap",
+                               std::make_shared<Texture>(texturePath));
       }
+    } else {
+      m_materialList[i]->set("HeightMap", m_a.whiteTex);
     }
+
+    aiColor3D diffuse{1.0f, 1.0f, 1.0f};
+    aiColor3D specular{1.0f, 1.0f, 1.0f};
+    float opacity{1.0f};
+    float shininess{32.0f};
+
+    material->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse);
+    material->Get(AI_MATKEY_OPACITY, opacity);
+    material->Get(AI_MATKEY_SHININESS, shininess);
+
+    m_materialList[i]->set("Material.K",
+                           glm::vec3{diffuse.r, diffuse.g, diffuse.b});
+    m_materialList[i]->set("Material.Alpha", opacity);
+    m_materialList[i]->set("Material.Shininess", shininess);
   }
 }
 
-void Model::renderModel() const {
+void Model::setMaterialOverride(bool status) { m_materialOverriden = status; }
+
+void Model::renderModel(GLSLProgram &shader) const {
   for (std::size_t i{}; i < m_meshList.size(); i++) {
-    GLuint materialIndex{meshToTex[i]};
+    const GLuint materialIndex = meshToTex[i];
 
-    if (materialIndex < m_textureList.size() && m_textureList[materialIndex]) {
-      m_textureList[materialIndex]->useTexture();
-    }
-
-    if (materialIndex < m_normalMapList.size() &&
-        m_normalMapList[materialIndex]) {
-      m_normalMapList[materialIndex]->useTexture(1);
-    }
-
-    if (materialIndex < m_heightMapList.size() &&
-        m_heightMapList[materialIndex]) {
-      m_heightMapList[materialIndex]->useTexture(2);
+    if (!m_materialOverriden) {
+      if (materialIndex < m_materialList.size()) {
+        m_materialList[materialIndex].get()->bind(shader);
+      }
     }
 
     m_meshList[i]->renderMesh();
@@ -153,19 +177,16 @@ void Model::attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
     mesh->attachInstanceBuffer(location, components, vbo, divisor);
 }
 
-void Model::renderInstanced(GLsizei instances) const {
+void Model::renderInstanced(GLsizei instances, GLSLProgram &shader) const {
   for (std::size_t i{}; i < m_meshList.size(); i++) {
-    GLuint materialIndex{meshToTex[i]};
+    const GLuint materialIndex = meshToTex[i];
 
-    if (materialIndex < m_normalMapList.size() &&
-        m_normalMapList[materialIndex]) {
-      m_normalMapList[materialIndex]->useTexture(GL_TEXTURE1);
+    if (!m_materialOverriden) {
+      if (materialIndex < m_materialList.size()) {
+        m_materialList[materialIndex].get()->bind(shader);
+      }
     }
 
-    if (materialIndex < m_textureList.size() && m_textureList[materialIndex]) {
-      m_textureList[materialIndex]->useTexture();
-    }
-
-    m_meshList[i]->renderInstanced(instances);
+    m_meshList[i]->renderInstanced(instances, shader);
   }
 }

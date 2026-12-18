@@ -13,7 +13,7 @@
 #include <vector>
 
 struct Drawable {
-  std::function<void()> draw;
+  std::function<void(GLSLProgram &shader)> draw;
   Material *material;
   glm::mat4 transform;
 };

@@ -94,6 +94,10 @@ void Mesh::renderInstanced(GLsizei instances) const {
   glBindVertexArray(m_vao);
   glDrawElementsInstanced(m_desc.drawMode, m_indexCount, GL_UNSIGNED_INT,
                           nullptr, instances);
+  glBindVertexArray(0);
+}
+void Mesh::renderInstanced(GLsizei instances, GLSLProgram &) const {
+  renderInstanced(instances);
 }
 
 void Mesh::clearMesh() {

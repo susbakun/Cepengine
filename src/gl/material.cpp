@@ -1,5 +1,7 @@
 #include "material.hpp"
 #include "glslprogram.hpp"
+#include "texture.hpp"
+#include <memory>
 
 void Material::set(const std::string &name, const glm::vec3 &v) {
   m_vec3s[name] = v;
@@ -7,7 +9,7 @@ void Material::set(const std::string &name, const glm::vec3 &v) {
 
 void Material::set(const std::string &name, float v) { m_floats[name] = v; }
 
-void Material::set(const std::string &name, Texture *t) {
+void Material::set(const std::string &name, std::shared_ptr<Texture> t) {
   m_textures[name] = t;
 }
 

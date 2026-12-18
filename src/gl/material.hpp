@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 #include <map>
+#include <memory>
 #include <string>
 
 class GLSLProgram;
@@ -14,12 +15,12 @@ public:
 
   void set(const std::string &name, const glm::vec3 &v);
   void set(const std::string &name, float v);
-  void set(const std::string &name, Texture *t);
+  void set(const std::string &name, std::shared_ptr<Texture> t);
 
   void bind(GLSLProgram &shader) const;
 
 private:
   std::map<std::string, glm::vec3> m_vec3s{};
   std::map<std::string, float> m_floats{};
-  std::map<std::string, Texture *> m_textures{};
+  std::map<std::string, std::shared_ptr<Texture>> m_textures{};
 };

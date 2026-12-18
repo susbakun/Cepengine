@@ -7,29 +7,35 @@
 #include <string>
 #include <vector>
 
+#include "material.hpp"
 #include "mesh.hpp"
 #include "mesh_desc.hpp"
-#include "texture.hpp"
+
+struct Assets;
+class GLSLProgram;
 
 class Model {
 public:
-  Model(const std::string &fileName,
+  Model(const std::string &fileName, Assets &assets,
         const MeshDesc &desc = MeshPresets::Surface);
-  void renderModel() const;
+  void renderModel(GLSLProgram &shader) const;
 
   void attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
                             GLuint divisor);
-  void renderInstanced(GLsizei instances) const;
+  void renderInstanced(GLsizei instances, GLSLProgram &shader) const;
+
+  void setMaterialOverride(bool status);
 
 private:
+  Assets &m_a;
+
   void loadNode(const aiNode *node, const aiScene *scene);
   void loadMesh(const aiMesh *mesh);
   void loadMaterials(const aiScene *scene);
 
   std::vector<std::unique_ptr<Mesh>> m_meshList{};
-  std::vector<std::unique_ptr<Texture>> m_textureList{};
-  std::vector<std::unique_ptr<Texture>> m_normalMapList{};
-  std::vector<std::unique_ptr<Texture>> m_heightMapList{};
+  std::vector<std::unique_ptr<Material>> m_materialList{};
   std::vector<GLuint> meshToTex{};
   MeshDesc m_desc{};
+  bool m_materialOverriden{false};
 };

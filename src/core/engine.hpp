@@ -31,7 +31,7 @@ private:
   Camera m_cam;
   AudioEngine m_audioEngine;
   std::unique_ptr<ImGuiLayer> m_ui;
-  std::unique_ptr<Assets> m_assets;
+  std::unique_ptr<Assets> m_assets{};
   std::unique_ptr<Scene> m_scene;
   int m_sceneIndex{-1};
   bool m_uiMode{false};

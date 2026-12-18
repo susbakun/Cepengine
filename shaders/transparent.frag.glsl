@@ -68,7 +68,7 @@ vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
         float scale = pow(cosAng, Spot.Exponent);
         vec3 diff = Spot.Ld * albedo * sDotN;
         vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN;
-        color += att * scale * sf * (diff + spec);
+        color += att * scale * (diff + spec);
     }
     return color;
 }

@@ -7,13 +7,15 @@
 
 struct ParticleData;
 class Model;
+class GLSLProgram;
 
 template <typename T>
-concept InstancedGeometry = requires(T &g, GLuint loc, GLint comps, GLuint vbo,
-                                     GLuint divisor, GLsizei count) {
-  g.attachInstanceBuffer(loc, comps, vbo, divisor);
-  g.renderInstanced(count);
-};
+concept InstancedGeometry =
+    requires(T &g, GLuint loc, GLint comps, GLuint vbo, GLuint divisor,
+             GLsizei count, GLSLProgram &shader) {
+      g.attachInstanceBuffer(loc, comps, vbo, divisor);
+      g.renderInstanced(count, shader);
+    };
 
 class ParticleSystem {
 public:
@@ -25,11 +27,12 @@ public:
   void update();
 
   // Draw one instance of `geometry` per particle: a quad, a Model, any Mesh
-  template <InstancedGeometry G> void render(G &geometry) const {
+  template <InstancedGeometry G>
+  void render(G &geometry, GLSLProgram &shader) const {
     geometry.attachInstanceBuffer(kPositionLoc, 3, m_pos[m_read], 1);
     geometry.attachInstanceBuffer(kAgeLoc, 1, m_age[m_read], 1);
     geometry.attachInstanceBuffer(kRotationLoc, 2, m_rot[m_read], 1);
-    geometry.renderInstanced(m_count);
+    geometry.renderInstanced(m_count, shader);
   }
 
 private:

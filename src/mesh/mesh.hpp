@@ -4,6 +4,9 @@
 #include <glad/gl.h>
 #include <vector>
 
+class Material;
+class GLSLProgram;
+
 constexpr int vertexStride = 12; // floats per vertex;
 
 class Mesh {
@@ -23,6 +26,7 @@ public:
   void renderMesh() const;
   void renderMeshViaArrayBuffer() const;
   void renderInstanced(GLsizei instances) const;
+  void renderInstanced(GLsizei instances, GLSLProgram &) const;
 
   void clearMesh();
 
