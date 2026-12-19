@@ -38,5 +38,5 @@ DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
 }
 
 void DeferredScene::render(const FrameContext &f) {
-  m_renderer.render(f, m_opaque, {}, {});
+  m_renderer.render(f, m_opaque, {}, m_transparent);
 }

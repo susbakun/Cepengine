@@ -91,6 +91,10 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_transparentProgram.setLightConstants();
   m_transparentProgram.setUniform("BaseTex", 0);
   m_transparentProgram.setUniform("NormalMap", 1);
+  m_transparentProgram.setUniform("ShadowMap", 4);
+  m_transparentProgram.setUniform("OffsetTex", 5);
+  m_transparentProgram.setUniform("PointShadowMap", 6);
+  m_transparentProgram.setUniform("Radius", 8.0f / 2048.0f); // same as lighting
 
   m_compositeProgram.use();
   m_compositeProgram.setUniform("AccumTex", 0);
@@ -269,6 +273,9 @@ void DeferredRenderer::transparencyPass(
   m_transparentProgram.use();
   m_transparentProgram.setCameraUniforms(f.proj, f.view);
   m_transparentProgram.setLightUniforms(f.view);
+  spotShadowFBO.bindDepthTexture(4);
+  m_offsetTex.useTexture(5);
+  pointShadowFBO.bindDepthTexture(6);
   for (const auto &d : transparent) {
     m_transparentProgram.setObjectUniforms(f.proj, f.view, d.transform);
     if (d.material)
