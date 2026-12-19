@@ -44,13 +44,16 @@ void Engine::run() {
     }
 
     const FrameContext frame{
-        m_cam.calculateProjectionMatrix(m_window.getBufferWidth(),
-                                        m_window.getBufferHeight()),
-        m_cam.calculateViewMatrix(),
-        dt,
-        static_cast<float>(now),
-        m_window.getBufferWidth(),
-        m_window.getBufferHeight()};
+        .cc = {.proj = m_cam.calculateProjectionMatrix(
+                   m_window.getBufferWidth(), m_window.getBufferHeight()),
+               .view = m_cam.calculateViewMatrix(),
+               .pos = m_cam.getCameraPosition(),
+               .front = m_cam.getCameraDirection(),
+               .up = m_cam.getCameraUp()},
+        .dt = dt,
+        .time = static_cast<float>(now),
+        .width = m_window.getBufferWidth(),
+        .height = m_window.getBufferHeight()};
 
     m_audioEngine.setListener(m_cam.getCameraPosition(),
                               m_cam.getCameraDirection(), m_cam.getCameraUp());

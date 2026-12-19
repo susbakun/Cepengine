@@ -95,9 +95,9 @@ void GeometryScene::render(const FrameContext &f) {
   switch (m_effect) {
   case GeometryEffect::Wireframe:
     m_wireframe.use();
-    m_wireframe.setCameraUniforms(f.proj, f.view);
-    m_wireframe.setObjectUniforms(f.proj, f.view, model);
-    m_wireframe.setLightUniforms(f.view);
+    m_wireframe.setCameraUniforms(f.cc.proj, f.cc.view);
+    m_wireframe.setObjectUniforms(f.cc.proj, f.cc.view, model);
+    m_wireframe.setLightUniforms(f.cc.view);
     m_teapotMat.bind(m_wireframe);
     m_a.teapot.renderModel(m_wireframe);
     checkGL("After wireframe render");
@@ -105,9 +105,9 @@ void GeometryScene::render(const FrameContext &f) {
 
   case GeometryEffect::Silhouette:
     m_silhouette.use();
-    m_silhouette.setCameraUniforms(f.proj, f.view);
-    m_silhouette.setObjectUniforms(f.proj, f.view, model);
-    m_silhouette.setLightUniforms(f.view);
+    m_silhouette.setCameraUniforms(f.cc.proj, f.cc.view);
+    m_silhouette.setObjectUniforms(f.cc.proj, f.cc.view, model);
+    m_silhouette.setLightUniforms(f.cc.view);
     m_ogreMat.bind(m_silhouette);
     m_a.ogre.renderModel(m_silhouette);
     checkGL("After silhouette render");
@@ -115,8 +115,8 @@ void GeometryScene::render(const FrameContext &f) {
 
   case GeometryEffect::PointSprite:
     m_pointSprite.use();
-    m_pointSprite.setCameraUniforms(f.proj, f.view);
-    m_pointSprite.setObjectUniforms(f.proj, f.view, model);
+    m_pointSprite.setCameraUniforms(f.cc.proj, f.cc.view);
+    m_pointSprite.setObjectUniforms(f.cc.proj, f.cc.view, model);
     m_pointMat.bind(m_pointSprite);
     m_a.point.renderMesh();
     checkGL("After point sprite render");
@@ -124,25 +124,25 @@ void GeometryScene::render(const FrameContext &f) {
 
   case GeometryEffect::BezierCurve:
     m_bezCurve.use();
-    m_bezCurve.setCameraUniforms(f.proj, f.view);
-    m_bezCurve.setObjectUniforms(f.proj, f.view, model);
+    m_bezCurve.setCameraUniforms(f.cc.proj, f.cc.view);
+    m_bezCurve.setObjectUniforms(f.cc.proj, f.cc.view, model);
     m_a.curve.renderMesh();
     checkGL("After Bezier curve render");
     break;
 
   case GeometryEffect::QuadTess:
     m_quadTess.use();
-    m_quadTess.setCameraUniforms(f.proj, f.view);
-    m_quadTess.setObjectUniforms(f.proj, f.view, model);
+    m_quadTess.setCameraUniforms(f.cc.proj, f.cc.view);
+    m_quadTess.setObjectUniforms(f.cc.proj, f.cc.view, model);
     m_a.quadPatch.renderMesh();
     checkGL("After quad tessellation render");
     break;
 
   case GeometryEffect::SurfaceTess:
     m_surfaceTess.use();
-    m_surfaceTess.setCameraUniforms(f.proj, f.view);
-    m_surfaceTess.setObjectUniforms(f.proj, f.view, patchModel);
-    m_surfaceTess.setLightUniforms(f.view);
+    m_surfaceTess.setCameraUniforms(f.cc.proj, f.cc.view);
+    m_surfaceTess.setObjectUniforms(f.cc.proj, f.cc.view, patchModel);
+    m_surfaceTess.setLightUniforms(f.cc.view);
     m_teapotMat.bind(m_surfaceTess);
     m_a.teapotPatches.renderMesh();
     checkGL("After surface tessellation render");
@@ -150,9 +150,9 @@ void GeometryScene::render(const FrameContext &f) {
 
   case GeometryEffect::DepthTess:
     m_depthTess.use();
-    m_depthTess.setCameraUniforms(f.proj, f.view);
-    m_depthTess.setObjectUniforms(f.proj, f.view, patchModel);
-    m_depthTess.setLightUniforms(f.view);
+    m_depthTess.setCameraUniforms(f.cc.proj, f.cc.view);
+    m_depthTess.setObjectUniforms(f.cc.proj, f.cc.view, patchModel);
+    m_depthTess.setLightUniforms(f.cc.view);
     m_teapotMat.bind(m_depthTess);
     m_a.teapotPatches.renderMesh();
     checkGL("After depth tessellation render");

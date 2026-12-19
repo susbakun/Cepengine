@@ -7,7 +7,7 @@
 
 DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets,
                                    Camera &cam)
-    : m_width{width}, m_height{height}, m_a{assets}, m_cam{cam},
+    : m_width{width}, m_height{height}, m_a{assets},
       hdrFBO{width, height, {TexturePresets::HDR}},
       brightPassFBO{width, height, {TexturePresets::HDR}},
       horizontalBlurFBO{width, height, {TexturePresets::HDR}},
@@ -135,7 +135,7 @@ void DeferredRenderer::render(const FrameContext &f,
   skyPass(f);
   geometryPass(f, opaque);
   ssaoPass(f);
-  shadowPass(opaque);
+  shadowPass(opaque, f);
   lightingPass(f);
 
   if (forward) {
@@ -161,7 +161,8 @@ void DeferredRenderer::skyPass(const FrameContext &f) {
   glEnable(GL_CULL_FACE);
   glCullFace(GL_BACK);
   m_skyboxProgram.use();
-  m_skyboxProgram.setUniform("MVP", f.proj * glm::mat4(glm::mat3(f.view)));
+  m_skyboxProgram.setUniform("MVP",
+                             f.cc.proj * glm::mat4(glm::mat3(f.cc.view)));
   m_skybox.bind_cubemap();
   m_skybox.m_mesh->renderMesh();
   checkGL("After skybox render");
@@ -176,9 +177,9 @@ void DeferredRenderer::geometryPass(const FrameContext &f,
   glEnable(GL_CULL_FACE);
   glCullFace(GL_BACK);
   m_gbufferProgram.use();
-  m_gbufferProgram.setCameraUniforms(f.proj, f.view);
+  m_gbufferProgram.setCameraUniforms(f.cc.proj, f.cc.view);
   for (const auto &d : opaque) {
-    m_gbufferProgram.setObjectUniforms(f.proj, f.view, d.transform);
+    m_gbufferProgram.setObjectUniforms(f.cc.proj, f.cc.view, d.transform);
     if (d.material)
       d.material->bind(m_gbufferProgram);
     d.draw(m_gbufferProgram);
@@ -193,7 +194,7 @@ void DeferredRenderer::ssaoPass(const FrameContext &f) {
   ssaoFBO.use();
   glClear(GL_COLOR_BUFFER_BIT);
   m_ssaoProgram.use();
-  m_ssaoProgram.setCameraUniforms(f.proj, f.view);
+  m_ssaoProgram.setCameraUniforms(f.cc.proj, f.cc.view);
   gbuffer.bindPosition(0);
   gbuffer.bindNormal(1);
   m_noiseTex.useTexture(2);
@@ -208,7 +209,8 @@ void DeferredRenderer::ssaoPass(const FrameContext &f) {
   checkGL("after ssao blur");
 }
 
-void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque) {
+void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
+                                  const FrameContext &f) {
   glEnable(GL_DEPTH_TEST);
   glDepthMask(GL_TRUE);
   glEnable(GL_CULL_FACE);
@@ -218,8 +220,8 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque) {
   spotShadowFBO.use();
   glClear(GL_DEPTH_BUFFER_BIT);
   for (const auto &d : opaque) {
-    m_shadowProgram.setShadowUniforms(
-        SceneLights::spotViewProj(m_cam.getCameraUp()), d.transform);
+    m_shadowProgram.setShadowUniforms(SceneLights::spotViewProj(f.cc.up),
+                                      d.transform);
     d.draw(m_shadowProgram);
   }
   checkGL("After spot shadow pass");
@@ -243,7 +245,7 @@ void DeferredRenderer::lightingPass(const FrameContext &f) {
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
   m_lightingProgram.use();
-  m_lightingProgram.setLightUniforms(f.view);
+  m_lightingProgram.setLightUniforms(f.cc.view);
   gbuffer.bindPosition(0);
   gbuffer.bindNormal(1);
   gbuffer.bindAlbedo(2);
@@ -273,13 +275,13 @@ void DeferredRenderer::transparencyPass(
   glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
 
   m_transparentProgram.use();
-  m_transparentProgram.setCameraUniforms(f.proj, f.view);
-  m_transparentProgram.setLightUniforms(f.view);
+  m_transparentProgram.setCameraUniforms(f.cc.proj, f.cc.view);
+  m_transparentProgram.setLightUniforms(f.cc.view);
   spotShadowFBO.bindDepthTexture(4);
   m_offsetTex.useTexture(5);
   pointShadowFBO.bindDepthTexture(6);
   for (const auto &d : transparent) {
-    m_transparentProgram.setObjectUniforms(f.proj, f.view, d.transform);
+    m_transparentProgram.setObjectUniforms(f.cc.proj, f.cc.view, d.transform);
     if (d.material)
       d.material->bind(m_transparentProgram);
     d.draw(m_transparentProgram);

@@ -32,12 +32,11 @@ public:
 private:
   Assets &m_a;
   int m_width, m_height;
-  Camera &m_cam;
 
   void skyPass(const FrameContext &);
   void geometryPass(const FrameContext &, const std::vector<Drawable> &);
   void ssaoPass(const FrameContext &);
-  void shadowPass(const std::vector<Drawable> &opaque);
+  void shadowPass(const std::vector<Drawable> &opaque, const FrameContext &);
   void lightingPass(const FrameContext &);
   void transparencyPass(const FrameContext &,
                         const std::vector<Drawable> &opaque);
