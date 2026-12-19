@@ -5,6 +5,7 @@
 #include "camera.hpp"
 #include "imgui_layer.hpp"
 #include "scene.hpp"
+#include "sound.hpp"
 #include "window.hpp"
 
 #include <array>
@@ -36,6 +37,7 @@ private:
   std::unique_ptr<ImGuiLayer> m_ui;
   std::unique_ptr<Assets> m_assets{};
   std::unique_ptr<Scene> m_scene;
+  std::unique_ptr<Sound> m_sound;
   int m_sceneIndex{-1};
   bool m_uiMode{false};
   bool m_tabWasDown{false};

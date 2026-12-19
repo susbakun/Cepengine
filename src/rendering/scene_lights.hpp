@@ -39,7 +39,7 @@ inline SpotLight spLight{
     .pos{0.0f, 1.0f, 2.0f},
     .target{0.0f, 0.0f, -1.0f},
     .properties{
-        .La{0.5f, 0.5f, 0.5f},
+        .La{0.1f, 0.1f, 0.1f},
         .Ld{3.0f, 3.0f, 3.0f},
         .Ls{5.0f, 5.0f, 5.0f},
         .atten{1.0f, 0.0f, 0.0156f},

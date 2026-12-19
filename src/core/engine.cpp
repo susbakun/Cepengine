@@ -16,7 +16,9 @@ Engine::Engine()
             0.0f,
             45.0f,
             3.5f,
-            1.0f} {
+            1.0f},
+      m_sound{std::make_unique<Sound>(
+          m_audioEngine, "assets/audio/flashlight_click.mp3", Sound::None)} {
   m_window.initilize();
   m_ui = std::make_unique<ImGuiLayer>(&m_window.getWindow());
   m_assets = std::make_unique<Assets>();
@@ -74,6 +76,7 @@ void Engine::processInput(GLfloat dt) {
 
   if (isKeyPressed(GLFW_KEY_F)) {
     SceneLights::spLight.isEnabled = !SceneLights::spLight.isEnabled;
+    m_sound->play();
   }
 }
 
