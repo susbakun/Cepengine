@@ -3,8 +3,7 @@
 class GLSLProgram;
 class Camera;
 
-DeferredScene::DeferredScene(Assets &a, int w, int h, Camera &cam)
-    : m_renderer{w, h, a, cam} {
+DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
   m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_teapotMat.set("Material.Shininess", 128.0f);
   m_teapotMat.set("Material.Alpha", 1.0f);

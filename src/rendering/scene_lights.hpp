@@ -22,6 +22,7 @@ struct SpotLight {
   const LightProperties properties;
   const float exponent;
   const float cutoff; // radians
+  bool isEnabled;
 };
 
 constexpr inline PointLight pLight{
@@ -45,6 +46,7 @@ inline SpotLight spLight{
     },
     .exponent = 50.0f,
     .cutoff = 0.2617994f, // 15 degrees in radians
+    .isEnabled = true,
 };
 
 inline const glm::mat4 spotViewProj(const glm::vec3 &up) {

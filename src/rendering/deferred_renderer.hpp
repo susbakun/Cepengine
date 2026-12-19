@@ -1,7 +1,6 @@
 #pragma once
 
 #include "assets.hpp"
-#include "camera.hpp"
 #include "frame_context.hpp"
 #include "framebuffer.hpp"
 #include "gbuffer.hpp"
@@ -24,7 +23,7 @@ constexpr int kernelSize{64};
 
 class DeferredRenderer {
 public:
-  DeferredRenderer(int width, int height, Assets &assets, Camera &cam);
+  DeferredRenderer(int width, int height, Assets &assets);
   void render(const FrameContext &f, const std::vector<Drawable> &opaque,
               const std::function<void()> &forward = {},
               const std::vector<Drawable> &transparent = {});

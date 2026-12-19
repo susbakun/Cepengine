@@ -312,6 +312,7 @@ void GLSLProgram::setLightUniforms(const glm::mat4 &view) {
   setUniform("Spot.Direction",
              glm::mat3(view) * glm::normalize(SceneLights::spLight.target -
                                               SceneLights::spLight.pos));
+  setUniform("Spot.Enabled", SceneLights::spLight.isEnabled);
   setUniform("SpotShadowMatrix",
              bias * SceneLights::spotViewProj(up) * glm::inverse(view));
 }

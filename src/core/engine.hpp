@@ -23,6 +23,9 @@ private:
       "QuadTess", "SurfaceTess", "DepthTess",
   };
 
+  void processInput(GLfloat dt);
+  bool isKeyPressed(int key);
+
   void setUiMode(bool on);
   void switchScene(int index);
   void drawEngineUI();

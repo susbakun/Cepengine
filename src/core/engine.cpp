@@ -3,6 +3,7 @@
 #include "frame_context.hpp"
 #include "geometry_scene.hpp"
 #include "particles_scene.hpp"
+#include "scene_lights.hpp"
 
 #include <GLFW/glfw3.h>
 #include <cassert>
@@ -38,9 +39,7 @@ void Engine::run() {
     m_tabWasDown = tab;
 
     if (!m_uiMode) {
-      m_cam.keyControl(m_window.getKeys(), dt);
-      m_cam.mouseControl(m_window.getXChange(), m_window.getYChange());
-      m_cam.scrollControl(m_window.getYScroll());
+      processInput(dt);
     }
 
     const FrameContext frame{
@@ -68,6 +67,25 @@ void Engine::run() {
   }
 }
 
+void Engine::processInput(GLfloat dt) {
+  m_cam.keyControl(m_window.getKeys(), dt);
+  m_cam.mouseControl(m_window.getXChange(), m_window.getYChange());
+  m_cam.scrollControl(m_window.getYScroll());
+
+  if (isKeyPressed(GLFW_KEY_F)) {
+    SceneLights::spLight.isEnabled = !SceneLights::spLight.isEnabled;
+  }
+}
+
+bool Engine::isKeyPressed(int key) {
+  auto &keys{m_window.getKeys()};
+  if (keys[key]) {
+    keys[key] = false;
+    return true;
+  }
+  return false;
+}
+
 void Engine::setUiMode(bool on) {
   m_uiMode = on;
   glfwSetInputMode(&m_window.getWindow(), GLFW_CURSOR,
@@ -92,7 +110,7 @@ void Engine::switchScene(int index) {
     m_scene->reset();
 
   if (index == 0) {
-    m_scene = std::make_unique<DeferredScene>(*m_assets, w, h, m_cam);
+    m_scene = std::make_unique<DeferredScene>(*m_assets, w, h);
   } else if (index > 0 && index <= 5) {
     m_scene = std::make_unique<ParticlesScene>(
         *m_assets, m_audioEngine, static_cast<ParticleEffect>(index - 1));

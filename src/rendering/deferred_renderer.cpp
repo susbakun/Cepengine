@@ -5,8 +5,7 @@
 #include "texture_helpers.hpp"
 #include <format>
 
-DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets,
-                                   Camera &cam)
+DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
     : m_width{width}, m_height{height}, m_a{assets},
       hdrFBO{width, height, {TexturePresets::HDR}},
       brightPassFBO{width, height, {TexturePresets::HDR}},
@@ -217,14 +216,16 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
   glCullFace(GL_FRONT);
   m_shadowProgram.use();
 
-  spotShadowFBO.use();
-  glClear(GL_DEPTH_BUFFER_BIT);
-  for (const auto &d : opaque) {
-    m_shadowProgram.setShadowUniforms(SceneLights::spotViewProj(f.cc.up),
-                                      d.transform);
-    d.draw(m_shadowProgram);
+  if (SceneLights::spLight.isEnabled) {
+    spotShadowFBO.use();
+    glClear(GL_DEPTH_BUFFER_BIT);
+    for (const auto &d : opaque) {
+      m_shadowProgram.setShadowUniforms(SceneLights::spotViewProj(f.cc.up),
+                                        d.transform);
+      d.draw(m_shadowProgram);
+    }
+    checkGL("After spot shadow pass");
   }
-  checkGL("After spot shadow pass");
 
   pointShadowFBO.use();
   for (int face{}; face < 6; face++) {

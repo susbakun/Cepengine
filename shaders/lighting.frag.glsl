@@ -34,6 +34,7 @@ uniform struct SpotLightInfo {
     vec3 Direction; // view space
     float Exponent;
     float Cutoff;
+    bool Enabled;
 } Spot;
 
 out vec4 FragColor;
@@ -136,21 +137,23 @@ vec3 phong() {
     }
 
     // Spot light
-    toLight = Spot.Position.xyz - pos;
-    d = length(toLight);
-    s = normalize(toLight);
-    att = 1.0 / (Spot.Atten.x + Spot.Atten.y * d + Spot.Atten.z * d * d);
-    h = normalize(v + s);
-    vec4 sc = SpotShadowMatrix * vec4(pos, 1.0);
-    sf = spotShadowFactor(sc);
-    float cosAng = dot(-s, normalize(Spot.Direction));
-    color += Spot.La * albedo * ao;
-    if (acos(cosAng) < Spot.Cutoff) {
-        sDotN = max(dot(s, n), 0.0);
-        float scale = pow(cosAng, Spot.Exponent);
-        vec3 diff = Spot.Ld * albedo * sDotN;
-        vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN;
-        color += att * scale * sf * (diff + spec);
+    if (Spot.Enabled) {
+        toLight = Spot.Position.xyz - pos;
+        d = length(toLight);
+        s = normalize(toLight);
+        att = 1.0 / (Spot.Atten.x + Spot.Atten.y * d + Spot.Atten.z * d * d);
+        h = normalize(v + s);
+        vec4 sc = SpotShadowMatrix * vec4(pos, 1.0);
+        sf = spotShadowFactor(sc);
+        float cosAng = dot(-s, normalize(Spot.Direction));
+        color += Spot.La * albedo * ao;
+        if (acos(cosAng) < Spot.Cutoff) {
+            sDotN = max(dot(s, n), 0.0);
+            float scale = pow(cosAng, Spot.Exponent);
+            vec3 diff = Spot.Ld * albedo * sDotN;
+            vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN;
+            color += att * scale * sf * (diff + spec);
+        }
     }
     return color;
 }
