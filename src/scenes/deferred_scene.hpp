@@ -6,6 +6,8 @@
 #include "material.hpp"
 #include "scene.hpp"
 
+class Camera;
+
 namespace {
 constexpr float groundY{0.0f}; // height of the teapot's base
 constexpr glm::mat4 teapotMatrix{
@@ -25,7 +27,7 @@ const glm::mat4 payphoneMatrix{
 
 class DeferredScene : public Scene {
 public:
-  DeferredScene(Assets &a, int w, int h);
+  DeferredScene(Assets &a, int w, int h, Camera &cam);
 
   void render(const FrameContext &f) override;
 

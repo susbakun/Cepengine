@@ -296,7 +296,15 @@ void GLSLProgram::setLightUniforms(const glm::mat4 &view) {
   setUniform("PointNear", SceneLights::pointNear);
   setUniform("PointFar", SceneLights::pointFar);
 
-  setUniform("InvViewMatrix", glm::inverse(view));
+  glm::mat4 invView{glm::inverse(view)};
+
+  setUniform("InvViewMatrix", invView);
+
+  SceneLights::spLight.pos = glm::vec3(invView[3]);
+  SceneLights::spLight.pos.y -= 1.0f;
+  SceneLights::spLight.target =
+      SceneLights::spLight.pos - glm::vec3(invView[2]);
+  glm::vec3 up = glm::vec3(invView[1]);
 
   glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
                  glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
@@ -305,7 +313,7 @@ void GLSLProgram::setLightUniforms(const glm::mat4 &view) {
              glm::mat3(view) * glm::normalize(SceneLights::spLight.target -
                                               SceneLights::spLight.pos));
   setUniform("SpotShadowMatrix",
-             bias * SceneLights::spotViewProj() * glm::inverse(view));
+             bias * SceneLights::spotViewProj(up) * glm::inverse(view));
 }
 void GLSLProgram::setLightConstants() {
   using namespace SceneLights;

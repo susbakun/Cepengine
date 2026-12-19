@@ -17,8 +17,8 @@ struct PointLight {
   const LightProperties properties;
 };
 struct SpotLight {
-  const glm::vec3 pos;
-  const glm::vec3 target;
+  glm::vec3 pos;
+  glm::vec3 target;
   const LightProperties properties;
   const float exponent;
   const float cutoff; // radians
@@ -34,24 +34,22 @@ constexpr inline PointLight pLight{
     },
 };
 
-constexpr inline SpotLight spLight{
-    .pos{-5.0f, 3.0f, 3.0f},
-    .target{1.5f, 0.0f, -4.0f},
+inline SpotLight spLight{
+    .pos{0.0f, 1.0f, 2.0f},
+    .target{0.0f, 0.0f, -1.0f},
     .properties{
         .La{0.5f, 0.5f, 0.5f},
-        .Ld{3.0f, 1.2f, 0.2f},
-        .Ls{5.0f, 2.0f, 0.5f},
+        .Ld{3.0f, 3.0f, 3.0f},
+        .Ls{5.0f, 5.0f, 5.0f},
         .atten{1.0f, 0.0f, 0.0156f},
     },
     .exponent = 50.0f,
     .cutoff = 0.2617994f, // 15 degrees in radians
 };
 
-inline const glm::mat4 &spotViewProj() {
-  static const glm::mat4 vp{
-      glm::perspective(glm::radians(35.0f), 1.0f, 1.0f, 30.0f) *
-      glm::lookAt(spLight.pos, spLight.target, glm::vec3{0, 1, 0})};
-  return vp;
+inline const glm::mat4 spotViewProj(const glm::vec3 &up) {
+  return glm::perspective(glm::radians(35.0f), 1.0f, 1.0f, 30.0f) *
+         glm::lookAt(spLight.pos, spLight.target, up);
 }
 
 inline constexpr float pointNear{0.5f};
