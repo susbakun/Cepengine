@@ -145,7 +145,7 @@ void Model::loadMaterials(const aiScene *scene) {
     aiColor3D diffuse{1.0f, 1.0f, 1.0f};
     aiColor3D specular{1.0f, 1.0f, 1.0f};
     float opacity{1.0f};
-    float shininess{32.0f};
+    float shininess{64.0f};
 
     material->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse);
     material->Get(AI_MATKEY_OPACITY, opacity);

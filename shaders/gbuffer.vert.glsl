@@ -10,6 +10,7 @@ out vec3 Position;
 out vec2 TexCoords;
 out vec3 ViewDir; // tangent space
 out mat3 TBN; // tangent space -> view space
+out vec3 LocalPosition;
 
 
 uniform mat4 ModelMatrix;
@@ -18,6 +19,7 @@ uniform mat3 NormalMatrix;
 uniform mat4 ProjectionMatrix;
 
 void main() {
+    LocalPosition = VertexPosition;
     vec3 norm = normalize(NormalMatrix * VertexNormal);
     vec3 tang = normalize(NormalMatrix * VertexTangent.xyz);
     tang = normalize(tang - norm * dot(norm, tang));

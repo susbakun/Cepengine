@@ -32,6 +32,12 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_lightingProgram.setUniform("OffsetTex", 5);
   m_lightingProgram.setUniform("PointShadowMap", 6);
 
+  m_emissiveProgram.use();
+  m_emissiveProgram.setLightConstants();
+  m_emissiveProgram.setUniform("Glow", glow);
+  m_emissiveProgram.setUniform("GlowMinY", 2.35f);
+  m_emissiveProgram.setUniform("GlowMaxY", 4.0f);
+
   m_gbufferProgram.use();
   m_gbufferProgram.setUniform("BaseTex", 0);
   m_gbufferProgram.setUniform("NormalMap", 1);
@@ -44,9 +50,9 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
 
   m_blurProgram.use();
   std::array<float, 10> weights{};
-  float sum{0.0f};
   float sigma2{25.0f};
   weights[0] = gauss(0, sigma2);
+  float sum{weights[0]};
   for (int i{1}; i < 10; i++) {
     weights[i] = gauss(i, sigma2);
     sum += 2 * weights[i];
@@ -57,6 +63,7 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
     m_blurProgram.setUniform(uniformName, weights[i] / sum);
   }
   m_blurProgram.setUniform("RenderTex", 0);
+  m_blurProgram.setUniform("Spread", 2.0f);
 
   m_logLumProgram.use();
   m_logLumProgram.setUniform("RenderTex", 0);
@@ -129,18 +136,18 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
 
 void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &opaque,
-                              const std::function<void()> &forward,
-                              const std::vector<Drawable> &transparent) {
+                              const std::vector<Drawable> &transparent,
+                              const std::vector<Emissive> &emissive) {
   skyPass(f);
   geometryPass(f, opaque);
   ssaoPass(f);
   shadowPass(opaque, f);
   lightingPass(f);
 
-  if (forward) {
+  if (!emissive.empty()) {
     gbuffer.blitDepthTo(hdrFBO);
     hdrFBO.use();
-    forward();
+    emissivePass(emissive, f);
   }
 
   if (!transparent.empty())
@@ -256,6 +263,25 @@ void DeferredRenderer::lightingPass(const FrameContext &f) {
   pointShadowFBO.bindDepthTexture(6);
   m_a.rect.renderMesh();
   checkGL("After light pass");
+}
+
+void DeferredRenderer::emissivePass(const std::vector<Emissive> &emissive,
+                                    const FrameContext &f) {
+  glEnable(GL_DEPTH_TEST);
+  glDepthMask(GL_TRUE);
+  glEnable(GL_CULL_FACE);
+  glCullFace(GL_BACK);
+  glDisable(GL_BLEND);
+
+  m_emissiveProgram.use();
+  m_emissiveProgram.setCameraUniforms(f.cc.proj, f.cc.view);
+  m_emissiveProgram.setLightUniforms(f.cc.view);
+  for (const auto &e : emissive) {
+    m_emissiveProgram.setObjectUniforms(f.cc.proj, f.cc.view,
+                                        e.drawable.transform);
+    e.drawable.draw(m_emissiveProgram);
+  }
+  checkGL("After draw bulb");
 }
 
 void DeferredRenderer::transparencyPass(

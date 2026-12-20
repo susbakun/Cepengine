@@ -58,6 +58,7 @@ struct Assets {
   Model dragon;
   Model ogre;
   Model payphone;
+  Model bulb;
 
   Assets()
       : teapot{"assets/models/teapot.obj", *this},
@@ -66,7 +67,8 @@ struct Assets {
         payphone{
             "assets/models/payphone/payphone_obj.obj",
             *this,
-        } {
+        },
+        bulb{"assets/models/light/Lightbulb_General_Poly_OBJ.obj", *this} {
     teapot.setMaterialOverride(true);
     dragon.setMaterialOverride(true);
     ogre.setMaterialOverride(true);

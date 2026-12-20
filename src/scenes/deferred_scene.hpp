@@ -5,10 +5,13 @@
 #include "frame_context.hpp"
 #include "material.hpp"
 #include "scene.hpp"
+#include "scene_lights.hpp"
 
 class Camera;
 
 namespace {
+
+// Matrices
 constexpr float groundY{0.0f}; // height of the teapot's base
 constexpr glm::mat4 teapotMatrix{
     glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, 0.0f, -4.0f})};
@@ -23,6 +26,9 @@ const glm::mat4 payphoneMatrix{
     glm::rotate(glm::mat4{1.0f}, glm::radians(90.0f),
                 glm::vec3{0.0f, 1.0f, 0.0f}) *
     glm::scale(glm::mat4{1.0f}, glm::vec3{0.05f})};
+const glm::mat4 bulbMatrix{
+    glm::translate(glm::mat4{1.0f}, SceneLights::pLight.pos) *
+    glm::scale(glm::mat4{1.0f}, glm::vec3{0.3f})};
 } // namespace
 
 class DeferredScene : public Scene {
@@ -32,11 +38,15 @@ public:
   void render(const FrameContext &f) override;
 
 private:
+  void drawBulb(const FrameContext &);
+
   Material m_teapotMat;
   Material m_groundMat;
   Material m_dragonMat;
 
   std::vector<Drawable> m_opaque;
   std::vector<Drawable> m_transparent;
+  std::vector<Emissive> m_emissive;
+
   DeferredRenderer m_renderer;
 };

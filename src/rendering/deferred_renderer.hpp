@@ -6,6 +6,7 @@
 #include "gbuffer.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
+#include "scene_lights.hpp"
 #include "skybox.hpp"
 
 #include <functional>
@@ -18,15 +19,23 @@ struct Drawable {
   glm::mat4 transform;
 };
 
+struct Emissive {
+  Drawable drawable;
+  glm::vec3 color;
+};
+
+namespace {
 constexpr int randomDirTextureSize{4};
 constexpr int kernelSize{64};
+constexpr glm::vec3 glow{SceneLights::pLight.properties.Ld * 10.0f};
+} // namespace
 
 class DeferredRenderer {
 public:
   DeferredRenderer(int width, int height, Assets &assets);
   void render(const FrameContext &f, const std::vector<Drawable> &opaque,
-              const std::function<void()> &forward = {},
-              const std::vector<Drawable> &transparent = {});
+              const std::vector<Drawable> &transparent = {},
+              const std::vector<Emissive> &emissive = {});
 
 private:
   Assets &m_a;
@@ -37,6 +46,8 @@ private:
   void ssaoPass(const FrameContext &);
   void shadowPass(const std::vector<Drawable> &opaque, const FrameContext &);
   void lightingPass(const FrameContext &);
+  void emissivePass(const std::vector<Emissive> &emissive,
+                    const FrameContext &);
   void transparencyPass(const FrameContext &,
                         const std::vector<Drawable> &opaque);
   void bloomPass();
@@ -75,6 +86,8 @@ private:
       {"shaders/shadow.vert.glsl", "shaders/shadow.frag.glsl"}};
   GLSLProgram m_lightingProgram{
       {"shaders/postp.vert.glsl", "shaders/lighting.frag.glsl"}};
+  GLSLProgram m_emissiveProgram{
+      {"shaders/gbuffer.vert.glsl", "shaders/emissive.frag.glsl"}};
   GLSLProgram m_brightProgram{
       {"shaders/postp.vert.glsl", "shaders/brightpass.frag.glsl"}};
   GLSLProgram m_blurProgram{
