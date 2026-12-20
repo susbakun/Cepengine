@@ -35,8 +35,8 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_emissiveProgram.use();
   m_emissiveProgram.setLightConstants();
   m_emissiveProgram.setUniform("Glow", glow);
-  m_emissiveProgram.setUniform("GlowMinY", 2.35f);
-  m_emissiveProgram.setUniform("GlowMaxY", 4.0f);
+  m_emissiveProgram.setUniform("GlowMinY", 2.8f);
+  m_emissiveProgram.setUniform("GlowMaxY", 5.0f);
 
   m_gbufferProgram.use();
   m_gbufferProgram.setUniform("BaseTex", 0);

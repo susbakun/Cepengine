@@ -27,7 +27,7 @@ struct Emissive {
 namespace {
 constexpr int randomDirTextureSize{4};
 constexpr int kernelSize{64};
-constexpr glm::vec3 glow{SceneLights::pLight.properties.Ld * 10.0f};
+constexpr glm::vec3 glow{SceneLights::pLight.properties.Ld * 7.0f};
 } // namespace
 
 class DeferredRenderer {

@@ -28,7 +28,9 @@ const glm::mat4 payphoneMatrix{
     glm::scale(glm::mat4{1.0f}, glm::vec3{0.05f})};
 const glm::mat4 bulbMatrix{
     glm::translate(glm::mat4{1.0f}, SceneLights::pLight.pos) *
-    glm::scale(glm::mat4{1.0f}, glm::vec3{0.3f})};
+    glm::rotate(glm::mat4{1.0f}, glm::radians(180.0f),
+                glm::vec3{0.0f, 0.0f, 1.0f}) *
+    glm::scale(glm::mat4{1.0f}, glm::vec3{0.07f})};
 } // namespace
 
 class DeferredScene : public Scene {
