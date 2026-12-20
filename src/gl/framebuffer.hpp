@@ -6,13 +6,20 @@
 #include <memory>
 #include <vector>
 
-enum class DepthKind { None, Renderbuffer, Texture, CubeTexture };
+enum class DepthKind {
+  None,
+  Renderbuffer,
+  Texture,
+  CubeTexture,
+  CubeArrayTexture
+};
 
 class Framebuffer {
 public:
   Framebuffer(GLint width, GLint height,
               const std::vector<TextureDesc> &attachments,
-              DepthKind depthKind = DepthKind::Renderbuffer);
+              DepthKind depthKind = DepthKind::Renderbuffer,
+              int depthLayers = 1);
 
   GLint getWidth() const;
   GLint getHeight() const;
@@ -20,6 +27,7 @@ public:
   void bindTexture(GLuint attachment, GLuint textureUnit = 0) const;
   void bindDepthTexture(GLuint textureUnit) const;
   void selectDepthFace(int face) const;
+  void selectDepthLayer(int layer) const;
   void generateMipmaps(GLuint attachment) const;
 
   void use() const;

@@ -34,7 +34,6 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
 
   m_emissiveProgram.use();
   m_emissiveProgram.setLightConstants();
-  m_emissiveProgram.setUniform("Glow", glow);
   m_emissiveProgram.setUniform("GlowMinY", 2.8f);
   m_emissiveProgram.setUniform("GlowMaxY", 5.0f);
 
@@ -97,6 +96,7 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_transparentProgram.setLightConstants();
   m_transparentProgram.setUniform("BaseTex", 0);
   m_transparentProgram.setUniform("NormalMap", 1);
+  m_transparentProgram.setUniform("AoTex", 2);
   m_transparentProgram.setUniform("ShadowMap", 4);
   m_transparentProgram.setUniform("OffsetTex", 5);
   m_transparentProgram.setUniform("PointShadowMap", 6);
@@ -135,19 +135,16 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
 
 void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &opaque,
-                              const std::vector<Drawable> &transparent,
-                              const std::vector<Emissive> &emissive) {
+                              const std::vector<Drawable> &transparent) {
   skyPass(f);
   geometryPass(f, opaque);
   ssaoPass(f);
   shadowPass(opaque, f);
   lightingPass(f);
 
-  if (!emissive.empty()) {
-    gbuffer.blitDepthTo(hdrFBO);
-    hdrFBO.use();
-    emissivePass(emissive, f);
-  }
+  gbuffer.blitDepthTo(hdrFBO);
+  hdrFBO.use();
+  emissivePass(f);
 
   if (!transparent.empty())
     transparencyPass(f, transparent);
@@ -234,15 +231,17 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
   }
 
   pointShadowFBO.use();
-  for (int face{}; face < 6; face++) {
-    pointShadowFBO.selectDepthFace(face);
-    glClear(GL_DEPTH_BUFFER_BIT);
-    const glm::mat4 &vp{SceneLights::pointFaceViewProj()[face]};
-    for (const auto &d : opaque) {
-      m_shadowProgram.setShadowUniforms(vp, d.transform);
-      d.draw(m_shadowProgram);
+  for (int l{}; l < shadowLights; l++) {
+    for (int face{}; face < 6; face++) {
+      pointShadowFBO.selectDepthLayer(l * 6 + face);
+      glClear(GL_DEPTH_BUFFER_BIT);
+      const glm::mat4 &vp{SceneLights::pointFaceViewProj(l)[face]};
+      for (const auto &d : opaque) {
+        m_shadowProgram.setShadowUniforms(vp, d.transform);
+        d.draw(m_shadowProgram);
+      }
+      checkGL("After point shadow pass");
     }
-    checkGL("After point shadow pass");
   }
   glCullFace(GL_BACK);
 }
@@ -264,8 +263,7 @@ void DeferredRenderer::lightingPass(const FrameContext &f) {
   checkGL("After light pass");
 }
 
-void DeferredRenderer::emissivePass(const std::vector<Emissive> &emissive,
-                                    const FrameContext &f) {
+void DeferredRenderer::emissivePass(const FrameContext &f) {
   glEnable(GL_DEPTH_TEST);
   glDepthMask(GL_TRUE);
   glEnable(GL_CULL_FACE);
@@ -275,10 +273,12 @@ void DeferredRenderer::emissivePass(const std::vector<Emissive> &emissive,
   m_emissiveProgram.use();
   m_emissiveProgram.setCameraUniforms(f.cc.proj, f.cc.view);
   m_emissiveProgram.setLightUniforms(f.cc.view);
-  for (const auto &e : emissive) {
-    m_emissiveProgram.setObjectUniforms(f.cc.proj, f.cc.view,
-                                        e.drawable.transform);
-    e.drawable.draw(m_emissiveProgram);
+  for (const auto &l : SceneLights::pLights) {
+    const glm::mat4 m{glm::translate(glm::mat4{1.0f}, l.pos) *
+                      glm::scale(glm::mat4{1.0f}, glm::vec3{0.07f})};
+    m_emissiveProgram.setObjectUniforms(f.cc.proj, f.cc.view, m);
+    m_emissiveProgram.setUniform("Glow", l.properties.Ld * 7.0f);
+    m_a.bulb.renderModel(m_emissiveProgram);
   }
   checkGL("After draw bulb");
 }
@@ -303,6 +303,7 @@ void DeferredRenderer::transparencyPass(
   m_transparentProgram.use();
   m_transparentProgram.setCameraUniforms(f.cc.proj, f.cc.view);
   m_transparentProgram.setLightUniforms(f.cc.view);
+  ssaoBlurFBO.bindTexture(0, 2);
   spotShadowFBO.bindDepthTexture(4);
   m_offsetTex.useTexture(5);
   pointShadowFBO.bindDepthTexture(6);

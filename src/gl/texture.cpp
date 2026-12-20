@@ -164,6 +164,10 @@ Texture::Texture(int width, int height, int depth, const void *data,
       glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, desc.internalFormat,
                    width, height, 0, format, type, nullptr);
     glTexParameteri(m_target, GL_TEXTURE_WRAP_R, desc.wrapR);
+  } else if (m_target == GL_TEXTURE_CUBE_MAP_ARRAY) {
+    glTexImage3D(GL_TEXTURE_CUBE_MAP_ARRAY, 0, desc.internalFormat, width,
+                 height, depth, 0, format, type, nullptr);
+    glTexParameteri(m_target, GL_TEXTURE_WRAP_R, desc.wrapR);
   } else if (m_target == GL_TEXTURE_3D) {
     glTexImage3D(GL_TEXTURE_3D, 0, desc.internalFormat, width, height, depth, 0,
                  format, type, data);

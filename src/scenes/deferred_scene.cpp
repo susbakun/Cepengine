@@ -36,12 +36,8 @@ DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
 
   m_transparent = {{[&a](GLSLProgram &shader) { a.dragon.renderModel(shader); },
                     &m_dragonMat, dragonMatrix}};
-
-  m_emissive = {{{[&a](GLSLProgram &shader) { a.bulb.renderModel(shader); },
-                  nullptr, bulbMatrix},
-                 glow}};
 }
 
 void DeferredScene::render(const FrameContext &f) {
-  m_renderer.render(f, m_opaque, m_transparent, m_emissive);
+  m_renderer.render(f, m_opaque, m_transparent);
 }

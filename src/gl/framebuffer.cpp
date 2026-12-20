@@ -8,7 +8,7 @@
 
 Framebuffer::Framebuffer(GLint width, GLint height,
                          const std::vector<TextureDesc> &attachments,
-                         DepthKind depthKind)
+                         DepthKind depthKind, int depthLayers)
     : m_width{width}, m_height{height} {
   // Generate and bind the framebuffer
   glGenFramebuffers(1, &m_fbo);
@@ -62,6 +62,12 @@ Framebuffer::Framebuffer(GLint width, GLint height,
                            GL_TEXTURE_CUBE_MAP_POSITIVE_X, m_depthTex->getId(),
                            0);
     break;
+  case DepthKind::CubeArrayTexture:
+    m_depthTex = std::make_unique<Texture>(width, height, depthLayers, nullptr,
+                                           TexturePresets::ShadowCubeArray);
+    glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                              m_depthTex->getId(), 0, 0);
+    break;
   case DepthKind::None:
     break;
   }
@@ -93,6 +99,12 @@ void Framebuffer::selectDepthFace(int face) const {
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
                          GL_TEXTURE_CUBE_MAP_POSITIVE_X + face,
                          m_depthTex->getId(), 0);
+}
+
+void Framebuffer::selectDepthLayer(int layer) const {
+  glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
+  glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                            m_depthTex->getId(), 0, layer);
 }
 
 void Framebuffer::generateMipmaps(GLuint attachment) const {

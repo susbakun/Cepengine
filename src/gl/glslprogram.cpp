@@ -292,37 +292,54 @@ void GLSLProgram::setObjectUniforms(const glm::mat4 &projectionMatrix,
 }
 
 void GLSLProgram::setLightUniforms(const glm::mat4 &view) {
-  setUniform("Light.Position", view * glm::vec4{SceneLights::pLight.pos, 1.0f});
-  setUniform("PointNear", SceneLights::pointNear);
-  setUniform("PointFar", SceneLights::pointFar);
+  using namespace SceneLights;
+
+  for (std::size_t i{}; i < pLights.size(); i++)
+    setUniform(std::format("PointLights[{}].Position", i),
+               view * glm::vec4{pLights[i].pos, 1.0f});
+  setUniform("Light.Position",
+             view * glm::vec4{pLights[0].pos, 1.0f}); // legacy
+
+  setUniform("PointNear", pointNear);
+  setUniform("PointFar", pointFar);
 
   glm::mat4 invView{glm::inverse(view)};
 
   setUniform("InvViewMatrix", invView);
 
-  SceneLights::spLight.pos = glm::vec3(invView[3]);
-  SceneLights::spLight.pos.y -= 1.0f;
-  SceneLights::spLight.target =
-      SceneLights::spLight.pos - glm::vec3(invView[2]);
+  spLight.pos = glm::vec3(invView[3]);
+  spLight.pos.y -= 1.0f;
+  spLight.target = spLight.pos - glm::vec3(invView[2]);
   glm::vec3 up = glm::vec3(invView[1]);
 
   glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
                  glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
-  setUniform("Spot.Position", view * glm::vec4{SceneLights::spLight.pos, 1.0f});
+  setUniform("Spot.Position", view * glm::vec4{spLight.pos, 1.0f});
   setUniform("Spot.Direction",
-             glm::mat3(view) * glm::normalize(SceneLights::spLight.target -
-                                              SceneLights::spLight.pos));
-  setUniform("Spot.Enabled", SceneLights::spLight.isEnabled);
-  setUniform("SpotShadowMatrix",
-             bias * SceneLights::spotViewProj(up) * glm::inverse(view));
+             glm::mat3(view) * glm::normalize(spLight.target - spLight.pos));
+  setUniform("Spot.Enabled", spLight.isEnabled);
+  setUniform("SpotShadowMatrix", bias * spotViewProj(up) * glm::inverse(view));
 }
+
 void GLSLProgram::setLightConstants() {
   using namespace SceneLights;
 
-  setUniform("Light.La", pLight.properties.La);
-  setUniform("Light.Ld", pLight.properties.Ld);
-  setUniform("Light.Ls", pLight.properties.Ls);
-  setUniform("Light.Atten", pLight.properties.atten);
+  setUniform("NumPointLights", static_cast<int>(pLights.size()));
+  setUniform("GlobalAmbient", globalAmbient);
+
+  for (std::size_t i{}; i < pLights.size(); i++) {
+    const auto p{std::format("PointLights[{}].", i)};
+    setUniform(p + "La", pLights[i].properties.La);
+    setUniform(p + "Ld", pLights[i].properties.Ld);
+    setUniform(p + "Ls", pLights[i].properties.Ls);
+    setUniform(p + "Atten", pLights[i].properties.atten);
+  }
+
+  // legacy single-light names, for the shaders not migrated yet
+  setUniform("Light.La", pLights[0].properties.La);
+  setUniform("Light.Ld", pLights[0].properties.Ld);
+  setUniform("Light.Ls", pLights[0].properties.Ls);
+  setUniform("Light.Atten", pLights[0].properties.atten);
 
   setUniform("Spot.La", spLight.properties.La);
   setUniform("Spot.Ld", spLight.properties.Ld);
