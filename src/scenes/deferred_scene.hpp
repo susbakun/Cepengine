@@ -19,6 +19,10 @@ const glm::mat4 groundMatrix{
     glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, groundY, -4.0f}) *
     glm::rotate(glm::mat4{1.0f}, glm::radians(-90.0f),
                 glm::vec3{1.0f, 0.0f, 0.0f})};
+const glm::mat4 ceilingMatrix{
+    glm::translate(glm::mat4{1.0f}, glm::vec3{1.5f, 7.0f, -4.0f}) *
+    glm::rotate(glm::mat4{1.0f}, glm::radians(90.0f),
+                glm::vec3{1.0f, 0.0f, 0.0f})};
 constexpr glm::mat4 dragonMatrix{
     glm::translate(glm::mat4{1.0f}, glm::vec3{-4.0f, 2.0f, -4.0f})};
 const glm::mat4 payphoneMatrix{
