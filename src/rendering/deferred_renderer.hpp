@@ -36,6 +36,9 @@ private:
   Assets &m_a;
   int m_width, m_height;
 
+  bool m_pointShadowsDirty{true}; // We only need to update the point light
+                                  // shadow maps when something's changed
+
   void skyPass(const FrameContext &);
   void geometryPass(const FrameContext &, const std::vector<Drawable> &);
   void ssaoPass(const FrameContext &);

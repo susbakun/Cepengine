@@ -44,7 +44,7 @@ vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
         float d = length(toLight);
         vec3 A = PointLights[i].Atten;
         float att = 1.0 / (A.x + A.y * d + A.z * d * d);
-        if (att < 0.01) continue;                    // too far to matter: skip everything below
+        if (att < 0.05) continue;                    // too far to matter: skip everything below
 
         vec3 h = normalize(v + s);
         float sDotN = max(dot(s, n), 0.0);

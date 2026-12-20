@@ -230,18 +230,21 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
     checkGL("After spot shadow pass");
   }
 
-  pointShadowFBO.use();
-  for (int l{}; l < shadowLights; l++) {
-    for (int face{}; face < 6; face++) {
-      pointShadowFBO.selectDepthLayer(l * 6 + face);
-      glClear(GL_DEPTH_BUFFER_BIT);
-      const glm::mat4 &vp{SceneLights::pointFaceViewProj(l)[face]};
-      for (const auto &d : opaque) {
-        m_shadowProgram.setShadowUniforms(vp, d.transform);
-        d.draw(m_shadowProgram);
+  if (m_pointShadowsDirty) {
+    pointShadowFBO.use();
+    for (int l{}; l < shadowLights; l++) {
+      for (int face{}; face < 6; face++) {
+        pointShadowFBO.selectDepthLayer(l * 6 + face);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        const glm::mat4 &vp{SceneLights::pointFaceViewProj(l)[face]};
+        for (const auto &d : opaque) {
+          m_shadowProgram.setShadowUniforms(vp, d.transform);
+          d.draw(m_shadowProgram);
+        }
+        checkGL("After point shadow pass");
       }
-      checkGL("After point shadow pass");
     }
+    m_pointShadowsDirty = false;
   }
   glCullFace(GL_BACK);
 }

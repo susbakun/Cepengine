@@ -22,7 +22,7 @@ const vec3 sampleOffsetDirections[20] = vec3[]
    vec3( 0,  1,  1), vec3( 0, -1,  1), vec3( 0, -1, -1), vec3( 0,  1, -1)
 ); 
 const float bias   = 0.15;
-const int samples  = 20;
+const int samples  = 8;
 const float diskRadius = 0.05;
 //////////////////////
 
