@@ -33,6 +33,14 @@ void Sound::stop() {
     ma_sound_stop(m_sound.get());
 }
 
+void Sound::restart() {
+  if (m_ok) {
+    stop();
+    ma_sound_seek_to_pcm_frame(m_sound.get(), 0);
+    play();
+  }
+}
+
 void Sound::setVolume(float volume) {
   if (m_ok)
     ma_sound_set_volume(m_sound.get(), volume);

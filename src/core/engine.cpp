@@ -76,7 +76,7 @@ void Engine::processInput(GLfloat dt) {
 
   if (isKeyPressed(GLFW_KEY_F)) {
     SceneLights::spLight.isEnabled = !SceneLights::spLight.isEnabled;
-    m_sound->play();
+    m_sound->restart();
   }
 }
 

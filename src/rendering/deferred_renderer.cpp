@@ -8,9 +8,9 @@
 DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
     : m_width{width}, m_height{height}, m_a{assets},
       hdrFBO{width, height, {TexturePresets::HDR}},
-      brightPassFBO{width / 2, height / 2, {TexturePresets::HDR}},
-      horizontalBlurFBO{width / 2, height / 2, {TexturePresets::HDR}},
-      verticalBlurFBO{width / 2, height / 2, {TexturePresets::HDR}},
+      brightPassFBO{width / 4, height / 4, {TexturePresets::HDR}},
+      horizontalBlurFBO{width / 4, height / 4, {TexturePresets::HDR}},
+      verticalBlurFBO{width / 4, height / 4, {TexturePresets::HDR}},
       logFBO{width, height, {TexturePresets::LogLuminance}},
       ssaoFBO{width, height, {TexturePresets::AoTarget}},
       ssaoBlurFBO{width, height, {TexturePresets::AoTarget}},
@@ -63,7 +63,6 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
     m_blurProgram.setUniform(uniformName, weights[i] / sum);
   }
   m_blurProgram.setUniform("RenderTex", 0);
-  m_blurProgram.setUniform("Spread", 2.5f);
 
   m_logLumProgram.use();
   m_logLumProgram.setUniform("RenderTex", 0);
