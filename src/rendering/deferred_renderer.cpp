@@ -278,6 +278,8 @@ void DeferredRenderer::emissivePass(const FrameContext &f) {
   m_emissiveProgram.setLightUniforms(f.cc.view);
   for (const auto &l : SceneLights::pLights) {
     const glm::mat4 m{glm::translate(glm::mat4{1.0f}, l.pos) *
+                      glm::rotate(glm::mat4{1.0f}, glm::radians(180.0f),
+                                  glm::vec3{0.0f, 0.0f, 1.0f}) *
                       glm::scale(glm::mat4{1.0f}, glm::vec3{0.07f})};
     m_emissiveProgram.setObjectUniforms(f.cc.proj, f.cc.view, m);
     m_emissiveProgram.setUniform("Glow", l.properties.Ld * 7.0f);
