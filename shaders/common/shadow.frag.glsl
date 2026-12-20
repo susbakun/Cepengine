@@ -1,7 +1,7 @@
 #version 410
 
 uniform sampler2D AoTex;
-uniform sampler2DShadow ShadowMap;
+uniform sampler2DShadow SpotShadowMap;
 uniform sampler3D OffsetTex;
 uniform samplerCubeArrayShadow PointShadowMap;
 
@@ -66,9 +66,9 @@ float spotShadow(vec3 pos) {
         vec4 offsets = texelFetch(OffsetTex, offsetCoord, 0) * Radius * sc_cpy.w;
 
         sc.xy = sc_cpy.xy + offsets.xy;
-        sum += textureProj(ShadowMap, sc);
+        sum += textureProj(SpotShadowMap, sc);
         sc.xy = sc_cpy.xy + offsets.zw;
-        sum += textureProj(ShadowMap, sc);
+        sum += textureProj(SpotShadowMap, sc);
     }
     float shadow = sum / 8.0;
 
@@ -78,9 +78,9 @@ float spotShadow(vec3 pos) {
             vec4 offsets = texelFetch(OffsetTex, offsetCoord, 0) * Radius * sc_cpy.w;
             
             sc.xy = sc_cpy.xy + offsets.xy;
-            sum += textureProj(ShadowMap, sc);
+            sum += textureProj(SpotShadowMap, sc);
             sc.xy = sc_cpy.xy + offsets.zw;
-            sum += textureProj(ShadowMap, sc);
+            sum += textureProj(SpotShadowMap, sc);
         }
         shadow = sum / float(samplesDiv2 * 2.0);
     }

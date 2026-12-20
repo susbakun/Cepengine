@@ -28,7 +28,7 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_lightingProgram.setUniform("NormalTex", 1);
   m_lightingProgram.setUniform("ColorTex", 2);
   m_lightingProgram.setUniform("AoTex", 3);
-  m_lightingProgram.setUniform("ShadowMap", 4);
+  m_lightingProgram.setUniform("SpotShadowMap", 4);
   m_lightingProgram.setUniform("OffsetTex", 5);
   m_lightingProgram.setUniform("PointShadowMap", 6);
 
@@ -97,7 +97,7 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_transparentProgram.setUniform("BaseTex", 0);
   m_transparentProgram.setUniform("NormalMap", 1);
   m_transparentProgram.setUniform("AoTex", 2);
-  m_transparentProgram.setUniform("ShadowMap", 4);
+  m_transparentProgram.setUniform("SpotShadowMap", 4);
   m_transparentProgram.setUniform("OffsetTex", 5);
   m_transparentProgram.setUniform("PointShadowMap", 6);
   m_transparentProgram.setUniform("Radius", 8.0f / 2048.0f); // same as lighting
