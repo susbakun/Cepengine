@@ -129,11 +129,11 @@ vec3 phong() {
     float sDotN = max(dot(s, n), 0.0);
     float ao = texture(AoTex, TexCoords).r;
     vec3 color = Light.La * albedo * ao;
-    float sf = pointShadowFactor(pos);
     if (sDotN > 0.0){
+        float pointSf = pointShadowFactor(pos);
         vec3 diff = Light.Ld * albedo * sDotN;
         vec3 spec = Light.Ls * pow(max(dot(h, n), 0.0), shin);
-        color += att * sf * (diff + spec);
+        color += att * pointSf * (diff + spec);
     }
 
     // Spot light
@@ -143,8 +143,6 @@ vec3 phong() {
         s = normalize(toLight);
         att = 1.0 / (Spot.Atten.x + Spot.Atten.y * d + Spot.Atten.z * d * d);
         h = normalize(v + s);
-        vec4 sc = SpotShadowMatrix * vec4(pos, 1.0);
-        sf = spotShadowFactor(sc);
         float cosAng = dot(-s, normalize(Spot.Direction));
         color += Spot.La * albedo * ao;
         if (acos(cosAng) < Spot.Cutoff) {
@@ -152,7 +150,8 @@ vec3 phong() {
             float scale = pow(cosAng, Spot.Exponent);
             vec3 diff = Spot.Ld * albedo * sDotN;
             vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN;
-            color += att * scale * sf * (diff + spec);
+            float spotSf = spotShadowFactor(SpotShadowMatrix * vec4(pos, 1.0));
+            color += att * scale * spotSf * (diff + spec);
         }
     }
     return color;

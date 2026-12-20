@@ -130,8 +130,8 @@ vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
     vec3 h = normalize(v + s);
     float sDotN = max(dot(s, n), 0.0);
     vec3 color = Light.La * albedo;
-    float pointSf = pointShadowFactor(pos);
     if (sDotN > 0.0){
+        float pointSf = pointShadowFactor(pos);
         vec3 diff = Light.Ld * albedo * sDotN;
         vec3 spec = Light.Ls * pow(max(dot(h, n), 0.0), shin);
         color += att * pointSf * (diff + spec);
@@ -151,7 +151,7 @@ vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
             float scale = pow(cosAng, Spot.Exponent);
             vec3 diff = Spot.Ld * albedo * sDotN;
             vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN;
-            float spotSf = spotShadowFactor(SpotShadowMatrix * vec4(pos, 1.0));   // only here
+            float spotSf = spotShadowFactor(SpotShadowMatrix * vec4(pos, 1.0));
             color += att * scale * spotSf * (diff + spec);
         }
     }
