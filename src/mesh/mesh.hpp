@@ -1,13 +1,24 @@
 #pragma once
 
 #include "mesh_desc.hpp"
+
+#include <cstddef>
 #include <glad/gl.h>
+#include <glm/glm.hpp>
 #include <vector>
 
 class Material;
 class GLSLProgram;
 
-constexpr int vertexStride = 12; // floats per vertex;
+struct Vertex {
+  glm::vec3 Position;
+  glm::vec3 Normal;
+  glm::vec2 TexCoords;
+  glm::vec4 Tangent;
+
+  glm::ivec4 BoneIDs{-1};
+  glm::vec4 Weights{0.0f};
+};
 
 class Mesh {
 public:
@@ -24,7 +35,6 @@ public:
                          const std::vector<GLfloat> &data, GLuint divisor = 1);
 
   void renderMesh() const;
-  void renderMeshViaArrayBuffer() const;
   void renderInstanced(GLsizei instances) const;
   void renderInstanced(GLsizei instances, GLSLProgram &) const;
 
@@ -37,8 +47,7 @@ private:
   GLuint m_vbo{};
   GLuint m_ebo{};
 
-  GLsizei m_indexCount{};
-  GLsizei m_verticesCount{};
+  std::size_t m_indexCount{};
   MeshDesc m_desc{};
   std::vector<GLuint> m_instanceVbos{};
 };
