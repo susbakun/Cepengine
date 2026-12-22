@@ -5,7 +5,7 @@ layout( location = 1 ) in vec3 VertexNormal;
 layout (location = 2) in vec2 VertexTextures;
 layout (location = 3) in vec4 VertexTangent;
 layout (location = 4) in ivec4 VertexBoneIds;
-layout (location = 5) in vec4 Vertexweights;
+layout (location = 5) in vec4 VertexWeights;
 
 
 out vec3 Position;
@@ -25,33 +25,50 @@ const int MAX_BONE_INFLUENCE = 4;
 uniform mat4 FinalBonesMatrices[MAX_BONES];
 
 void main() {
-    vec4 totalPosition = vec4(0.0);
-    for (int i = 0; i < MAX_BONE_INFLUENCE; i++) {
-        if (VertexBoneIds[i] == -1)
+    mat4 skinMatrix = mat4(0.0);
+    float totalWeight = 0.0;
+
+    for (int i = 0; i < MAX_BONES; i++) {
+        int boneId = VertexBoneIds[i];
+        float weight = VertexWeights[i];
+        if (boneId < 0 || boneId >= MAX_BONE_INFLUENCE || weight <= 0.0)
             continue;
-        if (VertexBoneIds[i] >= MAX_BONES) {
-            totalPosition = vec4(pos, 1.0);
-            break;
-        }
-        vec4 localPosition = FinalBonesMatrices[VertexBoneIds[i]] * vec4(pos, 1.0);
-        totalPosition += localPosition * Vertexweights[i];
-        vec3 localNormal = mat3(FinalBonesMatrices[VertexBoneIds[i]]) * norm;
+        
+        skinMatrix += FinalBonesMatrices[boneId] * weight;
+        totalWeight += weight;
     }
 
-    LocalPosition = VertexPosition;
-    vec3 norm = normalize(NormalMatrix * VertexNormal);
-    vec3 tang = normalize(NormalMatrix * VertexTangent.xyz);
-    tang = normalize(tang - norm * dot(norm, tang));
+    if (totalWeight > 0.0) {
+        skinMatrix /= totalWeight;
+    } else {
+        skinMatrix = mat4(1.0);
+    }
+
+    vec4 localPosition = skinMatrix * vec4(VertexPosition, 1.0);
+
+    mat3 skinNormalMatrix = transpose(inverse(mat3(skinMatrix)));
+    vec3 localNormal = normalize(skinNormalMatrix * VertexNormal);
+
+    vec3 localTangent = normalize(skinNormalMatrix * VertexTangent.xyz);
+
+    vec4 viewPosition = ViewMatrix * ModelMatrix * localPosition;
+
+    vec3 norm = normalize(NormalMatrix * localNormal);
+    vec3 tang = normalize(NormalMatrix * localTangent);
+    tang = normalize(tang - norm * dot(tang, norm));
     vec3 binormal = normalize(cross(norm, tang));
-    binormal = VertexTangent.w > 0.0 ? binormal : -binormal;
+    binormal = VertexTangent.w > 0.0
+        ? binormal
+        : -binormal;
+    
+    TBN = mat3(tang, binormal, norm);
 
-    TBN = mat3(tang, binormal, norm);   // columns = T, B, N
-
-    vec4 pos = ViewMatrix * ModelMatrix * vec4(totalPosition, 1.0);
-    Position = pos.xyz;
-    ViewDir = transpose(TBN) * normalize(-pos.xyz); // view -> tangent
-
-    gl_Position = ProjectionMatrix * pos;
+    LocalPosition = localPosition.xyz;
+    Position = viewPosition.xyz;
 
     TexCoords = VertexTextures;
+
+    ViewDir = transpose(TBN) * normalize(-viewPosition.xyz); // View space -> Tangent space
+
+    gl_Position = ProjectionMatrix * viewPosition;
 }
