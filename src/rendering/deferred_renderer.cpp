@@ -182,10 +182,15 @@ void DeferredRenderer::geometryPass(const FrameContext &f,
   m_gbufferProgram.setCameraUniforms(f.cc.proj, f.cc.view);
   for (const auto &d : opaque) {
     m_gbufferProgram.setObjectUniforms(f.cc.proj, f.cc.view, d.transform);
-    if (d.material)
+    if (d.material) {
       d.material->bind(m_gbufferProgram);
+    }
+    if (d.animator) {
+      d.animator->use(m_gbufferProgram);
+    }
     d.draw(m_gbufferProgram);
   }
+
   checkGL("After gbuffer pass");
 }
 
@@ -223,6 +228,9 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
     spotShadowFBO.use();
     glClear(GL_DEPTH_BUFFER_BIT);
     for (const auto &d : opaque) {
+      if (d.animator) {
+        d.animator->use(m_shadowProgram);
+      }
       m_shadowProgram.setShadowUniforms(SceneLights::spotViewProj(f.cc.up),
                                         d.transform);
       d.draw(m_shadowProgram);
@@ -239,12 +247,15 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
         const glm::mat4 &vp{SceneLights::pointFaceViewProj(l)[face]};
         for (const auto &d : opaque) {
           m_shadowProgram.setShadowUniforms(vp, d.transform);
+          if (d.animator) {
+            d.animator->use(m_shadowProgram);
+          }
           d.draw(m_shadowProgram);
         }
         checkGL("After point shadow pass");
       }
     }
-    m_pointShadowsDirty = false;
+    m_pointShadowsDirty = true;
   }
   glCullFace(GL_BACK);
 }

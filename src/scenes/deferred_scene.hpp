@@ -1,5 +1,6 @@
 #pragma once
 
+#include "animator.hpp"
 #include "assets.hpp"
 #include "deferred_renderer.hpp"
 #include "frame_context.hpp"
@@ -29,20 +30,28 @@ const glm::mat4 payphoneMatrix{
     glm::rotate(glm::mat4{1.0f}, glm::radians(90.0f),
                 glm::vec3{0.0f, 1.0f, 0.0f}) *
     glm::scale(glm::mat4{1.0f}, glm::vec3{0.05f})};
+const glm::mat4 vampireMatrix{
+    glm::translate(glm::mat4(1.0f), glm::vec3{-2.0f, groundY, -2.0f}) *
+    glm::scale(glm::mat4(1.0f), glm::vec3{0.8})};
 } // namespace
 
 class DeferredScene : public Scene {
 public:
   DeferredScene(Assets &a, int w, int h);
 
+  void update(const FrameContext &f) override;
   void render(const FrameContext &f) override;
 
 private:
   void drawBulb(const FrameContext &);
 
+  // Materials
   Material m_teapotMat;
   Material m_groundMat;
   Material m_dragonMat;
+
+  // Animator
+  Animator m_vampireAnimator;
 
   std::vector<Drawable> m_opaque;
   std::vector<Drawable> m_transparent;

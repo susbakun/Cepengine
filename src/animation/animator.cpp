@@ -1,10 +1,10 @@
 #include "animator.hpp"
 #include "bone.hpp"
+#include "glslprogram.hpp"
 #include <cmath>
 #include <string>
 
-Animator::Animator(std::unique_ptr<Animation> animation)
-    : m_currentAnimation{std::move(animation)} {
+Animator::Animator(Animation *animation) : m_currentAnimation{animation} {
   m_finalBoneMatrices.resize(100, glm::mat4(1.0f));
 }
 
@@ -17,9 +17,17 @@ void Animator::updateAnimation(float dt) {
   }
 }
 
-void Animator::playAnimation(std::unique_ptr<Animation> pAnimation) {
-  m_currentAnimation = std::move(pAnimation);
+void Animator::playAnimation(Animation *pAnimation) {
+  m_currentAnimation = pAnimation;
   m_currentTime = 0.0f;
+}
+
+void Animator::use(GLSLProgram &program) {
+  program.use();
+  for (int i{}; i < m_finalBoneMatrices.size(); i++) {
+    program.setUniform("FinalBonesMatrices[" + std::to_string(i) + "]",
+                       m_finalBoneMatrices[i]);
+  }
 }
 
 void Animator::calculateBoneTransform(const AssimpNodeData *node,
@@ -36,10 +44,10 @@ void Animator::calculateBoneTransform(const AssimpNodeData *node,
 
   glm::mat4 globalTransformation{parentTransform * nodeTransform};
 
-  auto boneInfoMap{m_currentAnimation->getBoneIdMap()};
+  const auto &boneInfoMap{m_currentAnimation->getBoneIdMap()};
   if (boneInfoMap.find(nodeName) != boneInfoMap.end()) {
-    int index{boneInfoMap[nodeName].id};
-    glm::mat4 offset{boneInfoMap[nodeName].offset};
+    int index{boneInfoMap.find(nodeName)->second.id};
+    glm::mat4 offset{boneInfoMap.find(nodeName)->second.offset};
     m_finalBoneMatrices[index] = globalTransformation * offset;
   }
 

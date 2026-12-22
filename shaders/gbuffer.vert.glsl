@@ -28,10 +28,10 @@ void main() {
     mat4 skinMatrix = mat4(0.0);
     float totalWeight = 0.0;
 
-    for (int i = 0; i < MAX_BONES; i++) {
+    for (int i = 0; i < MAX_BONE_INFLUENCE; i++) {
         int boneId = VertexBoneIds[i];
         float weight = VertexWeights[i];
-        if (boneId < 0 || boneId >= MAX_BONE_INFLUENCE || weight <= 0.0)
+        if (boneId < 0 || boneId >= MAX_BONES || weight <= 0.0)
             continue;
         
         skinMatrix += FinalBonesMatrices[boneId] * weight;

@@ -50,5 +50,5 @@ void main() {
     PositionData = Position;
     NormalData = normalize(TBN * n); // tangent -> view
     ColorData = vec4(Material.K * texture(BaseTex, TexCoords).rgb,
-                        Material.Shininess);
+                 max(Material.Shininess, 32.0));
 }

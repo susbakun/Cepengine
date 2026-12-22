@@ -1,5 +1,6 @@
 #pragma once
 
+#include "animation.hpp"
 #include "mesh.hpp"
 #include "mesh_desc.hpp"
 #include "mesh_helpers.hpp"
@@ -59,6 +60,9 @@ struct Assets {
   Model ogre;
   Model payphone;
   Model bulb;
+  Model vampire;
+
+  Animation danceAnimation;
 
   Assets()
       : teapot{"assets/models/teapot.obj", *this},
@@ -68,7 +72,9 @@ struct Assets {
             "assets/models/payphone/payphone_obj.obj",
             *this,
         },
-        bulb{"assets/models/light/Lightbulb_General_Poly_OBJ.obj", *this} {
+        bulb{"assets/models/light/Lightbulb_General_Poly_OBJ.obj", *this},
+        vampire{"assets/models/vampire/dancing_vampire.dae", *this},
+        danceAnimation{"assets/models/vampire/dancing_vampire.dae", vampire} {
     teapot.setMaterialOverride(true);
     dragon.setMaterialOverride(true);
     ogre.setMaterialOverride(true);

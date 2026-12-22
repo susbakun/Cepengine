@@ -8,6 +8,7 @@
 #include "mesh.hpp"
 #include "mesh_helpers.hpp"
 #include "texture.hpp"
+#include "texture_presets.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -110,7 +111,7 @@ void Model::loadMesh(const aiMesh *mesh) {
 
   std::unique_ptr<Mesh> newMesh;
   if (m_desc.drawMode == GL_TRIANGLES_ADJACENCY) {
-    auto adj{buildAdjacency(vertices, indices)}; // TODO: 12 -> 20
+    auto adj{buildAdjacency(vertices, indices)};
     newMesh = std::make_unique<Mesh>(vertices, adj, m_desc);
   } else {
     newMesh = std::make_unique<Mesh>(vertices, indices, m_desc);
@@ -133,19 +134,25 @@ void Model::loadMaterials(const aiScene *scene) {
       aiString path;
       if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS) {
         std::string texturePath{resolve(m_dir, path.C_Str())};
-        m_materialList[i]->set("BaseTex",
-                               std::make_shared<Texture>(texturePath));
+        m_materialList[i]->set(
+            "BaseTex",
+            std::make_shared<Texture>(texturePath, TexturePresets::Diffuse));
       }
     } else {
       m_materialList[i]->set("BaseTex", m_a.whiteTex);
     }
 
-    if (material->GetTextureCount(aiTextureType_HEIGHT)) {
+    // Some fomats use NORMALS for normal map and some use HEIGHT
+    const auto normalType{material->GetTextureCount(aiTextureType_NORMALS)
+                              ? aiTextureType_NORMALS
+                              : aiTextureType_HEIGHT};
+    if (material->GetTextureCount(normalType)) {
       aiString path;
-      if (material->GetTexture(aiTextureType_HEIGHT, 0, &path) == AI_SUCCESS) {
+      if (material->GetTexture(normalType, 0, &path) == AI_SUCCESS) {
         std::string texturePath{resolve(m_dir, path.C_Str())};
-        m_materialList[i]->set("NormalMap",
-                               std::make_shared<Texture>(texturePath));
+        m_materialList[i]->set(
+            "NormalMap",
+            std::make_shared<Texture>(texturePath, TexturePresets::Data));
       }
     } else {
       m_materialList[i]->set("NormalMap", m_a.gnormalTex);
@@ -156,8 +163,9 @@ void Model::loadMaterials(const aiScene *scene) {
       if (material->GetTexture(aiTextureType_DISPLACEMENT, 0, &path) ==
           AI_SUCCESS) {
         std::string texturePath{resolve(m_dir, path.C_Str())};
-        m_materialList[i]->set("HeightMap",
-                               std::make_shared<Texture>(texturePath));
+        m_materialList[i]->set(
+            "HeightMap",
+            std::make_shared<Texture>(texturePath, TexturePresets::Data));
       }
     } else {
       m_materialList[i]->set("HeightMap", m_a.whiteTex);
@@ -166,7 +174,7 @@ void Model::loadMaterials(const aiScene *scene) {
     aiColor3D diffuse{1.0f, 1.0f, 1.0f};
     aiColor3D specular{1.0f, 1.0f, 1.0f};
     float opacity{1.0f};
-    float shininess{64.0f};
+    float shininess{32.0f};
 
     material->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse);
     material->Get(AI_MATKEY_OPACITY, opacity);

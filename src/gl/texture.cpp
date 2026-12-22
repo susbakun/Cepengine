@@ -36,7 +36,7 @@ Texture::Texture(const std::string &fileLoc, const TextureDesc &desc) {
     return;
   }
 
-  PixelFormat pf{pixelFormat(noComponents, false)};
+  PixelFormat pf{pixelFormat(noComponents, desc.sRGB)};
 
   glGenTextures(1, &m_textureId);
   glBindTexture(GL_TEXTURE_2D, m_textureId);

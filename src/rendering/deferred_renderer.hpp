@@ -1,5 +1,6 @@
 #pragma once
 
+#include "animator.hpp"
 #include "assets.hpp"
 #include "frame_context.hpp"
 #include "framebuffer.hpp"
@@ -17,6 +18,7 @@ struct Drawable {
   std::function<void(GLSLProgram &shader)> draw;
   Material *material;
   glm::mat4 transform;
+  Animator *animator{nullptr};
 };
 
 namespace {
@@ -29,6 +31,7 @@ const int shadowLights{
 class DeferredRenderer {
 public:
   DeferredRenderer(int width, int height, Assets &assets);
+
   void render(const FrameContext &f, const std::vector<Drawable> &opaque,
               const std::vector<Drawable> &transparent = {});
 

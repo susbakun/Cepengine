@@ -3,7 +3,8 @@
 class GLSLProgram;
 class Camera;
 
-DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
+DeferredScene::DeferredScene(Assets &a, int w, int h)
+    : m_renderer{w, h, a}, m_vampireAnimator{&a.danceAnimation} {
   m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_teapotMat.set("Material.Shininess", 128.0f);
   m_teapotMat.set("Material.Alpha", 1.0f);
@@ -30,12 +31,18 @@ DeferredScene::DeferredScene(Assets &a, int w, int h) : m_renderer{w, h, a} {
        &m_teapotMat, teapotMatrix},
       {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
        payphoneMatrix},
+      {[&a](GLSLProgram &shader) { a.vampire.renderModel(shader); }, nullptr,
+       vampireMatrix, &m_vampireAnimator},
       {[&a](GLSLProgram &shader) { a.ground.renderMesh(); }, &m_groundMat,
        groundMatrix},
   };
 
   m_transparent = {{[&a](GLSLProgram &shader) { a.dragon.renderModel(shader); },
                     &m_dragonMat, dragonMatrix}};
+}
+
+void DeferredScene::update(const FrameContext &f) {
+  m_vampireAnimator.updateAnimation(f.dt);
 }
 
 void DeferredScene::render(const FrameContext &f) {
