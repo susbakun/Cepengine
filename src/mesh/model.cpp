@@ -1,5 +1,7 @@
 #include "model.hpp"
 #include "assets.hpp"
+#include "assimp_helpers.hpp"
+#include "bone_info.hpp"
 #include "check.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
@@ -12,6 +14,7 @@
 #include <print>
 
 #include <glm/glm.hpp>
+#include <string>
 
 Model::Model(const std::string &fileName, Assets &assets, const MeshDesc &desc)
     : m_a{assets}, m_desc{desc} {
@@ -44,39 +47,57 @@ void Model::loadNode(const aiNode *node, const aiScene *scene) {
 }
 
 void Model::loadMesh(const aiMesh *mesh) {
-  std::vector<GLfloat> vertices{};
+  std::vector<Vertex> vertices(mesh->mNumVertices);
   std::vector<unsigned int> indices{};
 
   for (std::size_t i{}; i < mesh->mNumVertices; i++) {
-    auto &position{mesh->mVertices[i]};
+    auto &vertex{vertices[i]};
 
-    glm::vec3 normals{0.0f, 1.0f, 0.0f};
+    vertex.position = AssimpHelpers::getGLMVec(mesh->mVertices[i]);
+
     if (mesh->HasNormals()) {
-      auto &aiNormals{mesh->mNormals[i]};
-      normals = glm::vec3{aiNormals.x, aiNormals.y, aiNormals.z};
+      vertex.normal = AssimpHelpers::getGLMVec(mesh->mNormals[i]);
     }
 
-    vertices.insert(vertices.end(), {position.x, position.y, position.z});
-    vertices.insert(vertices.end(), {normals.x, normals.y, normals.z});
-
-    if (mesh->mTextureCoords[0]) {
-      auto &textureCoords{mesh->mTextureCoords[0][i]};
-      vertices.insert(vertices.end(), {textureCoords.x, textureCoords.y});
-    } else {
-      vertices.insert(vertices.end(), {0.0f, 0.0f});
+    if (mesh->HasTextureCoords(0)) {
+      auto &uv = mesh->mTextureCoords[0][i];
+      vertex.texCoords = glm::vec2{uv.x, uv.y};
     }
 
     if (mesh->HasTangentsAndBitangents()) {
-      const glm::vec3 n{normals.x, normals.y, normals.z};
-      const glm::vec3 t{mesh->mTangents[i].x, mesh->mTangents[i].y,
-                        mesh->mTangents[i].z};
-      const glm::vec3 b{mesh->mBitangents[i].x, mesh->mBitangents[i].y,
-                        mesh->mBitangents[i].z};
-      const float w =
-          glm::dot(glm::cross(n, t), b) < 0.0f ? -1.0f : 1.0f; // handedness
-      vertices.insert(vertices.end(), {t.x, t.y, t.z, w});
+      glm::vec3 t = AssimpHelpers::getGLMVec(mesh->mTangents[i]);
+      glm::vec3 b = AssimpHelpers::getGLMVec(mesh->mBitangents[i]);
+      float w = glm::dot(glm::cross(vertex.normal, t), b) < 0.0f ? -1.0f : 1.0f;
+      vertex.tangent = glm::vec4{t, w};
+    }
+  }
+
+  for (int boneIdx{}; boneIdx < mesh->mNumBones; boneIdx++) {
+    const aiBone *bone = mesh->mBones[boneIdx];
+
+    int boneId = -1;
+    std::string boneName{mesh->mBones[boneIdx]->mName.C_Str()};
+    if (m_boneInfo.find(boneName) == m_boneInfo.end()) {
+      BoneInfo newBoneInfo;
+      newBoneInfo.id = m_boneCounter;
+      newBoneInfo.offset = AssimpHelpers::convertMatrixToGLMFormat(
+          mesh->mBones[boneIdx]->mOffsetMatrix);
+      m_boneInfo[boneName] = newBoneInfo;
+      boneId = m_boneCounter;
+      m_boneCounter++;
     } else {
-      vertices.insert(vertices.end(), {1.0f, 0.0f, 0.0f, 1.0f});
+      boneId = m_boneInfo[boneName].id;
+    }
+    assert(boneId != -1);
+
+    auto weights{mesh->mBones[boneIdx]->mWeights};
+    int numWeights{static_cast<int>(mesh->mBones[boneIdx]->mNumWeights)};
+
+    for (int weightIdx{}; weightIdx < numWeights; weightIdx++) {
+      const auto &weight = bone->mWeights[weightIdx];
+      unsigned int vertexId{weights[weightIdx].mVertexId};
+      assert(vertexId < vertices.size());
+      setVertexBoneData(vertices[vertexId], boneId, weight.mWeight);
     }
   }
 
@@ -89,7 +110,7 @@ void Model::loadMesh(const aiMesh *mesh) {
 
   std::unique_ptr<Mesh> newMesh;
   if (m_desc.drawMode == GL_TRIANGLES_ADJACENCY) {
-    auto adj{buildAdjacency(vertices, vertexStride, indices)};
+    auto adj{buildAdjacency(vertices, indices)}; // TODO: 12 -> 20
     newMesh = std::make_unique<Mesh>(vertices, adj, m_desc);
   } else {
     newMesh = std::make_unique<Mesh>(vertices, indices, m_desc);
@@ -158,6 +179,15 @@ void Model::loadMaterials(const aiScene *scene) {
   }
 }
 
+void Model::setVertexBoneData(Vertex &vertex, int boneId, float weight) {
+  for (int i{}; i < 4; i++) {
+    if (vertex.boneIds[i] < 0) {
+      vertex.boneIds[i] = boneId;
+      vertex.weights[i] = weight;
+    }
+  }
+}
+
 void Model::setMaterialOverride(bool status) { m_materialOverriden = status; }
 
 void Model::renderModel(GLSLProgram &shader) const {
@@ -193,3 +223,7 @@ void Model::renderInstanced(GLsizei instances, GLSLProgram &shader) const {
     m_meshList[i]->renderInstanced(instances, shader);
   }
 }
+
+auto &Model::getBoneInfoMap() { return m_boneInfo; }
+
+int &Model::GetBoneCount() { return m_boneCounter; }

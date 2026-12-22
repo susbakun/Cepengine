@@ -11,18 +11,18 @@ class Material;
 class GLSLProgram;
 
 struct Vertex {
-  glm::vec3 Position;
-  glm::vec3 Normal;
-  glm::vec2 TexCoords;
-  glm::vec4 Tangent;
+  glm::vec3 position;
+  glm::vec3 normal{0.0f, 1.0f, 0.0f};
+  glm::vec2 texCoords{0.0f};
+  glm::vec4 tangent{1.0f, 0.0f, 0.0f, 1.0f};
 
-  glm::ivec4 BoneIDs{-1};
-  glm::vec4 Weights{0.0f};
+  glm::ivec4 boneIds{-1};
+  glm::vec4 weights{0.0f};
 };
 
 class Mesh {
 public:
-  Mesh(const std::vector<GLfloat> &vertices, const std::vector<GLuint> &indices,
+  Mesh(const std::vector<Vertex> &vertices, const std::vector<GLuint> &indices,
        const MeshDesc &desc);
 
   Mesh(const Mesh &) = delete;

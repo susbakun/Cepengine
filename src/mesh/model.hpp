@@ -1,5 +1,10 @@
 #pragma once
 
+#include "bone_info.hpp"
+#include "material.hpp"
+#include "mesh.hpp"
+#include "mesh_desc.hpp"
+
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
@@ -7,10 +12,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-#include "material.hpp"
-#include "mesh.hpp"
-#include "mesh_desc.hpp"
 
 struct Assets;
 class GLSLProgram;
@@ -25,6 +26,9 @@ public:
                             GLuint divisor);
   void renderInstanced(GLsizei instances, GLSLProgram &shader) const;
 
+  auto &getBoneInfoMap();
+  int &GetBoneCount();
+
   void setMaterialOverride(bool status);
 
 private:
@@ -36,6 +40,8 @@ private:
   void loadMesh(const aiMesh *mesh);
   void loadMaterials(const aiScene *scene);
 
+  void setVertexBoneData(Vertex &vertex, int boneId, float weight);
+
   static std::string resolve(const std::filesystem::path &dir,
                              const char *file) {
     std::string f{file};
@@ -46,6 +52,8 @@ private:
   std::vector<std::unique_ptr<Mesh>> m_meshList{};
   std::vector<std::unique_ptr<Material>> m_materialList{};
   std::vector<GLuint> meshToTex{};
+  std::map<std::string, BoneInfo> m_boneInfo;
+  int m_boneCounter{0};
   MeshDesc m_desc{};
   bool m_materialOverriden{false};
 };

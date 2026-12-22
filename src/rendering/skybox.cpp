@@ -26,31 +26,31 @@ Skybox::Skybox(const std::string &base, const std::string &extension) {
                                         TexturePresets::Skybox);
   // clang-format off
   const std::vector<unsigned int> skyboxIndices = {
-        // front
-        0, 1, 2,   2, 1, 3,
-        // right
-        2, 3, 5,   5, 3, 7,
-        // back
-        5, 7, 4,   4, 7, 6,
-        // left
-        4, 6, 0,   0, 6, 1,
-        // top
-        4, 0, 5,   5, 0, 2,
-        // bottom
-        1, 6, 3,   3, 6, 7
-  };
+    // front
+    0, 1, 2, 2, 1, 3,
+    // right
+    2, 3, 5, 5, 3, 7,
+    // back
+    5, 7, 4, 4, 7, 6,
+    // left
+    4, 6, 0, 0, 6, 1,
+    // top
+    4, 0, 5, 5, 0, 2,
+    // bottom
+    1, 6, 3, 3, 6, 7
+};
 
-  const std::vector<float> skyboxVertices = {
-        // position            the rest is unused (all zeros)
-        -1.0f,  1.0f, -1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,  // 0
-        -1.0f, -1.0f, -1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,  // 1
-        1.0f,  1.0f, -1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,  // 2
-        1.0f, -1.0f, -1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,  // 3
-        -1.0f,  1.0f,  1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,  // 4
-        1.0f,  1.0f,  1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,  // 5
-        -1.0f, -1.0f,  1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,  // 6
-        1.0f, -1.0f,  1.0f,   0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f   // 7
-  };
+const std::vector<Vertex> skyboxVertices = {
+    // Position
+    {{-1.0f,  1.0f, -1.0f}}, // 0
+    {{-1.0f, -1.0f, -1.0f}}, // 1
+    {{ 1.0f,  1.0f, -1.0f}}, // 2
+    {{ 1.0f, -1.0f, -1.0f}}, // 3
+    {{-1.0f,  1.0f,  1.0f}}, // 4
+    {{ 1.0f,  1.0f,  1.0f}}, // 5
+    {{-1.0f, -1.0f,  1.0f}}, // 6
+    {{ 1.0f, -1.0f,  1.0f}}  // 7
+};
   // clang-format on
 
   m_mesh = std::make_unique<Mesh>(skyboxVertices, skyboxIndices,

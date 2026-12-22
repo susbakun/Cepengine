@@ -1,7 +1,7 @@
 #include "mesh.hpp"
 #include <cstddef>
 
-Mesh::Mesh(const std::vector<GLfloat> &vertices,
+Mesh::Mesh(const std::vector<Vertex> &vertices,
            const std::vector<GLuint> &indices, const MeshDesc &desc)
     : m_desc{desc}, m_indexCount{indices.size()} {
 
@@ -19,26 +19,25 @@ Mesh::Mesh(const std::vector<GLfloat> &vertices,
   // vbo
   glGenBuffers(1, &m_vbo);
   glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-  glBufferData(GL_ARRAY_BUFFER,
-               static_cast<GLsizei>(sizeof(GLfloat)) * vertices.size(),
+  glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex),
                vertices.data(), GL_STATIC_DRAW);
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                        (void *)offsetof(Vertex, Position));
+                        (void *)offsetof(Vertex, position));
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                        (void *)offsetof(Vertex, Normal));
+                        (void *)offsetof(Vertex, normal));
   glEnableVertexAttribArray(1);
   glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                        (void *)offsetof(Vertex, TexCoords));
+                        (void *)offsetof(Vertex, texCoords));
   glEnableVertexAttribArray(2);
   glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                        (void *)offsetof(Vertex, Tangent));
+                        (void *)offsetof(Vertex, tangent));
   glEnableVertexAttribArray(3);
   glVertexAttribIPointer(4, 4, GL_INT, sizeof(Vertex),
-                         (void *)offsetof(Vertex, BoneIDs));
+                         (void *)offsetof(Vertex, boneIds));
   glEnableVertexAttribArray(4);
   glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                        (void *)offsetof(Vertex, Weights));
+                        (void *)offsetof(Vertex, weights));
   glEnableVertexAttribArray(5);
 
   glBindVertexArray(0);
