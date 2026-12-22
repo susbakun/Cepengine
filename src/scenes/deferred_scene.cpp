@@ -1,5 +1,7 @@
 #include "deferred_scene.hpp"
 
+#include <imgui.h>
+
 class GLSLProgram;
 class Camera;
 
@@ -44,9 +46,31 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
 }
 
 void DeferredScene::update(const FrameContext &f) {
-  m_vampireAnimator.updateAnimation(f.dt);
+  const float dt{m_paused ? 0.0f : f.dt * m_animSpeed};
+  m_vampireAnimator.updateAnimation(dt);
 }
 
 void DeferredScene::render(const FrameContext &f) {
   m_renderer.render(f, m_opaque, m_transparent);
+}
+
+void DeferredScene::drawUI() {
+  ImGui::Begin("Animation");
+
+  ImGui::Checkbox("Paused", &m_paused);
+  ImGui::SameLine();
+  if (ImGui::Button("Restart")) {
+    m_vampireAnimator.reset();
+  }
+
+  ImGui::SliderFloat("Speed", &m_animSpeed, 0.0f, 3.0f, "%.2fx");
+
+  float time{m_vampireAnimator.getTime()};
+  if (ImGui::SliderFloat("Time", &time, 0.0f, m_vampireAnimator.getDuration(),
+                         "%.1f ticks")) {
+    m_vampireAnimator.setTime(time);
+    m_paused = true;
+  }
+
+  ImGui::End();
 }

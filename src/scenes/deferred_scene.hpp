@@ -41,16 +41,17 @@ public:
 
   void update(const FrameContext &f) override;
   void render(const FrameContext &f) override;
+  void drawUI() override;
 
 private:
-  void drawBulb(const FrameContext &);
-
   // Materials
   Material m_teapotMat;
   Material m_groundMat;
   Material m_dragonMat;
 
-  // Animator
+  // Animations
+  bool m_paused{false};
+  float m_animSpeed{1.0f};
   Animator m_vampireAnimator;
 
   std::vector<Drawable> m_opaque;

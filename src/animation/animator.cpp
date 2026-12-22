@@ -17,6 +17,16 @@ void Animator::updateAnimation(float dt) {
   }
 }
 
+float Animator::getTime() const { return m_currentTime; }
+
+void Animator::setTime(float t) { m_currentTime = t; }
+
+void Animator::reset() { setTime(0.0f); }
+
+float Animator::getDuration() const {
+  return m_currentAnimation ? m_currentAnimation->getDuration() : 0.0f;
+}
+
 void Animator::playAnimation(Animation *pAnimation) {
   m_currentAnimation = pAnimation;
   m_currentTime = 0.0f;

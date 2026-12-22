@@ -11,6 +11,12 @@ public:
   Animator(Animation *animation);
 
   void updateAnimation(float dt);
+
+  float getTime() const;
+  void setTime(float t);
+  void reset();
+  float getDuration() const;
+
   void playAnimation(Animation *pAnimation);
 
   void use(GLSLProgram &program);
