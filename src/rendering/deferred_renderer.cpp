@@ -31,6 +31,7 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_lightingProgram.setUniform("SpotShadowMap", 4);
   m_lightingProgram.setUniform("OffsetTex", 5);
   m_lightingProgram.setUniform("PointShadowMap", 6);
+  m_lightingProgram.setUniform("SpecTex", 7);
 
   m_emissiveProgram.use();
   m_emissiveProgram.setLightConstants();
@@ -41,6 +42,7 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_gbufferProgram.setUniform("BaseTex", 0);
   m_gbufferProgram.setUniform("NormalMap", 1);
   m_gbufferProgram.setUniform("HeightMap", 2);
+  m_gbufferProgram.setUniform("SpecularMap", 3);
 
   // Postprocess
   m_brightProgram.use();
@@ -273,6 +275,7 @@ void DeferredRenderer::lightingPass(const FrameContext &f) {
   spotShadowFBO.bindDepthTexture(4);
   m_offsetTex.useTexture(5);
   pointShadowFBO.bindDepthTexture(6);
+  gbuffer.bindSpecular(7);
   m_a.rect.renderMesh();
   checkGL("After light pass");
 }

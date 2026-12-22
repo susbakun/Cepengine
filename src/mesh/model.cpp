@@ -171,6 +171,19 @@ void Model::loadMaterials(const aiScene *scene) {
       m_materialList[i]->set("HeightMap", m_a.whiteTex);
     }
 
+    if (material->GetTextureCount(aiTextureType_SPECULAR)) {
+      aiString path;
+      if (material->GetTexture(aiTextureType_SPECULAR, 0, &path) ==
+          AI_SUCCESS) {
+        std::string texturePath{resolve(m_dir, path.C_Str())};
+        m_materialList[i]->set(
+            "SpecularMap",
+            std::make_shared<Texture>(texturePath, TexturePresets::Data));
+      } else {
+        m_materialList[i]->set("SpecularMap", m_a.whiteTex);
+      }
+    }
+
     aiColor3D diffuse{1.0f, 1.0f, 1.0f};
     aiColor3D specular{1.0f, 1.0f, 1.0f};
     float opacity{1.0f};

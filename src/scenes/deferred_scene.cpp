@@ -11,6 +11,7 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
   m_teapotMat.set("BaseTex", a.whiteTex);
   m_teapotMat.set("NormalMap", a.gnormalTex);
   m_teapotMat.set("HeightMap", a.whiteTex);
+  m_teapotMat.set("SpecularMap", a.whiteTex);
 
   m_groundMat.set("Material.K", glm::vec3{0.21f});
   m_groundMat.set("Material.Shininess", 50.0f);
@@ -18,6 +19,7 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
   m_groundMat.set("BaseTex", a.whiteTex);
   m_groundMat.set("NormalMap", a.gnormalTex);
   m_groundMat.set("HeightMap", a.whiteTex);
+  m_groundMat.set("SpecularMap", a.whiteTex);
 
   m_dragonMat.set("Material.K", glm::vec3{0.0f, 0.8f, 0.2f});
   m_dragonMat.set("Material.Shininess", 128.0f);

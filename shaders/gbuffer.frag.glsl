@@ -3,6 +3,7 @@
 layout (location = 0) out vec3 PositionData;
 layout (location = 1) out vec3 NormalData;
 layout (location = 2) out vec4 ColorData;
+layout (location = 3) out float SpecData;
 
 
 in vec3 Position;
@@ -13,6 +14,7 @@ in mat3 TBN; // tangent space -> view space
 uniform sampler2D BaseTex;
 uniform sampler2D NormalMap;
 uniform sampler2D HeightMap;
+uniform sampler2D SpecularMap;
 
 const float bumpScale = 0.015;
 
@@ -50,5 +52,6 @@ void main() {
     PositionData = Position;
     NormalData = normalize(TBN * n); // tangent -> view
     ColorData = vec4(Material.K * texture(BaseTex, TexCoords).rgb,
-                 max(Material.Shininess, 32.0));
+                        Material.Shininess);
+    SpecData = texture(SpecularMap, tc).r;
 }

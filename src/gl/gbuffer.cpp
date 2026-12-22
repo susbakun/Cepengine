@@ -30,8 +30,14 @@ const std::vector<TextureDesc> GBufferAttachments{
         .wrapT = GL_CLAMP_TO_EDGE,
         .generateMipmaps = false,
         .sRGB = false,
+    },
+    // Specular strength
+    {
+        .internalFormat = GL_R8,
+        .minFilter = GL_NEAREST,
+        .magFilter = GL_NEAREST,
+        .generateMipmaps = false,
     }};
-
 }
 
 GBuffer::GBuffer(int width, int height)
@@ -49,6 +55,10 @@ void GBuffer::bindNormal(GLuint textureUnit) const {
 
 void GBuffer::bindAlbedo(GLuint textureUnit) const {
   m_framebuffer.bindTexture(Albedo, textureUnit);
+}
+
+void GBuffer::bindSpecular(GLuint textureUnit) const {
+  m_framebuffer.bindTexture(Specular, textureUnit);
 }
 
 void GBuffer::blitDepthTo(const Framebuffer &dst) const {

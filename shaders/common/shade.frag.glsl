@@ -31,7 +31,7 @@ float pointShadow(int light, vec3 lightPos, vec3 viewPos);
 float spotShadow(vec3 pos);
 
 
-vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
+vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin, float specStrength) {
     vec3 v = normalize(-pos);
     float ao = ambientOcclusion();
     vec3 color = GlobalAmbient * albedo * ao;
@@ -51,7 +51,7 @@ vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
         if (sDotN > 0.0){
             float pointSf = (i < MAX_SHADOW_LIGHTS) ? pointShadow(i, PointLights[i].Position.xyz, pos) : 1.0;
             vec3 diff = PointLights[i].Ld * albedo * sDotN;
-            vec3 spec = PointLights[i].Ls * pow(max(dot(h, n), 0.0), shin);
+            vec3 spec = PointLights[i].Ls * pow(max(dot(h, n), 0.0), shin) * specStrength;
             color += att * pointSf * (diff + spec);
         }
     }
@@ -69,7 +69,7 @@ vec3 shade(vec3 pos, vec3 n, vec3 albedo, float shin) {
             float sDotN = max(dot(s, n), 0.0);
             float scale = pow(cosAng, Spot.Exponent);
             vec3 diff = Spot.Ld * albedo * sDotN;
-            vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN;
+            vec3 spec = Spot.Ls * pow(max(dot(h, n), 0.0), shin) * sDotN * specStrength;
             float spotSf = spotShadow(pos);
             color += att * scale * spotSf * (diff + spec);
         }
