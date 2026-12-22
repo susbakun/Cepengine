@@ -224,6 +224,6 @@ void Model::renderInstanced(GLsizei instances, GLSLProgram &shader) const {
   }
 }
 
-auto &Model::getBoneInfoMap() { return m_boneInfo; }
+std::map<std::string, BoneInfo> &Model::getBoneInfoMap() { return m_boneInfo; }
 
-int &Model::GetBoneCount() { return m_boneCounter; }
+int &Model::getBoneCount() { return m_boneCounter; }

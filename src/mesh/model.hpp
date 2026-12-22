@@ -26,8 +26,8 @@ public:
                             GLuint divisor);
   void renderInstanced(GLsizei instances, GLSLProgram &shader) const;
 
-  auto &getBoneInfoMap();
-  int &GetBoneCount();
+  std::map<std::string, BoneInfo> &getBoneInfoMap();
+  int &getBoneCount();
 
   void setMaterialOverride(bool status);
 
