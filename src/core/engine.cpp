@@ -60,7 +60,6 @@ void Engine::run() {
                               m_cam.getCameraDirection(), m_cam.getCameraUp());
 
     drawEngineUI();
-    m_scene->drawUI();
     m_scene->update(frame);
     m_scene->render(frame);
 
@@ -126,10 +125,23 @@ void Engine::switchScene(int index) {
 void Engine::drawEngineUI() {
   ImGui::Begin("Engine");
   ImGui::Text("%.1f FPS", ImGui::GetIO().Framerate);
-  for (int i{}; i < kSceneCount; i++) {
-    if (ImGui::RadioButton(kSceneNames[i], m_sceneIndex == i))
-      switchScene(i);
+
+  if (ImGui::BeginTabBar("EngineTabs")) {
+    if (ImGui::BeginTabItem("Scenes")) {
+      for (int i{}; i < kSceneCount; i++) {
+        if (ImGui::RadioButton(kSceneNames[i], m_sceneIndex == i))
+          switchScene(i);
+      }
+      ImGui::EndTabItem();
+    }
+
+    if (ImGui::BeginTabItem("Controls")) {
+      m_scene->drawUI();
+      ImGui::EndTabItem();
+    }
+    ImGui::EndTabBar();
   }
+
   ImGui::TextDisabled("Tab: switch camera / UI");
   ImGui::End();
 }

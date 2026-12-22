@@ -55,8 +55,6 @@ void DeferredScene::render(const FrameContext &f) {
 }
 
 void DeferredScene::drawUI() {
-  ImGui::Begin("Animation");
-
   ImGui::Checkbox("Paused", &m_paused);
   ImGui::SameLine();
   if (ImGui::Button("Restart")) {
@@ -71,6 +69,4 @@ void DeferredScene::drawUI() {
     m_vampireAnimator.setTime(time);
     m_paused = true;
   }
-
-  ImGui::End();
 }
