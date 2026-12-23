@@ -9,6 +9,7 @@ Animation::Animation(const std::string &animationPath, Model &model) {
   Assimp::Importer importer;
   const aiScene *scene{importer.ReadFile(animationPath, aiProcess_Triangulate)};
   assert(scene && scene->mRootNode);
+  assert(scene->HasAnimations());
   auto animation{scene->mAnimations[0]};
   m_duration = animation->mDuration;
   m_ticksPerSecond = animation->mTicksPerSecond;

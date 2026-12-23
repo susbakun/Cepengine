@@ -33,7 +33,7 @@ void main() {
         float weight = VertexWeights[i];
         if (boneId < 0 || boneId >= MAX_BONES || weight <= 0.0)
             continue;
-        
+
         skinMatrix += FinalBonesMatrices[boneId] * weight;
         totalWeight += weight;
     }
@@ -60,7 +60,7 @@ void main() {
     binormal = VertexTangent.w > 0.0
         ? binormal
         : -binormal;
-    
+
     TBN = mat3(tang, binormal, norm);
 
     LocalPosition = localPosition.xyz;

@@ -1,6 +1,7 @@
 #include "animator.hpp"
 #include "bone.hpp"
 #include "glslprogram.hpp"
+
 #include <cmath>
 #include <string>
 
