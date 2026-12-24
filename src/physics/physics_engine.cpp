@@ -1,8 +1,6 @@
 #include "physics_engine.hpp"
-#include "bounding_sphere.hpp"
 #include "intersect_data.hpp"
 #include <cstddef>
-#include <print>
 
 std::size_t PhysicsEngine::addObject(std::unique_ptr<PhysicsObject> object) {
   m_objects.push_back(std::move(object));

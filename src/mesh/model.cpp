@@ -217,9 +217,8 @@ void Model::setVertexBoneData(Vertex &vertex, int boneId, float weight) {
 
 BoundingSphere Model::getBoundingSphere(const Transform &transform) const {
   glm::vec3 center{transform.getPosition()};
-  const float localRadius{glm::length(m_max - m_min) * 0.5f};
-  const glm::vec3 s{transform.getScale()};
-  const float radius{localRadius * std::max({s.x, s.y, s.z})};
+  const glm::vec3 halfSize{(m_max - m_min) * 0.5f * transform.getScale()};
+  const float radius{std::max({halfSize.x, halfSize.y, halfSize.z})};
 
   return BoundingSphere{center, radius};
 }
