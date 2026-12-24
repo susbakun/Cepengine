@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bone_info.hpp"
+#include "bounding_sphere.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
 #include "mesh_desc.hpp"
@@ -9,6 +10,7 @@
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -28,6 +30,7 @@ public:
 
   std::map<std::string, BoneInfo> &getBoneInfoMap();
   int &getBoneCount();
+  BoundingSphere &getBoundingSphere();
 
   void setMaterialOverride(bool status);
 
@@ -41,6 +44,8 @@ private:
   void loadMaterials(const aiScene *scene);
 
   void setVertexBoneData(Vertex &vertex, int boneId, float weight);
+
+  void createBoundingSphere();
 
   static std::string resolve(const std::filesystem::path &dir,
                              const char *file) {
@@ -56,4 +61,8 @@ private:
   int m_boneCounter{0};
   MeshDesc m_desc{};
   bool m_materialOverriden{false};
+  // bounding sphere
+  glm::vec3 m_min{std::numeric_limits<float>::max()};
+  glm::vec3 m_max{std::numeric_limits<float>::lowest()};
+  BoundingSphere m_boundingSphere;
 };

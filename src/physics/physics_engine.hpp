@@ -8,12 +8,12 @@ class PhysicsEngine {
 public:
   PhysicsEngine() = default;
 
-  void addObject(const PhysicsObject &object);
+  std::size_t addObject(const PhysicsObject &object);
 
   void simulate(float delta);
 
   const PhysicsObject &getObject(std::size_t index) const;
-  const std::size_t getNumObjects() const;
+  std::size_t getNumObjects() const;
 
 private:
   std::vector<PhysicsObject> m_objects;

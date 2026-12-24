@@ -6,14 +6,15 @@
 
 class BoundingSphere {
 public:
+  BoundingSphere() = default;
   BoundingSphere(const glm::vec3 &center, const float radius);
 
-  IntersectData intersectSphere(const BoundingSphere &other);
+  IntersectData intersectSphere(const BoundingSphere &other) const;
 
   const glm::vec3 &getCenter() const;
-  const float getRadius() const;
+  float getRadius() const;
 
 private:
-  const glm::vec3 m_center;
-  const float m_radius;
+  glm::vec3 m_center{0.0f};
+  float m_radius{0.0f};
 };

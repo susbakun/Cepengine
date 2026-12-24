@@ -30,9 +30,16 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
   m_dragonMat.set("NormalMap", a.gnormalTex);
   m_dragonMat.set("HeightMap", a.whiteTex);
 
+  PhysicsObject teapotPhysics{
+      glm::vec3(teapotMatrix[3]),
+      glm::vec3{0.0f, 1.0f, 0.0f},
+  };
+
+  std::size_t teapotPhysicsId{m_physics.addObject(teapotPhysics)};
+
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
-       &m_teapotMat, teapotMatrix},
+       &m_teapotMat, teapotMatrix, nullptr, teapotPhysicsId},
       {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
        payphoneMatrix},
       {[&a](GLSLProgram &shader) { a.vampire.renderModel(shader); }, nullptr,
@@ -48,6 +55,17 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
 void DeferredScene::update(const FrameContext &f) {
   const float dt{m_paused ? 0.0f : f.dt * m_animSpeed};
   m_vampireAnimator.updateAnimation(dt);
+
+  m_physics.simulate(dt);
+
+  for (auto &drawable : m_opaque) {
+    if (!drawable.physicsId)
+      continue;
+
+    const auto &object{m_physics.getObject(*drawable.physicsId)};
+
+    drawable.transform = glm::translate(glm::mat4{1.0f}, object.getPosition());
+  }
 }
 
 void DeferredScene::render(const FrameContext &f) {

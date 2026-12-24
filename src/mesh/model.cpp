@@ -2,6 +2,7 @@
 #include "assets.hpp"
 #include "assimp_helpers.hpp"
 #include "bone_info.hpp"
+#include "bounding_sphere.hpp"
 #include "check.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
@@ -35,6 +36,7 @@ Model::Model(const std::string &fileName, Assets &assets, const MeshDesc &desc)
 
   loadNode(scene->mRootNode, scene);
   loadMaterials(scene);
+  createBoundingSphere();
 }
 
 void Model::loadNode(const aiNode *node, const aiScene *scene) {
@@ -55,6 +57,9 @@ void Model::loadMesh(const aiMesh *mesh) {
     auto &vertex{vertices[i]};
 
     vertex.position = AssimpHelpers::getGLMVec(mesh->mVertices[i]);
+
+    m_min = glm::min(m_min, vertex.position);
+    m_max = glm::max(m_max, vertex.position);
 
     if (mesh->HasNormals()) {
       vertex.normal = AssimpHelpers::getGLMVec(mesh->mNormals[i]);
@@ -179,9 +184,9 @@ void Model::loadMaterials(const aiScene *scene) {
         m_materialList[i]->set(
             "SpecularMap",
             std::make_shared<Texture>(texturePath, TexturePresets::Data));
-      } else {
-        m_materialList[i]->set("SpecularMap", m_a.whiteTex);
       }
+    } else {
+      m_materialList[i]->set("SpecularMap", m_a.whiteTex);
     }
 
     aiColor3D diffuse{1.0f, 1.0f, 1.0f};
@@ -205,9 +210,18 @@ void Model::setVertexBoneData(Vertex &vertex, int boneId, float weight) {
     if (vertex.boneIds[i] < 0) {
       vertex.boneIds[i] = boneId;
       vertex.weights[i] = weight;
+      break;
     }
   }
 }
+
+void Model::createBoundingSphere() {
+  glm::vec3 center{(m_min + m_max) * 0.5f};
+  float radius{glm::length(m_min + m_max) * 0.5f};
+
+  m_boundingSphere = BoundingSphere{center, radius};
+}
+BoundingSphere &Model::getBoundingSphere() { return m_boundingSphere; }
 
 void Model::setMaterialOverride(bool status) { m_materialOverriden = status; }
 

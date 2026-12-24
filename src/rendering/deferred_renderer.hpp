@@ -12,6 +12,7 @@
 
 #include <functional>
 #include <glm/gtc/matrix_transform.hpp>
+#include <optional>
 #include <vector>
 
 struct Drawable {
@@ -19,6 +20,7 @@ struct Drawable {
   Material *material;
   glm::mat4 transform;
   Animator *animator{nullptr};
+  std::optional<std::size_t> physicsId{std::nullopt};
 };
 
 namespace {

@@ -35,21 +35,21 @@ add_executable(${PROJECT_NAME}
 )
 
 
-target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE 
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     src/core src/gl src/mesh src/rendering src/ui
     src/particles src/scenes src/utils src/audio
-    src/animation
-    external/glad/include 
+    src/animation src/physics
+    external/glad/include
     external/miniaudio
     external/stb
     external/imgui
 )
 
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE 
-    glfw 
-    OpenGL::GL 
-    glm::glm 
-    assimp::assimp 
-    imgui 
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
+    glfw
+    OpenGL::GL
+    glm::glm
+    assimp::assimp
+    imgui
     Freetype::Freetype
 )

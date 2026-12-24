@@ -1,6 +1,6 @@
 #include "bone.hpp"
 #include "assimp_helpers.hpp"
-
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/quaternion.hpp>
 
 Bone::Bone(const std::string &name, int id, const aiNodeAnim *channel)

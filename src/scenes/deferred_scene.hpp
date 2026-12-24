@@ -5,6 +5,7 @@
 #include "deferred_renderer.hpp"
 #include "frame_context.hpp"
 #include "material.hpp"
+#include "physics_engine.hpp"
 #include "scene.hpp"
 
 class Camera;
@@ -44,6 +45,8 @@ public:
   void drawUI() override;
 
 private:
+  PhysicsEngine m_physics;
+
   // Materials
   Material m_teapotMat;
   Material m_groundMat;
