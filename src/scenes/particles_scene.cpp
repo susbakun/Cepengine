@@ -119,7 +119,8 @@ void ParticlesScene::render(const FrameContext &f) {
   case ParticleEffect::Fire:
     m_fireRender.use();
     m_fireRender.setCameraUniforms(f.cc.proj, f.cc.view);
-    m_fireRender.setObjectUniforms(f.cc.proj, f.cc.view, emitterMatrix);
+    m_fireRender.setObjectUniforms(f.cc.proj, f.cc.view,
+                                   emitterTransform.getMatrix());
     m_fireMat.bind(m_fireRender);
     m_fire.render(m_a.particleQuad, m_fireRender);
     checkGL("After fire render");
@@ -128,7 +129,8 @@ void ParticlesScene::render(const FrameContext &f) {
   case ParticleEffect::Fountain:
     m_fountainRender.use();
     m_fountainRender.setCameraUniforms(f.cc.proj, f.cc.view);
-    m_fountainRender.setObjectUniforms(f.cc.proj, f.cc.view, emitterMatrix);
+    m_fountainRender.setObjectUniforms(f.cc.proj, f.cc.view,
+                                       emitterTransform.getMatrix());
     m_fountainMat.bind(m_fountainRender);
     m_fountain.render(m_a.particleQuad, m_fountainRender);
     checkGL("After fountain render");
@@ -137,7 +139,8 @@ void ParticlesScene::render(const FrameContext &f) {
   case ParticleEffect::Smoke:
     m_smokeRender.use();
     m_smokeRender.setCameraUniforms(f.cc.proj, f.cc.view);
-    m_smokeRender.setObjectUniforms(f.cc.proj, f.cc.view, emitterMatrix);
+    m_smokeRender.setObjectUniforms(f.cc.proj, f.cc.view,
+                                    emitterTransform.getMatrix());
     m_smokeMat.bind(m_smokeRender);
     m_smoke.render(m_a.particleQuad, m_smokeRender);
     checkGL("After smoke render");
@@ -151,7 +154,7 @@ void ParticlesScene::render(const FrameContext &f) {
     m_teapotInstanceRender.use();
     m_teapotInstanceRender.setCameraUniforms(f.cc.proj, f.cc.view);
     m_teapotInstanceRender.setObjectUniforms(f.cc.proj, f.cc.view,
-                                             emitterMatrix);
+                                             emitterTransform.getMatrix());
     m_teapotInstanceRender.setLightUniforms(f.cc.view);
     m_teapotInstanceMat.bind(m_teapotInstanceRender);
     m_teapotInstance.render(m_a.teapot, m_teapotInstanceRender);
@@ -166,7 +169,8 @@ void ParticlesScene::render(const FrameContext &f) {
     m_waveProgram.use();
     m_waveProgram.setCameraUniforms(f.cc.proj, f.cc.view);
     m_waveProgram.setLightUniforms(f.cc.view);
-    m_waveProgram.setObjectUniforms(f.cc.proj, f.cc.view, emitterMatrix);
+    m_waveProgram.setObjectUniforms(f.cc.proj, f.cc.view,
+                                    emitterTransform.getMatrix());
     m_waveMat.bind(m_waveProgram);
     m_a.plane.renderMesh();
     checkGL("After wave render");

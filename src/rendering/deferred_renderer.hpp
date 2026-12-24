@@ -9,6 +9,7 @@
 #include "material.hpp"
 #include "scene_lights.hpp"
 #include "skybox.hpp"
+#include "transform.hpp"
 
 #include <functional>
 #include <glm/gtc/matrix_transform.hpp>
@@ -18,7 +19,7 @@
 struct Drawable {
   std::function<void(GLSLProgram &shader)> draw;
   Material *material;
-  glm::mat4 transform;
+  Transform transform;
   Animator *animator{nullptr};
   std::optional<std::size_t> physicsId{std::nullopt};
 };

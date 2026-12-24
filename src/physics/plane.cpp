@@ -15,7 +15,7 @@ IntersectData Plane::intersectSphere(const BoundingSphere &other) const {
       std::abs(glm::dot(m_normal, other.getCenter()) + m_distance)};
   float distanceFromSphere{distanceFromSphereCenter - other.getRadius()};
 
-  return IntersectData{distanceFromSphere < 0.0, distanceFromSphere};
+  return IntersectData{distanceFromSphere < 0.0, m_normal * distanceFromSphere};
 }
 
 const glm::vec3 &Plane::getNormal() const { return m_normal; }

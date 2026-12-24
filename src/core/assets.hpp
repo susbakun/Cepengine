@@ -61,6 +61,8 @@ struct Assets {
   Model payphone;
   Model bulb;
   Model vampire;
+  Model sphere1;
+  Model sphere2;
 
   Animation danceAnimation;
 
@@ -74,9 +76,13 @@ struct Assets {
         },
         bulb{"assets/models/light/Lightbulb_General_Poly_OBJ.obj", *this},
         vampire{"assets/models/vampire/dancing_vampire.dae", *this},
-        danceAnimation{"assets/models/vampire/dancing_vampire.dae", vampire} {
+        danceAnimation{"assets/models/vampire/dancing_vampire.dae", vampire},
+        sphere1{"assets/models/sphere.obj", *this},
+        sphere2{"assets/models/sphere.obj", *this} {
     teapot.setMaterialOverride(true);
     dragon.setMaterialOverride(true);
     ogre.setMaterialOverride(true);
+    sphere1.setMaterialOverride(true);
+    sphere2.setMaterialOverride(true);
   }
 };

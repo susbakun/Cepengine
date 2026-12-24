@@ -10,12 +10,13 @@
 #include "particle_system.hpp"
 #include "scene.hpp"
 #include "sound.hpp"
+#include "transform.hpp"
 
 #include <memory>
 
 namespace {
 constexpr glm::vec3 emitterPos{0.0f, 0.0f, -4.0f};
-constexpr glm::mat4 emitterMatrix{glm::translate(glm::mat4{1.0f}, emitterPos)};
+const Transform emitterTransform{emitterPos};
 } // namespace
 
 enum class ParticleEffect { Fire, Fountain, Smoke, Teapot, Wave };

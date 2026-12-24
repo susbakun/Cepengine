@@ -183,7 +183,8 @@ void DeferredRenderer::geometryPass(const FrameContext &f,
   m_gbufferProgram.use();
   m_gbufferProgram.setCameraUniforms(f.cc.proj, f.cc.view);
   for (const auto &d : opaque) {
-    m_gbufferProgram.setObjectUniforms(f.cc.proj, f.cc.view, d.transform);
+    m_gbufferProgram.setObjectUniforms(f.cc.proj, f.cc.view,
+                                       d.transform.getMatrix());
     if (d.material) {
       d.material->bind(m_gbufferProgram);
     }
@@ -234,7 +235,7 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
         d.animator->use(m_shadowProgram);
       }
       m_shadowProgram.setShadowUniforms(SceneLights::spotViewProj(f.cc.up),
-                                        d.transform);
+                                        d.transform.getMatrix());
       d.draw(m_shadowProgram);
     }
     checkGL("After spot shadow pass");
@@ -248,7 +249,7 @@ void DeferredRenderer::shadowPass(const std::vector<Drawable> &opaque,
         glClear(GL_DEPTH_BUFFER_BIT);
         const glm::mat4 &vp{SceneLights::pointFaceViewProj(l)[face]};
         for (const auto &d : opaque) {
-          m_shadowProgram.setShadowUniforms(vp, d.transform);
+          m_shadowProgram.setShadowUniforms(vp, d.transform.getMatrix());
           if (d.animator) {
             d.animator->use(m_shadowProgram);
           }
@@ -327,7 +328,8 @@ void DeferredRenderer::transparencyPass(
   m_offsetTex.useTexture(5);
   pointShadowFBO.bindDepthTexture(6);
   for (const auto &d : transparent) {
-    m_transparentProgram.setObjectUniforms(f.cc.proj, f.cc.view, d.transform);
+    m_transparentProgram.setObjectUniforms(f.cc.proj, f.cc.view,
+                                           d.transform.getMatrix());
     if (d.material)
       d.material->bind(m_transparentProgram);
     d.draw(m_transparentProgram);

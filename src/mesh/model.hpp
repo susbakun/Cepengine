@@ -17,6 +17,7 @@
 
 struct Assets;
 class GLSLProgram;
+class Transform;
 
 class Model {
 public:
@@ -30,7 +31,7 @@ public:
 
   std::map<std::string, BoneInfo> &getBoneInfoMap();
   int &getBoneCount();
-  BoundingSphere &getBoundingSphere();
+  BoundingSphere getBoundingSphere(const Transform &transform) const;
 
   void setMaterialOverride(bool status);
 
@@ -44,8 +45,6 @@ private:
   void loadMaterials(const aiScene *scene);
 
   void setVertexBoneData(Vertex &vertex, int boneId, float weight);
-
-  void createBoundingSphere();
 
   static std::string resolve(const std::filesystem::path &dir,
                              const char *file) {

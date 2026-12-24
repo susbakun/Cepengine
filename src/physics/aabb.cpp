@@ -13,7 +13,7 @@ IntersectData AABB::intersectAABB(const AABB &other) const {
 
   float maxDistance{glm::compMax(distance)};
 
-  return IntersectData{maxDistance < 0.0, maxDistance};
+  return IntersectData{maxDistance < 0.0, distance};
 }
 
 const glm::vec3 &AABB::getMinExtents() const { return m_minExtents; }

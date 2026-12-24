@@ -1,6 +1,9 @@
 #include "deferred_scene.hpp"
+#include "bounding_sphere.hpp"
+#include "physics_object.hpp"
 
 #include <imgui.h>
+#include <memory>
 
 class GLSLProgram;
 class Camera;
@@ -30,26 +33,55 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
   m_dragonMat.set("NormalMap", a.gnormalTex);
   m_dragonMat.set("HeightMap", a.whiteTex);
 
-  PhysicsObject teapotPhysics{
-      glm::vec3(teapotMatrix[3]),
-      glm::vec3{0.0f, 1.0f, 0.0f},
-  };
+  m_sphereMat1.set("Material.K", glm::vec3{1.0f, 1.0f, 1.0f});
+  m_sphereMat1.set("Material.Shininess", 128.0f);
+  m_sphereMat1.set("Material.Alpha", 0.4f);
+  m_sphereMat1.set("BaseTex", a.whiteTex);
+  m_sphereMat1.set("NormalMap", a.gnormalTex);
+  m_sphereMat1.set("HeightMap", a.whiteTex);
 
-  std::size_t teapotPhysicsId{m_physics.addObject(teapotPhysics)};
+  m_sphereMat2.set("Material.K", glm::vec3{1.0f, 0.0f, 1.0f});
+  m_sphereMat2.set("Material.Shininess", 128.0f);
+  m_sphereMat2.set("Material.Alpha", 0.4f);
+  m_sphereMat2.set("BaseTex", a.whiteTex);
+  m_sphereMat2.set("NormalMap", a.gnormalTex);
+  m_sphereMat2.set("HeightMap", a.whiteTex);
+
+  auto teapotBoundingSphere{std::make_unique<BoundingSphere>(
+      a.teapot.getBoundingSphere(teapotTransform))};
+  auto teapotPhysics{std::make_unique<PhysicsObject>(
+      std::move(teapotBoundingSphere), glm::vec3{0.0f, 1.0f, 0.0f})};
+  std::size_t teapotPhysicsId{m_physics.addObject(std::move(teapotPhysics))};
+
+  auto sp1BoundingSphere{std::make_unique<BoundingSphere>(
+      a.sphere1.getBoundingSphere(sphere1Transform))};
+  auto sphere1Physics{std::make_unique<PhysicsObject>(
+      std::move(sp1BoundingSphere), glm::vec3{2.0f, 0.0f, 0.0f})};
+  std::size_t sphere1PhysicsId{m_physics.addObject(std::move(sphere1Physics))};
+
+  auto sp2BounbdingSphere{std::make_unique<BoundingSphere>(
+      a.sphere2.getBoundingSphere(sphere2Transform))};
+  auto sphere2Physics{std::make_unique<PhysicsObject>(
+      std::move(sp2BounbdingSphere), glm::vec3{-2.0f, 0.0f, 0.0f})};
+  std::size_t sphere2PhysicsId{m_physics.addObject(std::move(sphere2Physics))};
 
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
-       &m_teapotMat, teapotMatrix, nullptr, teapotPhysicsId},
+       &m_teapotMat, teapotTransform, nullptr, teapotPhysicsId},
       {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
-       payphoneMatrix},
+       payphoneTransform},
       {[&a](GLSLProgram &shader) { a.vampire.renderModel(shader); }, nullptr,
-       vampireMatrix, &m_vampireAnimator},
+       vampireTransform, &m_vampireAnimator},
       {[&a](GLSLProgram &shader) { a.ground.renderMesh(); }, &m_groundMat,
-       groundMatrix},
+       groundTransform},
+      {[&a](GLSLProgram &shader) { a.sphere1.renderModel(shader); },
+       &m_sphereMat1, sphere1Transform, nullptr, sphere1PhysicsId},
+      {[&a](GLSLProgram &shader) { a.sphere2.renderModel(shader); },
+       &m_sphereMat2, sphere2Transform, nullptr, sphere2PhysicsId},
   };
 
   m_transparent = {{[&a](GLSLProgram &shader) { a.dragon.renderModel(shader); },
-                    &m_dragonMat, dragonMatrix}};
+                    &m_dragonMat, dragonTransform}};
 }
 
 void DeferredScene::update(const FrameContext &f) {
@@ -57,6 +89,7 @@ void DeferredScene::update(const FrameContext &f) {
   m_vampireAnimator.updateAnimation(dt);
 
   m_physics.simulate(dt);
+  m_physics.handleCollisions();
 
   for (auto &drawable : m_opaque) {
     if (!drawable.physicsId)
@@ -64,7 +97,7 @@ void DeferredScene::update(const FrameContext &f) {
 
     const auto &object{m_physics.getObject(*drawable.physicsId)};
 
-    drawable.transform = glm::translate(glm::mat4{1.0f}, object.getPosition());
+    drawable.transform.setPosition(object->getPosition());
   }
 }
 
