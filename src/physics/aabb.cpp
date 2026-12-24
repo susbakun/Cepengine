@@ -6,7 +6,7 @@
 AABB::AABB(const glm::vec3 &minExtents, const glm::vec3 &maxExtents)
     : m_minExtents{minExtents}, m_maxExtents{maxExtents} {}
 
-IntersectData AABB::intersect(const AABB &other) const {
+IntersectData AABB::intersectAABB(const AABB &other) const {
   glm::vec3 distances1{other.m_minExtents - m_maxExtents};
   glm::vec3 distances2{m_minExtents - other.m_maxExtents};
   glm::vec3 distance{glm::max(distance, distances2)};

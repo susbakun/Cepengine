@@ -8,7 +8,7 @@ class BoundingSphere {
 public:
   BoundingSphere(const glm::vec3 &center, const float radius);
 
-  IntersectData intersect(const BoundingSphere &other);
+  IntersectData intersectSphere(const BoundingSphere &other);
 
   const glm::vec3 &getCenter() const;
   const float getRadius() const;

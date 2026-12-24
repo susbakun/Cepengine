@@ -7,7 +7,7 @@ class AABB {
 public:
   AABB(const glm::vec3 &minExtents, const glm::vec3 &maxExtents);
 
-  IntersectData intersect(const AABB &other) const;
+  IntersectData intersectAABB(const AABB &other) const;
 
   const glm::vec3 &getMinExtents() const;
   const glm::vec3 &getMaxExtents() const;
