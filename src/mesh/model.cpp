@@ -217,6 +217,9 @@ void Model::setVertexBoneData(Vertex &vertex, int boneId, float weight) {
 
 BoundingSphere Model::getBoundingSphere(const Transform &transform) const {
   glm::vec3 center{transform.getPosition()};
+  // Sphere radius = largest half-width of the model's bounding box.
+  // Don't use length(halfSize): that reaches the box corners, which makes
+  // a ball's sphere ~1.73x too big, so balls bounce before they touch.
   const glm::vec3 halfSize{(m_max - m_min) * 0.5f * transform.getScale()};
   const float radius{std::max({halfSize.x, halfSize.y, halfSize.z})};
 
