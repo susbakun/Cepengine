@@ -31,7 +31,9 @@ public:
 
   std::map<std::string, BoneInfo> &getBoneInfoMap();
   int &getBoneCount();
-  BoundingSphere getBoundingSphere(const Transform &transform) const;
+
+  BoundingSphere calculateBoundingSphere(const Transform &transform);
+  glm::vec3 getLocalCenter() const;
 
   void setMaterialOverride(bool status);
 

@@ -47,27 +47,27 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
   m_sphereMat2.set("NormalMap", a.gnormalTex);
   m_sphereMat2.set("HeightMap", a.whiteTex);
 
-  auto teapotBoundingSphere{std::make_unique<BoundingSphere>(
-      a.teapot.getBoundingSphere(teapotTransform))};
-  auto teapotPhysics{std::make_unique<PhysicsObject>(
-      std::move(teapotBoundingSphere), glm::vec3{0.0f, 1.0f, 0.0f})};
-  std::size_t teapotPhysicsId{m_physics.addObject(std::move(teapotPhysics))};
+  // auto teapotBoundingSphere{std::make_unique<BoundingSphere>(
+  //     a.teapot.calculateBoundingSphere(teapotTransform))};
+  // auto teapotPhysics{std::make_unique<PhysicsObject>(
+  //     std::move(teapotBoundingSphere), glm::vec3{0.0f, 1.0f, 0.0f})};
+  // std::size_t teapotPhysicsId{m_physics.addObject(std::move(teapotPhysics))};
 
   auto sp1BoundingSphere{std::make_unique<BoundingSphere>(
-      a.sphere1.getBoundingSphere(sphere1Transform))};
+      a.sphere1.calculateBoundingSphere(sphere1Transform))};
   auto sphere1Physics{std::make_unique<PhysicsObject>(
       std::move(sp1BoundingSphere), glm::vec3{2.0f, 0.0f, 0.0f})};
   std::size_t sphere1PhysicsId{m_physics.addObject(std::move(sphere1Physics))};
 
   auto sp2BounbdingSphere{std::make_unique<BoundingSphere>(
-      a.sphere2.getBoundingSphere(sphere2Transform))};
+      a.sphere2.calculateBoundingSphere(sphere2Transform))};
   auto sphere2Physics{std::make_unique<PhysicsObject>(
       std::move(sp2BounbdingSphere), glm::vec3{-2.0f, 0.0f, 0.0f})};
   std::size_t sphere2PhysicsId{m_physics.addObject(std::move(sphere2Physics))};
 
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
-       &m_teapotMat, teapotTransform, nullptr, teapotPhysicsId},
+       &m_teapotMat, teapotTransform, nullptr},
       {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
        payphoneTransform},
       {[&a](GLSLProgram &shader) { a.vampire.renderModel(shader); }, nullptr,
@@ -75,9 +75,11 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
       {[&a](GLSLProgram &shader) { a.ground.renderMesh(); }, &m_groundMat,
        groundTransform},
       {[&a](GLSLProgram &shader) { a.sphere1.renderModel(shader); },
-       &m_sphereMat1, sphere1Transform, nullptr, sphere1PhysicsId},
+       &m_sphereMat1, sphere1Transform, nullptr, sphere1PhysicsId,
+       a.sphere1.getLocalCenter()},
       {[&a](GLSLProgram &shader) { a.sphere2.renderModel(shader); },
-       &m_sphereMat2, sphere2Transform, nullptr, sphere2PhysicsId},
+       &m_sphereMat2, sphere2Transform, nullptr, sphere2PhysicsId,
+       a.sphere2.getLocalCenter()},
   };
 
   m_transparent = {{[&a](GLSLProgram &shader) { a.dragon.renderModel(shader); },
@@ -97,7 +99,9 @@ void DeferredScene::update(const FrameContext &f) {
 
     const auto &object{m_physics.getObject(*drawable.physicsId)};
 
-    drawable.transform.setPosition(object->getPosition());
+    glm::vec3 offset{drawable.centerOffset * drawable.transform.getScale()};
+
+    drawable.transform.setPosition(object->getPosition() - offset);
   }
 }
 

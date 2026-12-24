@@ -215,8 +215,9 @@ void Model::setVertexBoneData(Vertex &vertex, int boneId, float weight) {
   }
 }
 
-BoundingSphere Model::getBoundingSphere(const Transform &transform) const {
-  glm::vec3 center{transform.getPosition()};
+BoundingSphere Model::calculateBoundingSphere(const Transform &transform) {
+  glm::vec3 offset = getLocalCenter() * transform.getScale();
+  glm::vec3 center{transform.getPosition() + offset};
   // Sphere radius = largest half-width of the model's bounding box.
   // Don't use length(halfSize): that reaches the box corners, which makes
   // a ball's sphere ~1.73x too big, so balls bounce before they touch.
@@ -225,6 +226,8 @@ BoundingSphere Model::getBoundingSphere(const Transform &transform) const {
 
   return BoundingSphere{center, radius};
 }
+
+glm::vec3 Model::getLocalCenter() const { return (m_max + m_min) * 0.5f; }
 
 void Model::setMaterialOverride(bool status) { m_materialOverriden = status; }
 

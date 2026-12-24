@@ -22,6 +22,7 @@ struct Drawable {
   Transform transform;
   Animator *animator{nullptr};
   std::optional<std::size_t> physicsId{std::nullopt};
+  glm::vec3 centerOffset{0.0f};
 };
 
 namespace {
