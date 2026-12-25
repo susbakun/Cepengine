@@ -4,6 +4,7 @@
 #include "physics_engine.hpp"
 #include "physics_object.hpp"
 
+#include <cstddef>
 #include <imgui.h>
 #include <memory>
 
@@ -50,44 +51,53 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics, int w, int h)
   m_sphereMat2.set("NormalMap", a.gnormalTex);
   m_sphereMat2.set("HeightMap", a.whiteTex);
 
-  auto teapotBoundingSphere{
-      std::make_unique<AABB>(a.teapot.calculateBoundingAABB(teapotTransform))};
-  auto teapotPhysics{std::make_unique<PhysicsObject>(
-      std::move(teapotBoundingSphere), glm::vec3{0.0f, 0.0f, 0.0f}, 0.0f)};
-  std::size_t teapotPhysicsId{m_physics.addObject(std::move(teapotPhysics))};
-
-  auto sp1BoundingSphere{std::make_unique<BoundingSphere>(
-      a.sphere1.calculateBoundingSphere(sphere1Transform))};
-  auto sphere1Physics{std::make_unique<PhysicsObject>(
-      std::move(sp1BoundingSphere), glm::vec3{0.0f, -1.0f, 0.0f}, 1.0f)};
-  std::size_t sphere1PhysicsId{m_physics.addObject(std::move(sphere1Physics))};
-
-  auto sp2BounbdingSphere{std::make_unique<BoundingSphere>(
-      a.sphere2.calculateBoundingSphere(sphere2Transform))};
-  auto sphere2Physics{std::make_unique<PhysicsObject>(
-      std::move(sp2BounbdingSphere), glm::vec3{-2.0f, 0.0f, 0.0f}, 1.0f)};
-  std::size_t sphere2PhysicsId{m_physics.addObject(std::move(sphere2Physics))};
-
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
-       &m_teapotMat, teapotTransform, nullptr, teapotPhysicsId,
-       a.teapot.getLocalCenter()},
+       &m_teapotMat, teapotTransform}, // 0
       {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
-       payphoneTransform},
+       payphoneTransform}, // 1
       {[&a](GLSLProgram &shader) { a.vampire.renderModel(shader); }, nullptr,
-       vampireTransform, &m_vampireAnimator},
+       vampireTransform, &m_vampireAnimator}, // 2
       {[&a](GLSLProgram &shader) { a.ground.renderMesh(); }, &m_groundMat,
-       groundTransform},
+       groundTransform}, // 3
       {[&a](GLSLProgram &shader) { a.sphere1.renderModel(shader); },
-       &m_sphereMat1, sphere1Transform, nullptr, sphere1PhysicsId,
-       a.sphere1.getLocalCenter()},
+       &m_sphereMat1, sphere1Transform}, // 4
       {[&a](GLSLProgram &shader) { a.sphere2.renderModel(shader); },
-       &m_sphereMat2, sphere2Transform, nullptr, sphere2PhysicsId,
-       a.sphere2.getLocalCenter()},
+       &m_sphereMat2, sphere2Transform}, // 5
   };
 
-  m_transparent = {{[&a](GLSLProgram &shader) { a.dragon.renderModel(shader); },
-                    &m_dragonMat, dragonTransform}};
+  m_transparent = {
+      {[&a](GLSLProgram &shader) { a.dragon.renderModel(shader); },
+       &m_dragonMat, dragonTransform},
+  };
+
+  // static boxes (inverse mass 0)
+  addBody(
+      m_opaque[0],
+      std::make_unique<AABB>(a.teapot.calculateBoundingAABB(teapotTransform)),
+      still, 0.0f);
+  addBody(m_opaque[1],
+          std::make_unique<AABB>(
+              a.payphone.calculateBoundingAABB(payphoneTransform)),
+          still, 0.0f);
+  addBody(
+      m_opaque[3],
+      std::make_unique<AABB>(a.ground.calculateBoundingAABB(groundTransform)),
+      still, 0.0f);
+  addBody(
+      m_transparent[0],
+      std::make_unique<AABB>(a.dragon.calculateBoundingAABB(dragonTransform)),
+      still, 0.0f);
+
+  // moving spheres
+  addBody(m_opaque[4],
+          std::make_unique<BoundingSphere>(
+              a.sphere1.calculateBoundingSphere(sphere1Transform)),
+          {2.0f, 0.0f, 0.0f}, 1.0f);
+  addBody(m_opaque[5],
+          std::make_unique<BoundingSphere>(
+              a.sphere2.calculateBoundingSphere(sphere2Transform)),
+          {-2.0f, 0.0f, 0.0f}, 1.0f);
 }
 
 void DeferredScene::update(const FrameContext &f) {
@@ -100,9 +110,8 @@ void DeferredScene::update(const FrameContext &f) {
 
     const auto &object{m_physics.getObject(*drawable.physicsId)};
 
-    glm::vec3 offset{drawable.centerOffset * drawable.transform.getScale()};
-
-    drawable.transform.setPosition(object->getPosition() - offset);
+    drawable.transform.setPosition(object->getPosition() -
+                                   drawable.centerOffset);
   }
 
   for (auto &drawable : m_transparent) {
@@ -136,4 +145,11 @@ void DeferredScene::drawUI() {
     m_vampireAnimator.setTime(time);
     m_paused = true;
   }
+}
+
+void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,
+                            const glm::vec3 &velocity, float inverseMass) {
+  d.centerOffset = collider->getCenter() - d.transform.getPosition();
+  d.physicsId = m_physics.addObject(std::make_unique<PhysicsObject>(
+      std::move(collider), velocity, inverseMass));
 }

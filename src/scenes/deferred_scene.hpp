@@ -15,7 +15,7 @@ namespace {
 // Matrices
 constexpr float groundY{0.0f};
 
-const Transform teapotTransform{glm::vec3{1.5f, 0.0f, -4.0f}};
+const Transform teapotTransform{glm::vec3{1.5f, groundY, -4.0f}};
 
 const Transform groundTransform{
     glm::vec3{1.5f, groundY, -4.0f},
@@ -36,13 +36,16 @@ const Transform vampireTransform{glm::vec3{-2.0f, groundY, -2.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.8f}};
 
-const Transform sphere1Transform{glm::vec3{0.0f, 10.0f, -4.0f},
+const Transform sphere1Transform{glm::vec3{-10.0f, 10.0f, -8.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.05f}};
 
-const Transform sphere2Transform{glm::vec3{10.0f, 10.0f, -12.0f},
+const Transform sphere2Transform{glm::vec3{10.0f, 10.0f, -8.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.05f}};
+
+// constant values
+constexpr glm::vec3 still{0.0f};
 } // namespace
 
 class DeferredScene : public Scene {
@@ -54,6 +57,9 @@ public:
   void drawUI() override;
 
 private:
+  void addBody(Drawable &d, std::unique_ptr<Collider> collider,
+               const glm::vec3 &velocity, float inverseMass);
+
   PhysicsEngine &m_physics;
   // Materials
   Material m_teapotMat;

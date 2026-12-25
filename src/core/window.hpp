@@ -12,8 +12,7 @@ struct GlfwWindowDeleter {
 
 class Window {
 public:
-  Window();
-
+  Window() = default;
   Window(GLint width, GLint height);
 
   GLint initilize();

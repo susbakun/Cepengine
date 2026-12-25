@@ -1,9 +1,17 @@
 #include "mesh.hpp"
+#include "aabb.hpp"
+#include "transform.hpp"
+
 #include <cstddef>
 
 Mesh::Mesh(const std::vector<Vertex> &vertices,
            const std::vector<GLuint> &indices, const MeshDesc &desc)
     : m_desc{desc}, m_indexCount{indices.size()} {
+
+  for (const auto &v : vertices) {
+    m_min = glm::min(m_min, v.position);
+    m_max = glm::max(m_max, v.position);
+  }
 
   // vao
   glGenVertexArrays(1, &m_vao);
@@ -49,7 +57,8 @@ Mesh::Mesh(Mesh &&other) noexcept
       m_ebo(std::exchange(other.m_ebo, 0)),
       m_indexCount(std::exchange(other.m_indexCount, 0)),
       m_desc(std::move(other.m_desc)),
-      m_instanceVbos(std::move(other.m_instanceVbos)) {}
+      m_instanceVbos(std::move(other.m_instanceVbos)), m_min{other.m_min},
+      m_max{other.m_max} {}
 
 void Mesh::attachInstanceBuffer(GLuint location, GLint components, GLuint vbo,
                                 GLuint divisor) {
@@ -91,6 +100,21 @@ void Mesh::renderInstanced(GLsizei instances) const {
 }
 void Mesh::renderInstanced(GLsizei instances, GLSLProgram &) const {
   renderInstanced(instances);
+}
+
+AABB Mesh::calculateBoundingAABB(const Transform &transform) const {
+  const glm::mat4 m{transform.getMatrix()};
+  glm::vec3 lo{std::numeric_limits<float>::max()};
+  glm::vec3 hi{std::numeric_limits<float>::lowest()};
+  for (int i{}; i < 8; i++) {
+    const glm::vec3 c{i & 1 ? m_max.x : m_min.x, i & 2 ? m_max.y : m_min.y,
+                      i & 4 ? m_max.z : m_min.z};
+    const glm::vec3 w{m * glm::vec4{c, 1.0f}};
+    lo = glm::min(lo, w);
+    hi = glm::max(hi, w);
+  }
+  lo.y -= 1.0f; // the quad is flat: give the floor some thickness
+  return AABB{lo, hi};
 }
 
 void Mesh::clearMesh() {

@@ -9,6 +9,8 @@
 
 class Material;
 class GLSLProgram;
+class AABB;
+class Transform;
 
 struct Vertex {
   glm::vec3 position;
@@ -38,6 +40,8 @@ public:
   void renderInstanced(GLsizei instances) const;
   void renderInstanced(GLsizei instances, GLSLProgram &) const;
 
+  AABB calculateBoundingAABB(const Transform &transform) const;
+
   void clearMesh();
 
   ~Mesh();
@@ -50,4 +54,8 @@ private:
   std::size_t m_indexCount{};
   MeshDesc m_desc{};
   std::vector<GLuint> m_instanceVbos{};
+
+  // Bounding Collider
+  glm::vec3 m_min{std::numeric_limits<float>::max()};
+  glm::vec3 m_max{std::numeric_limits<float>::lowest()};
 };

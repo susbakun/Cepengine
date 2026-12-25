@@ -64,7 +64,7 @@ private:
   int m_boneCounter{0};
   MeshDesc m_desc{};
   bool m_materialOverriden{false};
-  // bounding sphere
+  // Bounding collider
   glm::vec3 m_min{std::numeric_limits<float>::max()};
   glm::vec3 m_max{std::numeric_limits<float>::lowest()};
 };

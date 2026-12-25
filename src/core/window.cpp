@@ -4,8 +4,6 @@
 #include "check.hpp"
 #include "window.hpp"
 
-Window::Window() : m_width{800}, m_height{600} {}
-
 Window::Window(GLint width, GLint height) : m_width{width}, m_height{height} {}
 
 GLint Window::initilize() {
@@ -23,8 +21,14 @@ GLint Window::initilize() {
   GLFWmonitor *monitor = glfwGetPrimaryMonitor();
   const GLFWvidmode *mode = glfwGetVideoMode(monitor);
 
-  m_window.reset(
-      glfwCreateWindow(mode->width, mode->height, "shd4", monitor, nullptr));
+  // Create with width and height if they're provided
+  if (m_width && m_height) {
+    m_window.reset(
+        glfwCreateWindow(m_width, m_height, "shd4", monitor, nullptr));
+  } else {
+    m_window.reset(
+        glfwCreateWindow(mode->width, mode->height, "shd4", monitor, nullptr));
+  }
 
   if (!m_window) {
     std::cerr << "Unable to create window!\n";
