@@ -10,7 +10,7 @@ AABB::AABB(const glm::vec3 &minExtents, const glm::vec3 &maxExtents)
     : m_minExtents{minExtents}, m_maxExtents{maxExtents},
       Collider{Collider::Type_AABB} {}
 
-IntersectData AABB::intersectAABB(const AABB &other) const {
+IntersectData AABB::intersect(const AABB &other) const {
   glm::vec3 distances1{other.m_minExtents - m_maxExtents};
   glm::vec3 distances2{m_minExtents - other.m_maxExtents};
   glm::vec3 distance{glm::max(distances1, distances2)};
@@ -21,7 +21,7 @@ IntersectData AABB::intersectAABB(const AABB &other) const {
   return IntersectData{maxDistance < 0.0, distance, maxDistance};
 }
 
-IntersectData AABB::intersectSphere(const BoundingSphere &other) const {
+IntersectData AABB::intersect(const BoundingSphere &other) const {
   glm::vec3 closest{glm::clamp(other.getCenter(), m_minExtents, m_maxExtents)};
   glm::vec3 direction{other.getCenter() - closest};
   float distanceFromCenter{glm::length(direction)};

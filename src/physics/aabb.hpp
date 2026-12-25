@@ -10,8 +10,8 @@ class AABB : public Collider {
 public:
   AABB(const glm::vec3 &minExtents, const glm::vec3 &maxExtents);
 
-  IntersectData intersectAABB(const AABB &other) const;
-  IntersectData intersectSphere(const BoundingSphere &other) const;
+  IntersectData intersect(const AABB &other) const;
+  IntersectData intersect(const BoundingSphere &other) const;
 
   const glm::vec3 &getMinExtents() const;
   const glm::vec3 &getMaxExtents() const;

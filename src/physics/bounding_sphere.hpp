@@ -12,8 +12,8 @@ public:
   BoundingSphere();
   BoundingSphere(const glm::vec3 &center, const float radius);
 
-  IntersectData intersectSphere(const BoundingSphere &other) const;
-  IntersectData intersectAABB(const AABB &other) const;
+  IntersectData intersect(const BoundingSphere &other) const;
+  IntersectData intersect(const AABB &other) const;
 
   glm::vec3 getCenter() const override;
   float getRadius() const;
