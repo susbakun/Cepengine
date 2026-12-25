@@ -13,7 +13,8 @@ public:
          GLfloat startPitch, GLfloat cameraFOV, GLfloat startMoveSpeed,
          GLfloat startTurnSpeed);
 
-  void keyControl(const std::array<bool, 1024> &keys, GLfloat deltaTime);
+  glm::vec3 calculateMovement(const std::array<bool, 1024> &keys,
+                              GLfloat deltaTime);
   void mouseControl(GLfloat xChange, GLfloat yChange);
   void scrollControl(GLfloat yScroll);
 
@@ -21,6 +22,8 @@ public:
   glm::vec3 getCameraDirection() const;
   glm::vec3 getCameraUp() const;
   GLfloat getCameraFOV() const;
+
+  void setPosition(const glm::vec3 &pos);
 
   glm::mat4 calculateViewMatrix() const;
   glm::mat4 calculateProjectionMatrix(int w, int h) const;

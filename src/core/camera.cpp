@@ -10,7 +10,8 @@ Camera::Camera(const glm::vec3 &startPosition, const glm::vec3 &up,
   update();
 }
 
-void Camera::keyControl(const std::array<bool, 1024> &keys, GLfloat deltaTime) {
+glm::vec3 Camera::calculateMovement(const std::array<bool, 1024> &keys,
+                                    GLfloat deltaTime) {
   const GLfloat velocity = deltaTime * m_moveSpeed;
   glm::vec3 moveDirection{0.0f};
 
@@ -33,11 +34,8 @@ void Camera::keyControl(const std::array<bool, 1024> &keys, GLfloat deltaTime) {
     moveDirection += m_worldUp;
   }
 
-  if (glm::length(moveDirection) > 0.0f) {
-    moveDirection = glm::normalize(moveDirection);
-    glm::vec3 newPosition{m_position + velocity * moveDirection};
-    m_position = newPosition;
-  }
+  moveDirection = glm::normalize(moveDirection);
+  return velocity * moveDirection;
 }
 
 void Camera::mouseControl(GLfloat xChange, GLfloat yChange) {
@@ -84,6 +82,8 @@ glm::vec3 Camera::getCameraDirection() const { return glm::normalize(m_front); }
 glm::vec3 Camera::getCameraUp() const { return glm::normalize(m_up); }
 
 GLfloat Camera::getCameraFOV() const { return m_fov; }
+
+void Camera::setPosition(const glm::vec3 &pos) { m_position = pos; }
 
 void Camera::update() {
   m_front.x = glm::cos(glm::radians(m_pitch)) * glm::cos(glm::radians(m_yaw));

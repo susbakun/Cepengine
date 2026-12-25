@@ -17,6 +17,7 @@ Engine::Engine()
             45.0f,
             3.5f,
             1.0f},
+      m_characterController{m_cam, m_physics},
       m_sound{std::make_unique<Sound>(
           m_audioEngine, "assets/audio/flashlight_click.mp3", Sound::None)} {
   m_window.initilize();
@@ -69,7 +70,10 @@ void Engine::run() {
 }
 
 void Engine::processInput(GLfloat dt) {
-  m_cam.keyControl(m_window.getKeys(), dt);
+  glm::vec3 movement{m_cam.calculateMovement(m_window.getKeys(), dt)};
+
+  m_characterController.move(movement);
+
   m_cam.mouseControl(m_window.getXChange(), m_window.getYChange());
   m_cam.scrollControl(m_window.getYScroll());
 
@@ -112,7 +116,7 @@ void Engine::switchScene(int index) {
     m_scene->reset();
 
   if (index == 0) {
-    m_scene = std::make_unique<DeferredScene>(*m_assets, w, h, m_physics);
+    m_scene = std::make_unique<DeferredScene>(*m_assets, m_physics, w, h);
   } else if (index > 0 && index <= 5) {
     m_scene = std::make_unique<ParticlesScene>(
         *m_assets, m_audioEngine, static_cast<ParticleEffect>(index - 1));

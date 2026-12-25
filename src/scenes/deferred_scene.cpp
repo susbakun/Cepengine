@@ -10,7 +10,7 @@
 class GLSLProgram;
 class Camera;
 
-DeferredScene::DeferredScene(Assets &a, int w, int h, PhysicsEngine &physics)
+DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics, int w, int h)
     : m_renderer{w, h, a}, m_vampireAnimator{&a.danceAnimation},
       m_physics{physics} {
   m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});

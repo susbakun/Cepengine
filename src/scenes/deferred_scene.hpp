@@ -47,7 +47,7 @@ const Transform sphere2Transform{glm::vec3{10.0f, 10.0f, -12.0f},
 
 class DeferredScene : public Scene {
 public:
-  DeferredScene(Assets &a, int w, int h, PhysicsEngine &physics);
+  DeferredScene(Assets &a, PhysicsEngine &physics, int w, int h);
 
   void update(const FrameContext &f) override;
   void render(const FrameContext &f) override;
