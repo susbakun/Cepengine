@@ -4,6 +4,7 @@
 #include "audio_engine.hpp"
 #include "camera.hpp"
 #include "imgui_layer.hpp"
+#include "physics_engine.hpp"
 #include "scene.hpp"
 #include "sound.hpp"
 #include "window.hpp"
@@ -34,6 +35,7 @@ private:
   Window m_window;
   Camera m_cam;
   AudioEngine m_audioEngine;
+  PhysicsEngine m_physics;
   std::unique_ptr<ImGuiLayer> m_ui;
   std::unique_ptr<Assets> m_assets{};
   std::unique_ptr<Scene> m_scene;

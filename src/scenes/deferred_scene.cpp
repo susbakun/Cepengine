@@ -1,6 +1,7 @@
 #include "deferred_scene.hpp"
 #include "aabb.hpp"
 #include "bounding_sphere.hpp"
+#include "physics_engine.hpp"
 #include "physics_object.hpp"
 
 #include <imgui.h>
@@ -9,8 +10,9 @@
 class GLSLProgram;
 class Camera;
 
-DeferredScene::DeferredScene(Assets &a, int w, int h)
-    : m_renderer{w, h, a}, m_vampireAnimator{&a.danceAnimation} {
+DeferredScene::DeferredScene(Assets &a, int w, int h, PhysicsEngine &physics)
+    : m_renderer{w, h, a}, m_vampireAnimator{&a.danceAnimation},
+      m_physics{physics} {
   m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_teapotMat.set("Material.Shininess", 128.0f);
   m_teapotMat.set("Material.Alpha", 1.0f);

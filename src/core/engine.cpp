@@ -112,7 +112,7 @@ void Engine::switchScene(int index) {
     m_scene->reset();
 
   if (index == 0) {
-    m_scene = std::make_unique<DeferredScene>(*m_assets, w, h);
+    m_scene = std::make_unique<DeferredScene>(*m_assets, w, h, m_physics);
   } else if (index > 0 && index <= 5) {
     m_scene = std::make_unique<ParticlesScene>(
         *m_assets, m_audioEngine, static_cast<ParticleEffect>(index - 1));

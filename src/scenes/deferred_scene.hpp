@@ -47,15 +47,14 @@ const Transform sphere2Transform{glm::vec3{10.0f, 10.0f, -12.0f},
 
 class DeferredScene : public Scene {
 public:
-  DeferredScene(Assets &a, int w, int h);
+  DeferredScene(Assets &a, int w, int h, PhysicsEngine &physics);
 
   void update(const FrameContext &f) override;
   void render(const FrameContext &f) override;
   void drawUI() override;
 
 private:
-  PhysicsEngine m_physics;
-
+  PhysicsEngine &m_physics;
   // Materials
   Material m_teapotMat;
   Material m_groundMat;

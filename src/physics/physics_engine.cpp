@@ -64,6 +64,17 @@ void PhysicsEngine::handleCollisions() {
   }
 }
 
+bool PhysicsEngine::isColliding(const Collider &collider) const {
+  for (const auto &object : m_objects) {
+    IntersectData iData{collider.intersect(*object->getCollider())};
+
+    if (iData.doesIntersect())
+      return true;
+  }
+
+  return false;
+}
+
 const PhysicsObject *PhysicsEngine::getObject(std::size_t index) const {
   return m_objects[index].get();
 }

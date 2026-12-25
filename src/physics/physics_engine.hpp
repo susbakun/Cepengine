@@ -1,9 +1,12 @@
 #pragma once
 
 #include "physics_object.hpp"
+
 #include <cstddef>
 #include <memory>
 #include <vector>
+
+class Collider;
 
 class PhysicsEngine {
 public:
@@ -13,6 +16,8 @@ public:
 
   void simulate(float delta);
   void handleCollisions();
+
+  bool isColliding(const Collider &collider) const;
 
   const PhysicsObject *getObject(std::size_t index) const;
   std::size_t getNumObjects() const;
