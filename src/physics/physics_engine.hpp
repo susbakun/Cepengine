@@ -14,6 +14,7 @@ public:
 
   std::size_t addObject(std::unique_ptr<PhysicsObject> object);
 
+  void update(float delta);
   void simulate(float delta);
   void handleCollisions();
 

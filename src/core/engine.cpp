@@ -61,6 +61,9 @@ void Engine::run() {
                               m_cam.getCameraDirection(), m_cam.getCameraUp());
 
     drawEngineUI();
+
+    m_physics.update(dt);
+
     m_scene->update(frame);
     m_scene->render(frame);
 
@@ -127,6 +130,8 @@ void Engine::switchScene(int index) {
 }
 
 void Engine::drawEngineUI() {
+  ImGui::SetNextWindowPos(ImVec2(20, 100), ImGuiCond_FirstUseEver);
+
   ImGui::Begin("Engine");
   ImGui::Text("%.1f FPS", ImGui::GetIO().Framerate);
 

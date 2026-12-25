@@ -94,10 +94,18 @@ void DeferredScene::update(const FrameContext &f) {
   const float dt{m_paused ? 0.0f : f.dt * m_animSpeed};
   m_vampireAnimator.updateAnimation(dt);
 
-  m_physics.simulate(dt);
-  m_physics.handleCollisions();
-
   for (auto &drawable : m_opaque) {
+    if (!drawable.physicsId)
+      continue;
+
+    const auto &object{m_physics.getObject(*drawable.physicsId)};
+
+    glm::vec3 offset{drawable.centerOffset * drawable.transform.getScale()};
+
+    drawable.transform.setPosition(object->getPosition() - offset);
+  }
+
+  for (auto &drawable : m_transparent) {
     if (!drawable.physicsId)
       continue;
 

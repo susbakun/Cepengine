@@ -7,6 +7,11 @@ std::size_t PhysicsEngine::addObject(std::unique_ptr<PhysicsObject> object) {
   return m_objects.size() - 1;
 }
 
+void PhysicsEngine::update(float delta) {
+  simulate(delta);
+  handleCollisions();
+}
+
 void PhysicsEngine::simulate(float delta) {
   for (auto &obj : m_objects) {
     obj->integrate(delta);
