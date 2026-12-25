@@ -10,7 +10,34 @@ CharacterController::CharacterController(Camera &cam, PhysicsEngine &physics)
 
 void CharacterController::move(const glm::vec3 &displacement) {
   if (glm::length(displacement) > 0.0f) {
-    glm::vec3 newPos{m_cam.getCameraPosition() + displacement};
-    m_cam.setPosition(newPos);
+    // X axis
+    m_collider.transform({displacement.x, 0.0f, 0.0f});
+
+    if (m_physics.isColliding(m_collider)) {
+      m_collider.transform({-displacement.x, 0.0f, 0.0f});
+    } else {
+      m_cam.setPosition(m_cam.getCameraPosition() +
+                        glm::vec3{displacement.x, 0.0f, 0.0f});
+    }
+
+    // Y axis
+    m_collider.transform({0.0f, displacement.y, 0.0f});
+
+    if (m_physics.isColliding(m_collider)) {
+      m_collider.transform({0.0f, -displacement.y, 0.0f});
+    } else {
+      m_cam.setPosition(m_cam.getCameraPosition() +
+                        glm::vec3{0.0f, displacement.y, 0.0f});
+    }
+
+    // X axis
+    m_collider.transform({0.0f, 0.0f, displacement.z});
+
+    if (m_physics.isColliding(m_collider)) {
+      m_collider.transform({0.0f, 0.0f, -displacement.z});
+    } else {
+      m_cam.setPosition(m_cam.getCameraPosition() +
+                        glm::vec3{0.0f, 0.0f, displacement.z});
+    }
   }
 }
