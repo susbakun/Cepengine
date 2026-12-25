@@ -1,4 +1,5 @@
 #include "model.hpp"
+#include "aabb.hpp"
 #include "assets.hpp"
 #include "assimp_helpers.hpp"
 #include "bone_info.hpp"
@@ -225,6 +226,29 @@ BoundingSphere Model::calculateBoundingSphere(const Transform &transform) {
   const float radius{std::max({halfSize.x, halfSize.y, halfSize.z})};
 
   return BoundingSphere{center, radius};
+}
+
+AABB Model::calculateBoundingAABB(const Transform &transform) {
+  glm::mat4 modelMatrix{transform.getMatrix()};
+
+  glm::vec3 newMin{std::numeric_limits<float>::max()};
+  glm::vec3 newMax{std::numeric_limits<float>::lowest()};
+
+  for (int x = 0; x < 2; ++x) {
+    for (int y = 0; y < 2; ++y) {
+      for (int z = 0; z < 2; ++z) {
+        glm::vec3 corner{x ? m_max.x : m_min.x, y ? m_max.y : m_min.y,
+                         z ? m_max.z : m_min.z};
+
+        glm::vec3 worldCorner{modelMatrix * glm::vec4{corner, 1.0f}};
+
+        newMin = glm::min(newMin, worldCorner);
+        newMax = glm::max(newMax, worldCorner);
+      }
+    }
+  }
+
+  return AABB{newMin, newMax};
 }
 
 glm::vec3 Model::getLocalCenter() const { return (m_max + m_min) * 0.5f; }

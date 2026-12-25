@@ -1,7 +1,6 @@
 #pragma once
 
 #include "bone_info.hpp"
-#include "bounding_sphere.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
 #include "mesh_desc.hpp"
@@ -18,6 +17,8 @@
 struct Assets;
 class GLSLProgram;
 class Transform;
+class BoundingSphere;
+class AABB;
 
 class Model {
 public:
@@ -33,6 +34,7 @@ public:
   int &getBoneCount();
 
   BoundingSphere calculateBoundingSphere(const Transform &transform);
+  AABB calculateBoundingAABB(const Transform &transform);
   glm::vec3 getLocalCenter() const;
 
   void setMaterialOverride(bool status);

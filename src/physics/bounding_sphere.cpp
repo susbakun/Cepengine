@@ -1,9 +1,10 @@
 #include "bounding_sphere.hpp"
+#include "aabb.hpp"
 
-BoundingSphere::BoundingSphere() : Collider{Collider::Sphere} {}
+BoundingSphere::BoundingSphere() : Collider{Collider::Type_Sphere} {}
 
 BoundingSphere::BoundingSphere(const glm::vec3 &center, const float radius)
-    : m_center{center}, m_radius{radius}, Collider{Collider::Sphere} {}
+    : m_center{center}, m_radius{radius}, Collider{Collider::Type_Sphere} {}
 
 IntersectData
 BoundingSphere::intersectSphere(const BoundingSphere &other) const {
@@ -14,8 +15,22 @@ BoundingSphere::intersectSphere(const BoundingSphere &other) const {
   direction /= centerDistance;
 
   float distance{centerDistance - radiusDistance};
+  float penetration{radiusDistance - centerDistance};
 
-  return IntersectData{distance < 0.0f, direction * -distance};
+  return IntersectData{distance < 0.0f, direction * -distance, penetration};
+}
+
+IntersectData BoundingSphere::intersectAABB(const AABB &other) const {
+  glm::vec3 closest{
+      glm::clamp(m_center, other.getMinExtents(), other.getMaxExtents())};
+  glm::vec3 direction{closest - m_center};
+  float distanceFromCenter{glm::length(direction)};
+  direction /= distanceFromCenter;
+
+  float distance{distanceFromCenter - m_radius};
+  float penetration{-distance};
+
+  return IntersectData{distance < 0.0f, direction * -distance, penetration};
 }
 
 glm::vec3 BoundingSphere::getCenter() const { return m_center; }

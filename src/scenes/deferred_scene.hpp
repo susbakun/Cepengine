@@ -36,7 +36,7 @@ const Transform vampireTransform{glm::vec3{-2.0f, groundY, -2.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.8f}};
 
-const Transform sphere1Transform{glm::vec3{-10.0f, 10.0f, -12.0f},
+const Transform sphere1Transform{glm::vec3{0.0f, 10.0f, -4.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.05f}};
 

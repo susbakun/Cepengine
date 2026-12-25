@@ -1,9 +1,11 @@
 #pragma once
 
 #include "collider.hpp"
-#include "intersect_data.hpp"
 
 #include <glm/glm.hpp>
+
+class Plane;
+class AABB;
 
 class BoundingSphere : public Collider {
 public:
@@ -11,6 +13,7 @@ public:
   BoundingSphere(const glm::vec3 &center, const float radius);
 
   IntersectData intersectSphere(const BoundingSphere &other) const;
+  IntersectData intersectAABB(const AABB &other) const;
 
   glm::vec3 getCenter() const override;
   float getRadius() const;

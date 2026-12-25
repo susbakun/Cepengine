@@ -16,28 +16,50 @@ void PhysicsEngine::simulate(float delta) {
 void PhysicsEngine::handleCollisions() {
   for (std::size_t i{}; i < m_objects.size(); i++) {
     for (std::size_t j{i + 1}; j < m_objects.size(); j++) {
+      auto &a{m_objects[i]};
+      auto &b{m_objects[j]};
+
+      float invMassA{a->getInvMass()};
+      float invMassB{b->getInvMass()};
+
+      float totalInvMass{invMassA + invMassB};
+
+      if (totalInvMass == 0.0f)
+        continue;
+
       IntersectData iData{
           m_objects[i]->getCollider()->intersect(*m_objects[j]->getCollider())};
 
-      if (iData.doesIntersect()) {
-        glm::vec3 normal{glm::normalize(iData.getDirection())};
+      if (!iData.doesIntersect())
+        continue;
 
-        glm::vec3 vA{m_objects[i]->getVelocity()};
-        glm::vec3 vB{m_objects[j]->getVelocity()};
+      glm::vec3 normal{glm::normalize(iData.getDirection())};
 
-        glm::vec3 relativeVelocity{vB - vA};
+      glm::vec3 vA{a->getVelocity()};
+      glm::vec3 vB{b->getVelocity()};
 
-        float speed{glm::dot(relativeVelocity, normal)};
+      glm::vec3 relativeVelocity{vB - vA};
 
-        // Already separating
-        if (speed >= 0.0f)
-          continue;
+      float speed{glm::dot(relativeVelocity, normal)};
 
-        glm::vec3 impulse{-speed * normal};
+      if (speed < 0.0f) {
+        float restitution{1.0f};
 
-        m_objects[i]->setVelocity(vA - impulse);
-        m_objects[j]->setVelocity(vB + impulse);
+        float j{-(1.0f + restitution) * speed / totalInvMass};
+
+        glm::vec3 impulse{j * normal};
+
+        a->setVelocity(vA - impulse * invMassA);
+        b->setVelocity(vB + impulse * invMassB);
       }
+
+      // resolve penetration
+      float penetration{iData.getPenetration()};
+
+      glm::vec3 correction{normal * (penetration / totalInvMass)};
+
+      a->setPosition(a->getPosition() - correction * invMassA);
+      b->setPosition(b->getPosition() + correction * invMassB);
     }
   }
 }

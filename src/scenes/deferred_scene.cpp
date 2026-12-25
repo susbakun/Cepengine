@@ -1,4 +1,5 @@
 #include "deferred_scene.hpp"
+#include "aabb.hpp"
 #include "bounding_sphere.hpp"
 #include "physics_object.hpp"
 
@@ -47,27 +48,28 @@ DeferredScene::DeferredScene(Assets &a, int w, int h)
   m_sphereMat2.set("NormalMap", a.gnormalTex);
   m_sphereMat2.set("HeightMap", a.whiteTex);
 
-  // auto teapotBoundingSphere{std::make_unique<BoundingSphere>(
-  //     a.teapot.calculateBoundingSphere(teapotTransform))};
-  // auto teapotPhysics{std::make_unique<PhysicsObject>(
-  //     std::move(teapotBoundingSphere), glm::vec3{0.0f, 1.0f, 0.0f})};
-  // std::size_t teapotPhysicsId{m_physics.addObject(std::move(teapotPhysics))};
+  auto teapotBoundingSphere{
+      std::make_unique<AABB>(a.teapot.calculateBoundingAABB(teapotTransform))};
+  auto teapotPhysics{std::make_unique<PhysicsObject>(
+      std::move(teapotBoundingSphere), glm::vec3{0.0f, 0.0f, 0.0f}, 0.0f)};
+  std::size_t teapotPhysicsId{m_physics.addObject(std::move(teapotPhysics))};
 
   auto sp1BoundingSphere{std::make_unique<BoundingSphere>(
       a.sphere1.calculateBoundingSphere(sphere1Transform))};
   auto sphere1Physics{std::make_unique<PhysicsObject>(
-      std::move(sp1BoundingSphere), glm::vec3{2.0f, 0.0f, 0.0f})};
+      std::move(sp1BoundingSphere), glm::vec3{0.0f, -1.0f, 0.0f}, 1.0f)};
   std::size_t sphere1PhysicsId{m_physics.addObject(std::move(sphere1Physics))};
 
   auto sp2BounbdingSphere{std::make_unique<BoundingSphere>(
       a.sphere2.calculateBoundingSphere(sphere2Transform))};
   auto sphere2Physics{std::make_unique<PhysicsObject>(
-      std::move(sp2BounbdingSphere), glm::vec3{-2.0f, 0.0f, 0.0f})};
+      std::move(sp2BounbdingSphere), glm::vec3{-2.0f, 0.0f, 0.0f}, 1.0f)};
   std::size_t sphere2PhysicsId{m_physics.addObject(std::move(sphere2Physics))};
 
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
-       &m_teapotMat, teapotTransform, nullptr},
+       &m_teapotMat, teapotTransform, nullptr, teapotPhysicsId,
+       a.teapot.getLocalCenter()},
       {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
        payphoneTransform},
       {[&a](GLSLProgram &shader) { a.vampire.renderModel(shader); }, nullptr,
