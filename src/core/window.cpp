@@ -20,7 +20,11 @@ GLint Window::initilize() {
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
   glfwWindowHint(GL_SAMPLES, 8);
 
-  m_window.reset(glfwCreateWindow(800, 600, "shd4", nullptr, nullptr));
+  GLFWmonitor *monitor = glfwGetPrimaryMonitor();
+  const GLFWvidmode *mode = glfwGetVideoMode(monitor);
+
+  m_window.reset(
+      glfwCreateWindow(mode->width, mode->height, "shd4", monitor, nullptr));
 
   if (!m_window) {
     std::cerr << "Unable to create window!\n";
