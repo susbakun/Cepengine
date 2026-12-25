@@ -6,7 +6,7 @@
 
 class Collider {
 public:
-  enum { Type_Sphere, Type_AABB };
+  enum { Type_Sphere, Type_AABB, Type_Capsule };
 
   Collider(int type);
 

@@ -1,0 +1,25 @@
+#pragma once
+
+#include "collider.hpp"
+
+class BoundingSphere;
+class AABB;
+
+class Capsule : public Collider {
+public:
+  Capsule(const glm::vec3 &feet, float height, float radius);
+
+  glm::vec3 closestPoint(const glm::vec3 &p) const;
+
+  IntersectData intersect(const BoundingSphere &sphere) const;
+  IntersectData intersect(const AABB &box) const;
+
+  float getRadius() const;
+  glm::vec3 getCenter() const override;
+
+  void transform(const glm::vec3 &translation) override;
+
+private:
+  glm::vec3 m_center;
+  float m_half, m_radius;
+};

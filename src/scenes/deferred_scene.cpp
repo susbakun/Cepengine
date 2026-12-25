@@ -1,6 +1,7 @@
 #include "deferred_scene.hpp"
 #include "aabb.hpp"
 #include "bounding_sphere.hpp"
+#include "capsule.hpp"
 #include "physics_engine.hpp"
 #include "physics_object.hpp"
 
@@ -80,6 +81,10 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics, int w, int h)
           std::make_unique<AABB>(
               a.payphone.calculateBoundingAABB(payphoneTransform)),
           still, 0.0f);
+  addBody(
+      m_opaque[2],
+      std::make_unique<Capsule>(vampireTransform.getPosition(), 1.8f, 0.35f),
+      glm::vec3{0.0f}, 0.0f);
   addBody(
       m_opaque[3],
       std::make_unique<AABB>(a.ground.calculateBoundingAABB(groundTransform)),
