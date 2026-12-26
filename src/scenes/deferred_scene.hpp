@@ -2,6 +2,7 @@
 
 #include "animator.hpp"
 #include "assets.hpp"
+#include "debug_draw.hpp"
 #include "deferred_renderer.hpp"
 #include "frame_context.hpp"
 #include "material.hpp"
@@ -77,4 +78,7 @@ private:
   std::vector<Drawable> m_transparent;
 
   DeferredRenderer m_renderer;
+
+  DebugDraw m_debug;
+  bool m_showColliders{false};
 };

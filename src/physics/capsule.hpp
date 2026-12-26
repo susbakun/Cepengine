@@ -16,8 +16,9 @@ public:
   IntersectData intersect(const AABB &other) const;
   IntersectData intersect(const Capsule &other) const;
 
-  float getRadius() const;
   glm::vec3 getCenter() const override;
+  float getHalfHeight() const;
+  float getRadius() const;
 
   void transform(const glm::vec3 &translation) override;
 

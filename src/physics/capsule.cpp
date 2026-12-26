@@ -4,7 +4,8 @@
 
 Capsule::Capsule(const glm::vec3 &feet, float height, float radius)
     : m_center{feet + glm::vec3{0.0f, height * 0.5f, 0.0f}},
-      m_half{height * 0.5f - radius}, m_radius{radius} {}
+      m_half{height * 0.5f - radius}, m_radius{radius},
+      Collider{Collider::TYPE_CAPSULE} {}
 
 glm::vec3 Capsule::closestPoint(const glm::vec3 &p) const {
   return glm::vec3{m_center.x,
@@ -41,9 +42,11 @@ IntersectData Capsule::intersect(const Capsule &other) const {
   return self.intersect(other);
 }
 
-float Capsule::getRadius() const { return m_radius; }
-
 glm::vec3 Capsule::getCenter() const { return m_center; }
+
+float Capsule::getHalfHeight() const { return m_half; }
+
+float Capsule::getRadius() const { return m_radius; }
 
 void Capsule::transform(const glm::vec3 &translation) {
   m_center += translation;

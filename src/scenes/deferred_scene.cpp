@@ -133,6 +133,8 @@ void DeferredScene::update(const FrameContext &f) {
 
 void DeferredScene::render(const FrameContext &f) {
   m_renderer.render(f, m_opaque, m_transparent);
+  if (m_showColliders)
+    m_debug.draw(m_physics, f.cc.proj * f.cc.view);
 }
 
 void DeferredScene::drawUI() {
@@ -150,6 +152,10 @@ void DeferredScene::drawUI() {
     m_vampireAnimator.setTime(time);
     m_paused = true;
   }
+
+  ImGui::Separator();
+
+  ImGui::Checkbox("Show colliders", &m_showColliders);
 }
 
 void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,

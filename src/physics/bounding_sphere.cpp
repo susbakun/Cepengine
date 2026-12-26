@@ -3,10 +3,10 @@
 #include "capsule.hpp"
 #include "intersect_data.hpp"
 
-BoundingSphere::BoundingSphere() {}
+BoundingSphere::BoundingSphere() : Collider{Collider::TYPE_SPHERE} {}
 
 BoundingSphere::BoundingSphere(const glm::vec3 &center, const float radius)
-    : m_center{center}, m_radius{radius} {}
+    : m_center{center}, m_radius{radius}, Collider{Collider::TYPE_SPHERE} {}
 
 IntersectData BoundingSphere::intersect(const Collider &other) const {
   IntersectData iData{false, glm::vec3{0.0f}, 0.0f};

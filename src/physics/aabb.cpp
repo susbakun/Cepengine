@@ -7,7 +7,7 @@
 #include <glm/gtx/component_wise.hpp>
 
 AABB::AABB(const glm::vec3 &minExtents, const glm::vec3 &maxExtents)
-    : m_minExtents{minExtents}, m_maxExtents{maxExtents} {}
+    : m_minExtents{minExtents}, m_maxExtents{maxExtents}, Collider{TYPE_BOX} {}
 
 IntersectData AABB::intersect(const Collider &other) const {
   IntersectData iData{false, glm::vec3{0.0f}, 0.0f};
