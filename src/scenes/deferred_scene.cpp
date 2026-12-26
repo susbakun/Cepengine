@@ -109,8 +109,15 @@ void DeferredScene::update(const FrameContext &f) {
   const float dt{m_paused ? 0.0f : f.dt * m_animSpeed};
   m_vampireAnimator.updateAnimation(dt);
 
+  const glm::vec3 hipsModel{m_vampireAnimator.getBoneModelPosition("Hips")};
+  const glm::vec3 hipsWorld{
+      glm::vec3(vampireTransform.getMatrix() * glm::vec4{hipsModel, 1.0f})};
+
+  if (m_opaque[2].physicsId)
+    m_physics.getObject(*m_opaque[2].physicsId)->setPosition(hipsWorld);
+
   for (auto &drawable : m_opaque) {
-    if (!drawable.physicsId)
+    if (!drawable.physicsId || drawable.animator)
       continue;
 
     const auto &object{m_physics.getObject(*drawable.physicsId)};

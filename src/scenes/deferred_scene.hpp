@@ -31,9 +31,9 @@ const Transform dragonTransform{glm::vec3{-4.0f, 2.0f, -4.0f}};
 const Transform payphoneTransform{
     glm::vec3{-8.0f, groundY, -2.0f},
     glm::angleAxis(glm::radians(90.0f), glm::vec3{0.0f, 1.0f, 0.0f}),
-    glm::vec3{0.05f}};
+    glm::vec3{0.03f}};
 
-const Transform vampireTransform{glm::vec3{-2.0f, groundY, -2.0f},
+const Transform vampireTransform{glm::vec3{-4.0f, groundY, -2.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.8f}};
 

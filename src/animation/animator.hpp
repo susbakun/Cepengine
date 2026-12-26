@@ -24,6 +24,7 @@ public:
   void calculateBoneTransform(const AssimpNodeData *node,
                               glm::mat4 parentTransform);
 
+  glm::vec3 getBoneModelPosition(const std::string &name) const;
   std::vector<glm::mat4> getFinalBoneMatrices();
 
 private:

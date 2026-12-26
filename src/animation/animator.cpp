@@ -3,6 +3,7 @@
 #include "glslprogram.hpp"
 
 #include <cmath>
+#include <glm/gtc/matrix_inverse.hpp>
 #include <string>
 
 Animator::Animator(Animation *animation) : m_currentAnimation{animation} {
@@ -64,6 +65,17 @@ void Animator::calculateBoneTransform(const AssimpNodeData *node,
 
   for (int i{}; i < node->childrenCount; i++)
     calculateBoneTransform(&node->children[i], globalTransformation);
+}
+
+glm::vec3 Animator::getBoneModelPosition(const std::string &name) const {
+  const auto &boneInfoMap{m_currentAnimation->getBoneIdMap()};
+  const auto it{boneInfoMap.find(name)};
+  if (it == boneInfoMap.end())
+    return glm::vec3{0.0f};
+
+  const glm::mat4 global{m_finalBoneMatrices[it->second.id] *
+                         glm::inverse(it->second.offset)};
+  return glm::vec3{global[3]};
 }
 
 std::vector<glm::mat4> Animator::getFinalBoneMatrices() {

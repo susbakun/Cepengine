@@ -20,7 +20,7 @@ public:
 
   bool isColliding(const Collider &collider) const;
 
-  const PhysicsObject *getObject(std::size_t index) const;
+  PhysicsObject *getObject(std::size_t index) const;
   std::size_t getNumObjects() const;
 
 private:

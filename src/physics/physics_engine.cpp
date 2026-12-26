@@ -80,7 +80,7 @@ bool PhysicsEngine::isColliding(const Collider &collider) const {
   return false;
 }
 
-const PhysicsObject *PhysicsEngine::getObject(std::size_t index) const {
+PhysicsObject *PhysicsEngine::getObject(std::size_t index) const {
   return m_objects[index].get();
 }
 std::size_t PhysicsEngine::getNumObjects() const { return m_objects.size(); }
