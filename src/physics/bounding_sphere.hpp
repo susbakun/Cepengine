@@ -4,16 +4,18 @@
 
 #include <glm/glm.hpp>
 
-class Plane;
 class AABB;
+class Capsule;
 
 class BoundingSphere : public Collider {
 public:
   BoundingSphere();
   BoundingSphere(const glm::vec3 &center, const float radius);
 
+  IntersectData intersect(const Collider &other) const override;
   IntersectData intersect(const BoundingSphere &other) const;
   IntersectData intersect(const AABB &other) const;
+  IntersectData intersect(const Capsule &other) const;
 
   glm::vec3 getCenter() const override;
   float getRadius() const;

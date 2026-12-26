@@ -1,14 +1,25 @@
 #include "aabb.hpp"
 #include "bounding_sphere.hpp"
-#include "collider.hpp"
+#include "capsule.hpp"
 #include "intersect_data.hpp"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/component_wise.hpp>
 
 AABB::AABB(const glm::vec3 &minExtents, const glm::vec3 &maxExtents)
-    : m_minExtents{minExtents}, m_maxExtents{maxExtents},
-      Collider{Collider::Type_AABB} {}
+    : m_minExtents{minExtents}, m_maxExtents{maxExtents} {}
+
+IntersectData AABB::intersect(const Collider &other) const {
+  IntersectData iData{false, glm::vec3{0.0f}, 0.0f};
+  if (const BoundingSphere *s = dynamic_cast<const BoundingSphere *>(&other)) {
+    iData = intersect(*s);
+  } else if (const AABB *b = dynamic_cast<const AABB *>(&other)) {
+    iData = intersect(*b);
+  } else if (const Capsule *c = dynamic_cast<const Capsule *>(&other)) {
+    iData = intersect(*c);
+  }
+  return iData;
+}
 
 IntersectData AABB::intersect(const AABB &other) const {
   glm::vec3 distances1{other.m_minExtents - m_maxExtents};
@@ -31,6 +42,13 @@ IntersectData AABB::intersect(const BoundingSphere &other) const {
   float penetration{-distance};
 
   return IntersectData{distance < 0.0f, direction * -distance, penetration};
+}
+
+IntersectData AABB::intersect(const Capsule &other) const {
+  const glm::vec3 boxMiddle{(m_minExtents + m_maxExtents) * 0.5f};
+  const BoundingSphere otherSphere{other.closestPoint(boxMiddle),
+                                   other.getRadius()};
+  return intersect(otherSphere);
 }
 
 const glm::vec3 &AABB::getMinExtents() const { return m_minExtents; }

@@ -11,8 +11,10 @@ public:
 
   glm::vec3 closestPoint(const glm::vec3 &p) const;
 
-  IntersectData intersect(const BoundingSphere &sphere) const;
-  IntersectData intersect(const AABB &box) const;
+  IntersectData intersect(const Collider &other) const override;
+  IntersectData intersect(const BoundingSphere &other) const;
+  IntersectData intersect(const AABB &other) const;
+  IntersectData intersect(const Capsule &other) const;
 
   float getRadius() const;
   glm::vec3 getCenter() const override;

@@ -5,13 +5,16 @@
 #include <glm/glm.hpp>
 
 class BoundingSphere;
+class Capsule;
 
 class AABB : public Collider {
 public:
   AABB(const glm::vec3 &minExtents, const glm::vec3 &maxExtents);
 
+  IntersectData intersect(const Collider &other) const override;
   IntersectData intersect(const AABB &other) const;
   IntersectData intersect(const BoundingSphere &other) const;
+  IntersectData intersect(const Capsule &other) const;
 
   const glm::vec3 &getMinExtents() const;
   const glm::vec3 &getMaxExtents() const;

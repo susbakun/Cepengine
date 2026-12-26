@@ -1,10 +1,24 @@
 #include "bounding_sphere.hpp"
 #include "aabb.hpp"
+#include "capsule.hpp"
+#include "intersect_data.hpp"
 
-BoundingSphere::BoundingSphere() : Collider{Collider::Type_Sphere} {}
+BoundingSphere::BoundingSphere() {}
 
 BoundingSphere::BoundingSphere(const glm::vec3 &center, const float radius)
-    : m_center{center}, m_radius{radius}, Collider{Collider::Type_Sphere} {}
+    : m_center{center}, m_radius{radius} {}
+
+IntersectData BoundingSphere::intersect(const Collider &other) const {
+  IntersectData iData{false, glm::vec3{0.0f}, 0.0f};
+  if (const BoundingSphere *s = dynamic_cast<const BoundingSphere *>(&other)) {
+    iData = intersect(*s);
+  } else if (const AABB *b = dynamic_cast<const AABB *>(&other)) {
+    iData = intersect(*b);
+  } else if (const Capsule *c = dynamic_cast<const Capsule *>(&other)) {
+    iData = intersect(*c);
+  }
+  return iData;
+}
 
 IntersectData BoundingSphere::intersect(const BoundingSphere &other) const {
   float radiusDistance{m_radius + other.m_radius};
@@ -30,6 +44,12 @@ IntersectData BoundingSphere::intersect(const AABB &other) const {
   float penetration{-distance};
 
   return IntersectData{distance < 0.0f, direction * -distance, penetration};
+}
+
+IntersectData BoundingSphere::intersect(const Capsule &other) const {
+  const BoundingSphere otherSphere{other.closestPoint(m_center),
+                                   other.getRadius()};
+  return intersect(otherSphere);
 }
 
 glm::vec3 BoundingSphere::getCenter() const { return m_center; }
