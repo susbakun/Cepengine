@@ -107,35 +107,11 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics, int w, int h)
 
 void DeferredScene::update(const FrameContext &f) {
   const float dt{m_paused ? 0.0f : f.dt * m_animSpeed};
-  m_vampireAnimator.updateAnimation(dt);
 
-  const glm::vec3 hipsModel{m_vampireAnimator.getBoneModelPosition("Hips")};
-  const glm::vec3 hipsWorld{
-      glm::vec3(vampireTransform.getMatrix() * glm::vec4{hipsModel, 1.0f})};
+  updateAnimators(dt);
 
-  if (m_opaque[2].physicsId)
-    m_physics.getObject(*m_opaque[2].physicsId)->setPosition(hipsWorld);
-
-  for (auto &drawable : m_opaque) {
-    if (!drawable.physicsId || drawable.animator)
-      continue;
-
-    const auto &object{m_physics.getObject(*drawable.physicsId)};
-
-    drawable.transform.setPosition(object->getPosition() -
-                                   drawable.centerOffset);
-  }
-
-  for (auto &drawable : m_transparent) {
-    if (!drawable.physicsId)
-      continue;
-
-    const auto &object{m_physics.getObject(*drawable.physicsId)};
-
-    glm::vec3 offset{drawable.centerOffset * drawable.transform.getScale()};
-
-    drawable.transform.setPosition(object->getPosition() - offset);
-  }
+  updateColliders(m_opaque);
+  updateColliders(m_transparent);
 }
 
 void DeferredScene::render(const FrameContext &f) {
@@ -170,4 +146,30 @@ void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,
   d.centerOffset = collider->getCenter() - d.transform.getPosition();
   d.physicsId = m_physics.addObject(std::make_unique<PhysicsObject>(
       std::move(collider), velocity, inverseMass));
+}
+
+void DeferredScene::updateAnimators(float dt) {
+  m_vampireAnimator.updateAnimation(dt);
+}
+
+void DeferredScene::updateColliders(std::vector<Drawable> &drawables) {
+  for (auto &drawable : drawables) {
+    if (!drawable.physicsId)
+      continue;
+
+    // We handle the objects with an animator separately
+    if (drawable.animator) {
+      const glm::vec3 hipsModel{
+          drawable.animator->getBoneModelPosition("Hips")};
+      const glm::vec3 hipsWorld{glm::vec3(drawable.transform.getMatrix() *
+                                          glm::vec4{hipsModel, 1.0f})};
+      m_physics.getObject(*drawable.physicsId)->setPosition(hipsWorld);
+      continue;
+    }
+
+    const auto &object{m_physics.getObject(*drawable.physicsId)};
+
+    drawable.transform.setPosition(object->getPosition() -
+                                   drawable.centerOffset);
+  }
 }

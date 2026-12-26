@@ -9,6 +9,7 @@
 #include "physics_engine.hpp"
 #include "scene.hpp"
 #include "transform.hpp"
+#include <vector>
 
 class Camera;
 
@@ -60,6 +61,9 @@ public:
 private:
   void addBody(Drawable &d, std::unique_ptr<Collider> collider,
                const glm::vec3 &velocity, float inverseMass);
+
+  void updateAnimators(float dt);
+  void updateColliders(std::vector<Drawable> &drawables);
 
   PhysicsEngine &m_physics;
   // Materials
