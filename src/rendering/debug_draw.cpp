@@ -28,6 +28,43 @@ void addSphere(Lines &out, const glm::vec3 &c, float r) {
   }
 }
 
+void addHemisphere(Lines &out, const glm::vec3 &c, float r, bool isTop = true) {
+  constexpr int n{24};
+  const float sign{isTop ? 1.0f : -1.0f};
+
+  // XZ plane
+  for (int i{}; i < n; i++) {
+    for (int k{}; k < 2; k++) {
+      const float t{glm::two_pi<float>() * (i + k) / n};
+
+      const float a{r * std::cos(t)};
+      const float b{r * std::sin(t)};
+
+      out.push_back(c + glm::vec3{a, 0, b});
+    }
+  }
+
+  // XY plane
+  for (int i{}; i < n / 2; i++) {
+    for (int k{}; k < 2; k++) {
+      const float t{glm::two_pi<float>() * (i + k) / n};
+      const float a{r * std::cos(t)};
+      const float b{sign * r * std::sin(t)};
+
+      out.push_back(c + glm::vec3{a, b, 0.0f});
+    }
+
+    // ZY plane
+    for (int k{}; k < 2; k++) {
+      const float t{glm::two_pi<float>() * (i + k) / n};
+      const float a{r * std::cos(t)};
+      const float b{sign * r * std::sin(t)};
+
+      out.push_back(c + glm::vec3{0.0f, b, a});
+    }
+  }
+}
+
 void addBox(Lines &out, const glm::vec3 &lo, const glm::vec3 &hi) {
   auto corner{[&](int i) {
     return glm::vec3{i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y,
@@ -37,7 +74,7 @@ void addBox(Lines &out, const glm::vec3 &lo, const glm::vec3 &hi) {
     for (int bit : {1, 2, 4})
       if (!(i & bit)) {
         out.push_back(corner(i));
-        out.push_back(corner(i | bit));
+        out.push_back(corner(i | bit)); //
       }
 }
 
@@ -45,8 +82,8 @@ void addCapsule(Lines &out, const Capsule &c) {
   const glm::vec3 up{0, c.getHalfHeight(), 0};
   const glm::vec3 top{c.getCenter() + up}, bottom{c.getCenter() - up};
   const float r{c.getRadius()};
-  addSphere(out, top, r);
-  addSphere(out, bottom, r);
+  addHemisphere(out, top, r);
+  addHemisphere(out, bottom, r);
   for (const glm::vec3 &side : {glm::vec3{r, 0, 0}, glm::vec3{-r, 0, 0},
                                 glm::vec3{0, 0, r}, glm::vec3{0, 0, -r}}) {
     out.push_back(top + side);
