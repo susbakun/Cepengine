@@ -1,6 +1,8 @@
 #include "physics_engine.hpp"
 #include "intersect_data.hpp"
+#include "raycast.hpp"
 #include <cstddef>
+#include <optional>
 
 std::size_t PhysicsEngine::addObject(std::unique_ptr<PhysicsObject> object) {
   m_objects.push_back(std::move(object));
@@ -78,6 +80,17 @@ bool PhysicsEngine::isColliding(const Collider &collider) const {
   }
 
   return false;
+}
+
+std::optional<RayHit> PhysicsEngine::rayCast(const Ray &ray) {
+  std::optional<RayHit> best;
+  for (std::size_t i{}; i < m_objects.size(); i++) {
+    const auto t{rayCollider(ray, *m_objects[i]->getCollider())};
+    if (t && (!best || *t < best->distance))
+      best = RayHit{i, *t};
+  }
+
+  return best;
 }
 
 PhysicsObject *PhysicsEngine::getObject(std::size_t index) const {

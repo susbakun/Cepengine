@@ -4,9 +4,12 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 class Collider;
+class RayHit;
+class Ray;
 
 class PhysicsEngine {
 public:
@@ -19,6 +22,7 @@ public:
   void handleCollisions();
 
   bool isColliding(const Collider &collider) const;
+  std::optional<RayHit> rayCast(const Ray &ray);
 
   PhysicsObject *getObject(std::size_t index) const;
   std::size_t getNumObjects() const;
