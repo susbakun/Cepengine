@@ -12,4 +12,5 @@ struct FrameContext {
   float dt;   // clamped to 0.05
   float time; // seconds since start
   int width, height;
+  bool uiMode;
 };

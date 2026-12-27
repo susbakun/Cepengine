@@ -9,6 +9,8 @@
 #include "physics_engine.hpp"
 #include "scene.hpp"
 #include "transform.hpp"
+#include <cstddef>
+#include <optional>
 #include <vector>
 
 class Camera;
@@ -85,4 +87,5 @@ private:
 
   DebugDraw m_debug;
   bool m_showColliders{false};
+  std::optional<std::size_t> m_picked;
 };

@@ -55,7 +55,9 @@ void Engine::run() {
         .dt = dt,
         .time = static_cast<float>(now),
         .width = m_window.getBufferWidth(),
-        .height = m_window.getBufferHeight()};
+        .height = m_window.getBufferHeight(),
+        .uiMode = m_uiMode,
+    };
 
     m_audioEngine.setListener(m_cam.getCameraPosition(),
                               m_cam.getCameraDirection(), m_cam.getCameraUp());
