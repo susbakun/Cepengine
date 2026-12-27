@@ -2,6 +2,7 @@
 #include "aabb.hpp"
 #include "bounding_sphere.hpp"
 #include "capsule.hpp"
+#include "frame_context.hpp"
 #include "physics_engine.hpp"
 #include "physics_object.hpp"
 #include "raycast.hpp"
@@ -113,32 +114,13 @@ void DeferredScene::update(const FrameContext &f) {
 
   updateColliders(m_opaque);
   updateColliders(m_transparent);
-
-  if (f.uiMode) {
-    const ImGuiIO &io{ImGui::GetIO()};
-    if (ImGui::IsMouseClicked(0) && !io.WantCaptureMouse &&
-        ImGui::IsMousePosValid()) {
-      // mouse -> [-1, 1], with y flipped
-      const float x{2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f};
-      const float y{1.0f - 2.0f * io.MousePos.y / io.DisplaySize.y};
-
-      const glm::mat4 inv{glm::inverse(f.cc.proj * f.cc.view)};
-      glm::vec4 nearP{inv * glm::vec4{x, y, -1.0f, 1.0f}};
-      glm::vec4 farP{inv * glm::vec4{x, y, 1.0f, 1.0f}};
-      nearP /= nearP.w;
-      farP /= farP.w;
-
-      const Ray ray{glm::vec3{nearP}, glm::normalize(glm::vec3{farP - nearP})};
-      const auto hit{m_physics.rayCast(ray)};
-      m_picked = hit ? std::optional{hit->body} : std::nullopt;
-    }
-  }
+  updateMouseRayCast(f);
 }
 
 void DeferredScene::render(const FrameContext &f) {
   m_renderer.render(f, m_opaque, m_transparent);
   if (m_showColliders)
-    m_debug.draw(m_physics, f.cc.proj * f.cc.view);
+    m_debug.draw(m_physics, f.cc.proj * f.cc.view, m_picked);
 }
 
 void DeferredScene::drawUI() {
@@ -160,9 +142,6 @@ void DeferredScene::drawUI() {
   ImGui::Separator();
 
   ImGui::Checkbox("Show colliders", &m_showColliders);
-
-  if (m_picked)
-    ImGui::Text("Picked body %zu", *m_picked);
 }
 
 void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,
@@ -195,5 +174,27 @@ void DeferredScene::updateColliders(std::vector<Drawable> &drawables) {
 
     drawable.transform.setPosition(object->getPosition() -
                                    drawable.centerOffset);
+  }
+}
+
+void DeferredScene::updateMouseRayCast(const FrameContext &f) {
+  if (f.uiMode) {
+    const ImGuiIO &io{ImGui::GetIO()};
+    if (ImGui::IsMouseClicked(0) && !io.WantCaptureMouse &&
+        ImGui::IsMousePosValid()) {
+      // mouse -> [-1, 1], with y flipped
+      const float x{2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f};
+      const float y{1.0f - 2.0f * io.MousePos.y / io.DisplaySize.y};
+
+      const glm::mat4 inv{glm::inverse(f.cc.proj * f.cc.view)};
+      glm::vec4 nearP{inv * glm::vec4{x, y, -1.0f, 1.0f}};
+      glm::vec4 farP{inv * glm::vec4{x, y, 1.0f, 1.0f}};
+      nearP /= nearP.w;
+      farP /= farP.w;
+
+      const Ray ray{glm::vec3{nearP}, glm::normalize(glm::vec3{farP - nearP})};
+      const auto hit{m_physics.rayCast(ray)};
+      m_picked = hit ? std::optional{hit->body} : std::nullopt;
+    }
   }
 }

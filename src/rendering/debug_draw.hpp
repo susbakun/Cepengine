@@ -7,7 +7,8 @@ class DebugDraw {
 public:
   DebugDraw();
 
-  void draw(const PhysicsEngine &physics, const glm::mat4 &viewProj);
+  void draw(const PhysicsEngine &physics, const glm::mat4 &viewProj,
+            std::optional<std::size_t> picekd);
 
 private:
   GLSLProgram m_program{{"shaders/debug.vert.glsl", "shaders/debug.frag.glsl"}};

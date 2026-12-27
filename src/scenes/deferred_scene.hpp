@@ -66,6 +66,7 @@ private:
 
   void updateAnimators(float dt);
   void updateColliders(std::vector<Drawable> &drawables);
+  void updateMouseRayCast(const FrameContext &f);
 
   PhysicsEngine &m_physics;
   // Materials

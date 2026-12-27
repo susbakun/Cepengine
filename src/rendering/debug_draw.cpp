@@ -4,7 +4,9 @@
 #include "capsule.hpp"
 #include "collider.hpp"
 #include "glslprogram.hpp"
+#include "physics_engine.hpp"
 #include <cstddef>
+#include <optional>
 
 namespace {
 using Lines = std::vector<glm::vec3>;
@@ -90,6 +92,18 @@ void addCapsule(Lines &out, const Capsule &c) {
     out.push_back(bottom + side);
   }
 }
+
+void addCollider(Lines &lines, const Collider *collider) {
+  if (collider->getType() == Collider::TYPE_SPHERE) {
+    const auto *s{static_cast<const BoundingSphere *>(collider)};
+    addSphere(lines, s->getCenter(), s->getRadius());
+  } else if (collider->getType() == Collider::TYPE_BOX) {
+    const auto *b{static_cast<const AABB *>(collider)};
+    addBox(lines, b->getMinExtents(), b->getMaxExtents());
+  } else if (collider->getType() == Collider::TYPE_CAPSULE) {
+    addCapsule(lines, *static_cast<const Capsule *>(collider));
+  }
+}
 } // namespace
 
 DebugDraw::DebugDraw() {
@@ -102,28 +116,33 @@ DebugDraw::DebugDraw() {
   glBindVertexArray(0);
 }
 
-void DebugDraw::draw(const PhysicsEngine &physics, const glm::mat4 &viewProj) {
-  Lines lines;
-  for (std::size_t i{}; i < physics.getNumObjects(); i++) {
-    const Collider *collider{physics.getObject(i)->getCollider()};
-    if (collider->getType() == Collider::TYPE_SPHERE) {
-      const auto *s{static_cast<const BoundingSphere *>(collider)};
-      addSphere(lines, s->getCenter(), s->getRadius());
-    } else if (collider->getType() == Collider::TYPE_BOX) {
-      const auto *b{static_cast<const AABB *>(collider)};
-      addBox(lines, b->getMinExtents(), b->getMaxExtents());
-    } else if (collider->getType() == Collider::TYPE_CAPSULE) {
-      addCapsule(lines, *static_cast<const Capsule *>(collider));
-    }
-  }
-
+void DebugDraw::draw(const PhysicsEngine &physics, const glm::mat4 &viewProj,
+                     std::optional<std::size_t> picekd) {
+  const GLboolean depth{glIsEnabled(GL_DEPTH_TEST)};
   glDisable(GL_DEPTH_TEST);
+
   m_program.use();
   m_program.setUniform("ViewProj", viewProj);
   glBindVertexArray(m_vao);
   glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-  glBufferData(GL_ARRAY_BUFFER, lines.size() * sizeof(glm::vec3), lines.data(),
-               GL_STREAM_DRAW);
-  glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(lines.size()));
+
+  for (std::size_t i{}; i < physics.getNumObjects(); i++) {
+    Lines curr;
+    const Collider *collider{physics.getObject(i)->getCollider()};
+    if (i == picekd) {
+      m_program.setUniform("Color", glm::vec3{0.0f, 1.0f, 0.0f});
+    } else {
+      m_program.setUniform("Color", glm::vec3{1.0f, 1.0f, 1.0f});
+    }
+    addCollider(curr, collider);
+    glBufferData(GL_ARRAY_BUFFER, curr.size() * sizeof(glm::vec3), curr.data(),
+                 GL_STREAM_DRAW);
+    glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(curr.size()));
+  }
+
   glBindVertexArray(0);
+
+  if (depth) {
+    glEnable(GL_DEPTH_TEST);
+  }
 }
