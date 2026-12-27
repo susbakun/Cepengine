@@ -87,6 +87,7 @@ private:
   DeferredRenderer m_renderer;
 
   DebugDraw m_debug;
+
   bool m_showColliders{false};
   std::optional<std::size_t> m_picked;
 };

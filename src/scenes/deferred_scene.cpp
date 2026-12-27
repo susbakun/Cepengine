@@ -7,8 +7,10 @@
 #include "physics_object.hpp"
 #include "raycast.hpp"
 
-#include <cstddef>
 #include <imgui.h>
+
+#include <ImGuizmo.h>
+#include <cstddef>
 #include <memory>
 
 class GLSLProgram;
@@ -178,23 +180,36 @@ void DeferredScene::updateColliders(std::vector<Drawable> &drawables) {
 }
 
 void DeferredScene::updateMouseRayCast(const FrameContext &f) {
-  if (f.uiMode) {
-    const ImGuiIO &io{ImGui::GetIO()};
-    if (ImGui::IsMouseClicked(0) && !io.WantCaptureMouse &&
-        ImGui::IsMousePosValid()) {
-      // mouse -> [-1, 1], with y flipped
-      const float x{2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f};
-      const float y{1.0f - 2.0f * io.MousePos.y / io.DisplaySize.y};
 
-      const glm::mat4 inv{glm::inverse(f.cc.proj * f.cc.view)};
-      glm::vec4 nearP{inv * glm::vec4{x, y, -1.0f, 1.0f}};
-      glm::vec4 farP{inv * glm::vec4{x, y, 1.0f, 1.0f}};
-      nearP /= nearP.w;
-      farP /= farP.w;
+  const ImGuiIO &io{ImGui::GetIO()};
+  if (ImGui::IsMouseClicked(0) && !io.WantCaptureMouse &&
+      ImGui::IsMousePosValid()) {
+    // mouse -> [-1, 1], with y flipped
+    const float x{2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f};
+    const float y{1.0f - 2.0f * io.MousePos.y / io.DisplaySize.y};
 
-      const Ray ray{glm::vec3{nearP}, glm::normalize(glm::vec3{farP - nearP})};
-      const auto hit{m_physics.rayCast(ray)};
-      m_picked = hit ? std::optional{hit->body} : std::nullopt;
-    }
+    const glm::mat4 inv{glm::inverse(f.cc.proj * f.cc.view)};
+    glm::vec4 nearP{inv * glm::vec4{x, y, -1.0f, 1.0f}};
+    glm::vec4 farP{inv * glm::vec4{x, y, 1.0f, 1.0f}};
+    nearP /= nearP.w;
+    farP /= farP.w;
+
+    const Ray ray{glm::vec3{nearP}, glm::normalize(glm::vec3{farP - nearP})};
+    const auto hit{m_physics.rayCast(ray)};
+    m_picked = hit ? std::optional{hit->body} : std::nullopt;
+  }
+
+  // Exept vampire
+  if (f.uiMode && m_picked && m_picked != m_opaque[2].physicsId) {
+    ImGuizmo::SetDrawlist(ImGui::GetBackgroundDrawList());
+    ImGuizmo::SetRect(0.0f, 0.0f, io.DisplaySize.x, io.DisplaySize.y);
+
+    glm::mat4 m{glm::translate(glm::mat4{1.0f},
+                               m_physics.getObject(*m_picked)->getPosition())};
+
+    if (ImGuizmo::Manipulate(glm::value_ptr(f.cc.view),
+                             glm::value_ptr(f.cc.proj), ImGuizmo::TRANSLATE,
+                             ImGuizmo::WORLD, glm::value_ptr(m)))
+      m_physics.getObject(*m_picked)->setPosition(glm::vec3{m[3]});
   }
 }
