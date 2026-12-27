@@ -11,6 +11,7 @@ find_package(OpenGL REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(assimp REQUIRED)
 find_package(Freetype REQUIRED)
+find_package(meshoptimizer CONFIG REQUIRED)
 
 file(GLOB_RECURSE SHD4_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
@@ -58,4 +59,5 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
     assimp::assimp
     imgui
     Freetype::Freetype
+    meshoptimizer::meshoptimizer
 )
