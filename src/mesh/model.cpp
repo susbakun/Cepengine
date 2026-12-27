@@ -9,6 +9,7 @@
 #include "material.hpp"
 #include "mesh.hpp"
 #include "mesh_helpers.hpp"
+#include "meshoptimizer.h"
 #include "texture.hpp"
 #include "texture_presets.hpp"
 #include "transform.hpp"
@@ -25,7 +26,8 @@ Model::Model(const std::string &fileName, Assets &assets, const MeshDesc &desc)
   Assimp::Importer importer;
   const aiScene *scene{
       importer.ReadFile(fileName, aiProcess_Triangulate | aiProcess_FlipUVs |
-                                      aiProcess_CalcTangentSpace)};
+                                      aiProcess_CalcTangentSpace |
+                                      aiProcess_JoinIdenticalVertices)};
 
   if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) ||
       !scene->mRootNode) {
@@ -114,6 +116,8 @@ void Model::loadMesh(const aiMesh *mesh) {
       indices.push_back(face.mIndices[j]);
     }
   }
+
+  optimize(vertices, indices);
 
   std::unique_ptr<Mesh> newMesh;
   if (m_desc.drawMode == GL_TRIANGLES_ADJACENCY) {
@@ -214,6 +218,22 @@ void Model::setVertexBoneData(Vertex &vertex, int boneId, float weight) {
       break;
     }
   }
+}
+
+void Model::optimize(std::vector<Vertex> &vertices,
+                     std::vector<unsigned int> &indices) {
+  meshopt_optimizeVertexCache(indices.data(), indices.data(), indices.size(),
+                              vertices.size());
+
+  meshopt_optimizeOverdraw(indices.data(), indices.data(), indices.size(),
+                           &vertices[0].position.x, vertices.size(),
+                           sizeof(Vertex), 1.05f);
+
+  const std::size_t vertexCount{meshopt_optimizeVertexFetch(
+      vertices.data(), indices.data(), indices.size(), vertices.data(),
+      vertices.size(), sizeof(Vertex))};
+
+  vertices.resize(vertexCount);
 }
 
 BoundingSphere Model::calculateBoundingSphere(const Transform &transform) {

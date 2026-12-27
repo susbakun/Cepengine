@@ -57,6 +57,9 @@ private:
     return (dir / f).string();
   }
 
+  void optimize(std::vector<Vertex> &vertices,
+                std::vector<unsigned int> &indices);
+
   std::vector<std::unique_ptr<Mesh>> m_meshList{};
   std::vector<std::unique_ptr<Material>> m_materialList{};
   std::vector<GLuint> meshToTex{};

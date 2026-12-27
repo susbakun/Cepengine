@@ -11,7 +11,6 @@ find_package(OpenGL REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(assimp REQUIRED)
 find_package(Freetype REQUIRED)
-find_package(meshoptimizer CONFIG REQUIRED)
 
 file(GLOB_RECURSE SHD4_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
@@ -34,6 +33,7 @@ target_include_directories(imgui PUBLIC ${IMGUI_DIR}
 target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 target_compile_definitions(imgui PUBLIC GL_SILENCE_DEPRECATION)
 
+add_subdirectory(external/meshoptimizer)
 
 add_executable(${PROJECT_NAME}
     external/glad/src/gl.c
@@ -59,5 +59,5 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
     assimp::assimp
     imgui
     Freetype::Freetype
-    meshoptimizer::meshoptimizer
+    meshoptimizer
 )
