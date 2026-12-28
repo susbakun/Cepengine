@@ -72,6 +72,7 @@ private:
   void updateAnimators(float dt);
   void updateColliders(std::vector<Drawable> &drawables);
   void updateMouseRayCast(const FrameContext &f);
+  void updateSound();
 
   PhysicsEngine &m_physics;
 

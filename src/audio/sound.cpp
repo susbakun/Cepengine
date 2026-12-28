@@ -24,13 +24,22 @@ Sound::Sound(AudioEngine &audioEngine, const std::string &file, unsigned flags)
 }
 
 void Sound::play() {
-  if (m_ok)
+  if (m_ok) {
+    ma_sound_reset_stop_time_and_fade(m_sound.get());
     ma_sound_start(m_sound.get());
+  }
 }
 
 void Sound::stop() {
   if (m_ok)
-    ma_sound_stop(m_sound.get());
+    ma_sound_stop_with_fade_in_milliseconds(m_sound.get(), 1000);
+}
+
+bool Sound::isPlaying() {
+  if (m_ok)
+    return ma_sound_is_playing(m_sound.get());
+
+  return false;
 }
 
 void Sound::restart() {

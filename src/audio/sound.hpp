@@ -17,6 +17,7 @@ public:
 
   void play();
   void stop();
+  bool isPlaying();
   void restart();
   void setVolume(float volume);
   void setPosition(const glm::vec3 &pos); // Only matters with Spatial

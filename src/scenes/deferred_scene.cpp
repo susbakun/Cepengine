@@ -109,6 +109,11 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
           std::make_unique<BoundingSphere>(
               a.sphere2.calculateBoundingSphere(sphere2Transform)),
           {-2.0f, 0.0f, 0.0f}, 1.0f);
+
+  // Audio
+  m_sound = std::make_unique<Sound>(audioEngine, "assets/audio/rain.mp3",
+                                    Sound::Loop | Sound::Spatial);
+  m_sound->setRange(1.0f, 20.0f);
 }
 
 void DeferredScene::update(const FrameContext &f) {
@@ -119,6 +124,8 @@ void DeferredScene::update(const FrameContext &f) {
   updateColliders(m_opaque);
   updateColliders(m_transparent);
   updateMouseRayCast(f);
+
+  updateSound();
 }
 
 void DeferredScene::render(const FrameContext &f) {
@@ -148,7 +155,11 @@ void DeferredScene::drawUI() {
   ImGui::Checkbox("Show colliders", &m_showColliders);
   ImGui::Checkbox("Rain", &m_isRaining);
 }
-void DeferredScene::reset() {}
+
+void DeferredScene::reset() {
+  if (m_sound)
+    m_sound.reset();
+}
 
 void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,
                             const glm::vec3 &velocity, float inverseMass) {
@@ -215,4 +226,11 @@ void DeferredScene::updateMouseRayCast(const FrameContext &f) {
                              ImGuizmo::WORLD, glm::value_ptr(m)))
       m_physics.getObject(*m_picked)->setPosition(glm::vec3{m[3]});
   }
+}
+
+void DeferredScene::updateSound() {
+  if (m_isRaining && !m_sound->isPlaying())
+    m_sound->restart();
+  else if (!m_isRaining && m_sound->isPlaying())
+    m_sound->stop();
 }
