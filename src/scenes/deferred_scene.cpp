@@ -113,6 +113,8 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
   m_sound = std::make_unique<Sound>(audioEngine, "assets/audio/rain.mp3",
                                     Sound::Loop | Sound::Spatial);
   m_sound->setRange(1.0f, 20.0f);
+
+  m_budaAnimator.crossFadeTo(&a.snatchAnimation);
 }
 
 void DeferredScene::update(const FrameContext &f) {
@@ -139,9 +141,8 @@ void DeferredScene::drawUI() {
   if (ImGui::Button("Restart")) {
     m_budaAnimator.reset();
   }
-
   ImGui::SliderFloat("Speed", &m_animSpeed, 0.0f, 3.0f, "%.2fx");
-
+  ImGui::SliderFloat("Blend Factor", &m_blendFactor, 0.0f, 1.0f, "%.2fx");
   float time{m_budaAnimator.getTime()};
   if (ImGui::SliderFloat("Time", &time, 0.0f, m_budaAnimator.getDuration(),
                          "%.1f ticks")) {
@@ -152,6 +153,7 @@ void DeferredScene::drawUI() {
   ImGui::Separator();
 
   ImGui::Checkbox("Show colliders", &m_showColliders);
+
   ImGui::Checkbox("Rain", &m_isRaining);
 }
 
@@ -168,7 +170,7 @@ void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,
 }
 
 void DeferredScene::updateAnimators(float dt) {
-  m_budaAnimator.updateAnimation(dt);
+  m_budaAnimator.updateAnimation(dt, m_blendFactor);
 }
 
 void DeferredScene::updateColliders(std::vector<Drawable> &drawables) {

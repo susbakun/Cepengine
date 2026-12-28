@@ -90,6 +90,7 @@ private:
   // Animations
   bool m_paused{false};
   float m_animSpeed{1.0f};
+  float m_blendFactor{0.0f};
   Animator m_budaAnimator;
 
   std::vector<Drawable> m_opaque;
