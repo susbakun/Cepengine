@@ -67,7 +67,7 @@ struct Assets {
   Model buda;
 
   Animation danceAnimation;
-  Animation snatchAnimation;
+  Animation punchAnimation;
   Animation walkAnimation;
 
   Assets()
@@ -86,7 +86,7 @@ struct Assets {
         buda{"assets/models/buda/Catwalk Idle To Walk Forward.dae", *this},
         walkAnimation{"assets/models/buda/Catwalk Idle To Walk Forward.dae",
                       buda},
-        snatchAnimation{"assets/animations/snatch.dae", buda} {
+        punchAnimation{"assets/animations/punch.dae", buda} {
     teapot.setMaterialOverride(true);
     dragon.setMaterialOverride(true);
     ogre.setMaterialOverride(true);

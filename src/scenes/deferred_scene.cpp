@@ -114,7 +114,7 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
                                     Sound::Loop | Sound::Spatial);
   m_sound->setRange(1.0f, 20.0f);
 
-  m_budaAnimator.crossFadeTo(&a.snatchAnimation);
+  m_budaAnimator.crossFadeTo(&a.punchAnimation);
 }
 
 void DeferredScene::update(const FrameContext &f) {
