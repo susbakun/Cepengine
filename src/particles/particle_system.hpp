@@ -32,6 +32,7 @@ public:
     geometry.attachInstanceBuffer(kPositionLoc, 3, m_pos[m_read], 1);
     geometry.attachInstanceBuffer(kAgeLoc, 1, m_age[m_read], 1);
     geometry.attachInstanceBuffer(kRotationLoc, 2, m_rot[m_read], 1);
+    geometry.attachInstanceBuffer(kVelocityLoc, 3, m_vel[m_read], 1);
     geometry.renderInstanced(m_count, shader);
   }
 
@@ -40,6 +41,7 @@ private:
   static constexpr GLuint kPositionLoc{4};
   static constexpr GLuint kAgeLoc{5};
   static constexpr GLuint kRotationLoc{6};
+  static constexpr GLuint kVelocityLoc{7};
 
   int m_count;
   int m_read{0}; // which buffer set holds the current state

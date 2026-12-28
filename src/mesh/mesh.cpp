@@ -98,6 +98,7 @@ void Mesh::renderInstanced(GLsizei instances) const {
                           nullptr, instances);
   glBindVertexArray(0);
 }
+
 void Mesh::renderInstanced(GLsizei instances, GLSLProgram &) const {
   renderInstanced(instances);
 }

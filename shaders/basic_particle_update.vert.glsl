@@ -30,7 +30,7 @@ void main() {
         // not born yet, or dead: sit at the emitter and wait or respawn
         Position = Emitter + randomSpawnOffset(float(gl_VertexID));
         Velocity = ParticleInitialVel;
-        Age = (ParticleAge < 0.0) ? ParticleAge + DeltaT 
+        Age = (ParticleAge < 0.0) ? ParticleAge + DeltaT
                                 : (ParticleAge - ParticleLifetime) + DeltaT;
     } else {
         Position = ParticlePosition + ParticleVelocity * DeltaT;

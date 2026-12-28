@@ -13,6 +13,7 @@ Mesh getTeapotPatches();
 
 // Mesh
 Mesh getPoint();
+Mesh getLine();
 Mesh getQuad(float halfSize = 1.0f, float uvRepeat = 1.0f);
 Mesh getPlane(float xSize, float zSize, int xDivs, int zDivs);
 

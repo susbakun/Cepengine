@@ -19,6 +19,10 @@ constexpr MeshDesc Points{
     .drawMode = GL_POINTS,
 };
 
+constexpr MeshDesc Lines{
+    .drawMode = GL_LINES,
+};
+
 constexpr MeshDesc QuadPatch{
     .drawMode = GL_PATCHES,
     .patchVertices = 4,

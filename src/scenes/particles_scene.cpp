@@ -45,9 +45,7 @@ ParticlesScene::ParticlesScene(Assets &a, AudioEngine &audioEngine,
 
   // Materials set
   m_fireMat.set("BaseTex", a.fireTex);
-
   m_fountainMat.set("BaseTex", a.fountainTex);
-
   m_smokeMat.set("BaseTex", a.smokeTex);
 
   m_teapotInstanceMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});

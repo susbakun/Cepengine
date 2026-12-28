@@ -133,6 +133,14 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_nightvisionProgram.setUniform("Width", width);
   m_nightvisionProgram.setUniform("Height", height);
   m_nightvisionProgram.setUniform("Radius", width / 3.5f);
+
+  m_rainUpdate.use();
+  m_rainUpdate.setUniform("ParticleLifetime", 3.0f);
+  m_rainUpdate.setUniform("Accel", glm::vec3{0.5f, -9.81f, 0.5f});
+  m_rainUpdate.setUniform("SpawnRadius", 20.0f);
+  m_rainRender.use();
+  m_rainRender.setUniform("ParticleLifetime", 3.0f);
+  m_rainRender.setUniform("ParticleSize", 0.5f);
 }
 
 void DeferredRenderer::render(const FrameContext &f,
@@ -150,6 +158,8 @@ void DeferredRenderer::render(const FrameContext &f,
 
   if (!transparent.empty())
     transparencyPass(f, transparent);
+
+  rainPass(f);
 
   bloomPass();
   tonemapPass();
@@ -348,6 +358,31 @@ void DeferredRenderer::transparencyPass(
   glDisable(GL_BLEND);
   glDepthMask(GL_TRUE);
   checkGL("After OIT composite");
+}
+
+void DeferredRenderer::rainPass(const FrameContext &f) {
+  m_rainUpdate.use();
+  m_rainUpdate.setUniform("DeltaT", f.dt);
+  m_rainUpdate.setUniform("Emitter", f.cc.pos + glm::vec3{0.0f, 12.0f, 0.0f});
+  m_rain.update();
+
+  auto blend{glIsEnabled(GL_BLEND)};
+
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glDepthMask(GL_FALSE);
+
+  m_rainRender.use();
+  m_rainRender.setUniform("ModelViewMatrix", f.cc.view);
+  m_rainRender.setUniform("ProjectionMatrix", f.cc.proj);
+  m_rainRender.setUniform("CameraPosition", f.cc.pos);
+  m_rain.render(m_a.particleQuad, m_rainRender);
+  checkGL("After rain render");
+
+  glDepthMask(GL_TRUE);
+
+  if (!blend)
+    glDisable(GL_BLEND);
 }
 
 void DeferredRenderer::bloomPass() {

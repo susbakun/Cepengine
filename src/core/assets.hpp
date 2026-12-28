@@ -22,6 +22,7 @@ struct Assets {
   Mesh curve{getCurvePatch()};
   Mesh quadPatch{getQuadPatch()};
   Mesh point{getPoint()};
+  Mesh line{getLine()};
   Mesh teapotPatches{getTeapotPatches()};
   Mesh plane{getPlane(10.0f, 10.0f, 200, 200)};
 

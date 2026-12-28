@@ -93,6 +93,17 @@ Mesh getPoint() {
   return Mesh{vertices, indices, MeshPresets::Points};
 }
 
+Mesh getLine() {
+  std::vector<Vertex> vertices(2);
+
+  vertices[0].position = glm::vec3{0.0f, 0.0f, 0.0f};
+  vertices[1].position = glm::vec3{0.0f, 1.0f, 0.0f};
+
+  std::vector<GLuint> indices{0, 1};
+
+  return Mesh{vertices, indices, MeshPresets::Lines};
+}
+
 Mesh getQuad(float halfSize, float uvRepeat) {
   const float s = halfSize;
 

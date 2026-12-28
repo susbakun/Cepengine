@@ -7,6 +7,9 @@
 #include "gbuffer.hpp"
 #include "glslprogram.hpp"
 #include "material.hpp"
+#include "math.hpp"
+#include "particle_data.hpp"
+#include "particle_system.hpp"
 #include "scene_lights.hpp"
 #include "skybox.hpp"
 #include "transform.hpp"
@@ -46,14 +49,15 @@ private:
   bool m_pointShadowsDirty{true}; // We only need to update the point light
                                   // shadow maps when something's changed
 
-  void skyPass(const FrameContext &);
-  void geometryPass(const FrameContext &, const std::vector<Drawable> &);
-  void ssaoPass(const FrameContext &);
-  void shadowPass(const std::vector<Drawable> &opaque, const FrameContext &);
-  void lightingPass(const FrameContext &);
-  void emissivePass(const FrameContext &);
-  void transparencyPass(const FrameContext &,
+  void skyPass(const FrameContext &f);
+  void geometryPass(const FrameContext &f, const std::vector<Drawable> &opaque);
+  void ssaoPass(const FrameContext &f);
+  void shadowPass(const std::vector<Drawable> &opaque, const FrameContext &f);
+  void lightingPass(const FrameContext &f);
+  void emissivePass(const FrameContext &f);
+  void transparencyPass(const FrameContext &f,
                         const std::vector<Drawable> &opaque);
+  void rainPass(const FrameContext &f);
   void bloomPass();
   void tonemapPass();
   void textPass(const FrameContext &f);
@@ -132,4 +136,13 @@ private:
       {"shaders/base.vert.glsl", "shaders/paint.frag.glsl"}};
   GLSLProgram m_nightvisionProgram{
       {"shaders/postp.vert.glsl", "shaders/nightvision.frag.glsl"}};
+
+  // Particles
+  GLSLProgram m_rainUpdate{{"shaders/basic_particle_update.vert.glsl"},
+                           {"Position", "Velocity", "Age"}};
+  GLSLProgram m_rainRender{
+      {"shaders/rain_render.vert.glsl", "shaders/rain_render.frag.glsl"}};
+  ParticleSystem m_rain{Particle::make(
+      6000, 3.0f, makeArbitraryBasis(glm::vec3{0.0f, -1.0f, 0.0f}),
+      {.minSpeed = 8.0f, .maxSpeed = 11.0f})};
 };
