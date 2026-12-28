@@ -2,6 +2,9 @@
 
 Cepengine is a small C++23/OpenGL 4.1 rendering engine and demo project.
 
+<img width="1966" height="1246" alt="Screenshot 2026-12-28 at 9 59 18 PM" src="https://github.com/user-attachments/assets/1f9b2d86-7d43-42ee-b0d7-098ad416ee6c" />
+
+
 ## Features
 
 - Deferred rendering with a G-buffer
