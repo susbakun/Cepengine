@@ -43,6 +43,8 @@ const Transform vampireTransform{glm::vec3{-4.0f, groundY, -2.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.8f}};
 
+const Transform budaTransform{vampireTransform};
+
 const Transform sphere1Transform{glm::vec3{-10.0f, 10.0f, -8.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.05f}};
@@ -88,7 +90,7 @@ private:
   // Animations
   bool m_paused{false};
   float m_animSpeed{1.0f};
-  Animator m_vampireAnimator;
+  Animator m_budaAnimator;
 
   std::vector<Drawable> m_opaque;
   std::vector<Drawable> m_transparent;

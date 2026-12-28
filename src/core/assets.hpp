@@ -64,8 +64,11 @@ struct Assets {
   Model vampire;
   Model sphere1;
   Model sphere2;
+  Model buda;
 
   Animation danceAnimation;
+  Animation snatchAnimation;
+  Animation walkAnimation;
 
   Assets()
       : teapot{"assets/models/teapot.obj", *this},
@@ -76,10 +79,14 @@ struct Assets {
             *this,
         },
         bulb{"assets/models/light/Lightbulb_General_Poly_OBJ.obj", *this},
-        vampire{"assets/models/vampire/dancing_vampire.dae", *this},
-        danceAnimation{"assets/models/vampire/dancing_vampire.dae", vampire},
+        vampire{"assets/models/vampire/vampire.dae", *this},
+        danceAnimation{"assets/models/vampire/vampire.dae", vampire},
         sphere1{"assets/models/sphere.obj", *this},
-        sphere2{"assets/models/sphere.obj", *this} {
+        sphere2{"assets/models/sphere.obj", *this},
+        buda{"assets/models/buda/Catwalk Idle To Walk Forward.dae", *this},
+        walkAnimation{"assets/models/buda/Catwalk Idle To Walk Forward.dae",
+                      buda},
+        snatchAnimation{"assets/animations/snatch.dae", buda} {
     teapot.setMaterialOverride(true);
     dragon.setMaterialOverride(true);
     ogre.setMaterialOverride(true);

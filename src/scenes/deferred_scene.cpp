@@ -19,7 +19,7 @@ class Camera;
 
 DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
                              AudioEngine &audioEngine, int w, int h)
-    : m_renderer{w, h, a}, m_vampireAnimator{&a.danceAnimation},
+    : m_renderer{w, h, a}, m_budaAnimator{&a.walkAnimation},
       m_physics{physics} {
   m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
   m_teapotMat.set("Material.Shininess", 128.0f);
@@ -63,8 +63,8 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
        &m_teapotMat, teapotTransform}, // 0
       {[&a](GLSLProgram &shader) { a.payphone.renderModel(shader); }, nullptr,
        payphoneTransform}, // 1
-      {[&a](GLSLProgram &shader) { a.vampire.renderModel(shader); }, nullptr,
-       vampireTransform, &m_vampireAnimator}, // 2
+      {[&a](GLSLProgram &shader) { a.buda.renderModel(shader); }, nullptr,
+       budaTransform, &m_budaAnimator}, // 2
       {[&a](GLSLProgram &shader) { a.ground.renderMesh(); }, &m_groundMat,
        groundTransform}, // 3
       {[&a](GLSLProgram &shader) { a.sphere1.renderModel(shader); },
@@ -87,10 +87,9 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
           std::make_unique<AABB>(
               a.payphone.calculateBoundingAABB(payphoneTransform)),
           still, 0.0f);
-  addBody(
-      m_opaque[2],
-      std::make_unique<Capsule>(vampireTransform.getPosition(), 1.8f, 0.35f),
-      glm::vec3{0.0f}, 0.0f);
+  addBody(m_opaque[2],
+          std::make_unique<Capsule>(budaTransform.getPosition(), 1.8f, 0.35f),
+          glm::vec3{0.0f}, 0.0f);
   addBody(
       m_opaque[3],
       std::make_unique<AABB>(a.ground.calculateBoundingAABB(groundTransform)),
@@ -138,15 +137,15 @@ void DeferredScene::drawUI() {
   ImGui::Checkbox("Paused", &m_paused);
   ImGui::SameLine();
   if (ImGui::Button("Restart")) {
-    m_vampireAnimator.reset();
+    m_budaAnimator.reset();
   }
 
   ImGui::SliderFloat("Speed", &m_animSpeed, 0.0f, 3.0f, "%.2fx");
 
-  float time{m_vampireAnimator.getTime()};
-  if (ImGui::SliderFloat("Time", &time, 0.0f, m_vampireAnimator.getDuration(),
+  float time{m_budaAnimator.getTime()};
+  if (ImGui::SliderFloat("Time", &time, 0.0f, m_budaAnimator.getDuration(),
                          "%.1f ticks")) {
-    m_vampireAnimator.setTime(time);
+    m_budaAnimator.setTime(time);
     m_paused = true;
   }
 
@@ -169,7 +168,7 @@ void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,
 }
 
 void DeferredScene::updateAnimators(float dt) {
-  m_vampireAnimator.updateAnimation(dt);
+  m_budaAnimator.updateAnimation(dt);
 }
 
 void DeferredScene::updateColliders(std::vector<Drawable> &drawables) {
@@ -180,7 +179,7 @@ void DeferredScene::updateColliders(std::vector<Drawable> &drawables) {
     // We handle the objects with an animator separately
     if (drawable.animator) {
       const glm::vec3 hipsModel{
-          drawable.animator->getBoneModelPosition("Hips")};
+          drawable.animator->getBoneModelPosition("mixamorig_Hips")};
       const glm::vec3 hipsWorld{glm::vec3(drawable.transform.getMatrix() *
                                           glm::vec4{hipsModel, 1.0f})};
       m_physics.getObject(*drawable.physicsId)->setPosition(hipsWorld);
@@ -213,7 +212,7 @@ void DeferredScene::updateMouseRayCast(const FrameContext &f) {
     m_picked = hit ? std::optional{hit->body} : std::nullopt;
   }
 
-  // Exept vampire
+  // Exept buda
   if (f.uiMode && m_picked && m_picked != m_opaque[2].physicsId) {
     ImGuizmo::SetDrawlist(ImGui::GetBackgroundDrawList());
     ImGuizmo::SetRect(0.0f, 0.0f, io.DisplaySize.x, io.DisplaySize.y);
