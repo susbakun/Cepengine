@@ -1,5 +1,6 @@
 #include "deferred_renderer.hpp"
 #include "check.hpp"
+#include "constants.hpp"
 #include "math.hpp"
 #include "scene_lights.hpp"
 #include "texture_helpers.hpp"
@@ -191,10 +192,9 @@ void DeferredRenderer::geometryPass(const FrameContext &f,
   glEnable(GL_CULL_FACE);
   glCullFace(GL_BACK);
   m_gbufferProgram.use();
-  m_gbufferProgram.setCameraUniforms(f.cc.proj, f.cc.view);
+  m_gbufferProgram.setCameraUniforms(f);
   for (const auto &d : opaque) {
-    m_gbufferProgram.setObjectUniforms(f.cc.proj, f.cc.view,
-                                       d.transform.getMatrix());
+    m_gbufferProgram.setObjectUniforms(f, d.transform.getMatrix());
     if (d.material) {
       d.material->bind(m_gbufferProgram);
     }
@@ -214,7 +214,7 @@ void DeferredRenderer::ssaoPass(const FrameContext &f) {
   ssaoFBO.use();
   glClear(GL_COLOR_BUFFER_BIT);
   m_ssaoProgram.use();
-  m_ssaoProgram.setCameraUniforms(f.cc.proj, f.cc.view);
+  m_ssaoProgram.setCameraUniforms(f);
   gbuffer.bindPosition(0);
   gbuffer.bindNormal(1);
   m_noiseTex.useTexture(2);
@@ -278,7 +278,7 @@ void DeferredRenderer::lightingPass(const FrameContext &f) {
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
   m_lightingProgram.use();
-  m_lightingProgram.setLightUniforms(f.cc.view);
+  m_lightingProgram.setLightUniforms(f);
   gbuffer.bindPosition(0);
   gbuffer.bindNormal(1);
   gbuffer.bindAlbedo(2);
@@ -299,14 +299,14 @@ void DeferredRenderer::emissivePass(const FrameContext &f) {
   glDisable(GL_BLEND);
 
   m_emissiveProgram.use();
-  m_emissiveProgram.setCameraUniforms(f.cc.proj, f.cc.view);
-  m_emissiveProgram.setLightUniforms(f.cc.view);
+  m_emissiveProgram.setCameraUniforms(f);
+  m_emissiveProgram.setLightUniforms(f);
   for (const auto &l : SceneLights::pLights) {
     const glm::mat4 m{glm::translate(glm::mat4{1.0f}, l.pos) *
                       glm::rotate(glm::mat4{1.0f}, glm::radians(180.0f),
                                   glm::vec3{0.0f, 0.0f, 1.0f}) *
                       glm::scale(glm::mat4{1.0f}, glm::vec3{0.07f})};
-    m_emissiveProgram.setObjectUniforms(f.cc.proj, f.cc.view, m);
+    m_emissiveProgram.setObjectUniforms(f, m);
     m_emissiveProgram.setUniform("Glow", l.properties.Ld * 7.0f);
     m_a.bulb.renderModel(m_emissiveProgram);
   }
@@ -331,15 +331,14 @@ void DeferredRenderer::transparencyPass(
   glBlendFunci(1, GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
 
   m_transparentProgram.use();
-  m_transparentProgram.setCameraUniforms(f.cc.proj, f.cc.view);
-  m_transparentProgram.setLightUniforms(f.cc.view);
+  m_transparentProgram.setCameraUniforms(f);
+  m_transparentProgram.setLightUniforms(f);
   ssaoBlurFBO.bindTexture(0, 2);
   spotShadowFBO.bindDepthTexture(4);
   m_offsetTex.useTexture(5);
   pointShadowFBO.bindDepthTexture(6);
   for (const auto &d : transparent) {
-    m_transparentProgram.setObjectUniforms(f.cc.proj, f.cc.view,
-                                           d.transform.getMatrix());
+    m_transparentProgram.setObjectUniforms(f, d.transform.getMatrix());
     if (d.material)
       d.material->bind(m_transparentProgram);
     d.draw(m_transparentProgram);
@@ -373,9 +372,8 @@ void DeferredRenderer::rainPass(const FrameContext &f) {
   glDepthMask(GL_FALSE);
 
   m_rainRender.use();
-  m_rainRender.setUniform("ModelViewMatrix", f.cc.view);
-  m_rainRender.setUniform("ProjectionMatrix", f.cc.proj);
-  m_rainRender.setUniform("CameraPosition", f.cc.pos);
+  m_rainRender.setCameraUniforms(f);
+  m_rainRender.setObjectUniforms(f, Constants::identityMatrix);
   m_rain.render(m_a.particleQuad, m_rainRender);
   checkGL("After rain render");
 
