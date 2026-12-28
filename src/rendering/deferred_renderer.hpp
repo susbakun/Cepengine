@@ -42,7 +42,8 @@ public:
   DeferredRenderer(int width, int height, Assets &assets);
 
   void render(const FrameContext &f, const std::vector<Drawable> &opaque,
-              const std::vector<Drawable> &transparent = {});
+              const std::vector<Drawable> &transparent = {},
+              bool is_raining = false);
 
 private:
   Assets &m_a;

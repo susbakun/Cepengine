@@ -146,7 +146,8 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
 
 void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &opaque,
-                              const std::vector<Drawable> &transparent) {
+                              const std::vector<Drawable> &transparent,
+                              bool is_raining) {
   skyPass(f);
   geometryPass(f, opaque);
   ssaoPass(f);
@@ -160,7 +161,8 @@ void DeferredRenderer::render(const FrameContext &f,
   if (!transparent.empty())
     transparencyPass(f, transparent);
 
-  rainPass(f);
+  if (is_raining)
+    rainPass(f);
 
   bloomPass();
   tonemapPass();

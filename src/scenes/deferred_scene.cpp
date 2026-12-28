@@ -129,7 +129,7 @@ void DeferredScene::update(const FrameContext &f) {
 }
 
 void DeferredScene::render(const FrameContext &f) {
-  m_renderer.render(f, m_opaque, m_transparent);
+  m_renderer.render(f, m_opaque, m_transparent, m_isRaining);
   if (m_showColliders)
     m_debug.draw(m_physics, f.cc.proj * f.cc.view, m_picked);
 }
