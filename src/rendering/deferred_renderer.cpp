@@ -360,10 +360,12 @@ void DeferredRenderer::transparencyPass(
 }
 
 void DeferredRenderer::rainPass(const FrameContext &f) {
+  // Update phase
   m_rainUpdate.use();
   m_rainUpdate.setUniform("DeltaT", f.dt);
-  m_rainUpdate.setUniform("Emitter", f.cc.pos + glm::vec3{0.0f, 12.0f, 0.0f});
+  m_rainUpdate.setUniform("Emitter", f.cc.pos + rainEmitterPos);
   m_rain.update();
+  /////////////////////////////////////
 
   auto blend{glIsEnabled(GL_BLEND)};
 
@@ -371,11 +373,13 @@ void DeferredRenderer::rainPass(const FrameContext &f) {
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
   glDepthMask(GL_FALSE);
 
+  // Render phase
   m_rainRender.use();
   m_rainRender.setCameraUniforms(f);
   m_rainRender.setObjectUniforms(f, Constants::identityMatrix);
   m_rain.render(m_a.particleQuad, m_rainRender);
   checkGL("After rain render");
+  /////////////////////////////////////
 
   glDepthMask(GL_TRUE);
 

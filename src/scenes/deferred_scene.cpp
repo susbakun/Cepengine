@@ -1,5 +1,6 @@
 #include "deferred_scene.hpp"
 #include "aabb.hpp"
+#include "audio_engine.hpp"
 #include "bounding_sphere.hpp"
 #include "capsule.hpp"
 #include "frame_context.hpp"
@@ -16,7 +17,8 @@
 class GLSLProgram;
 class Camera;
 
-DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics, int w, int h)
+DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
+                             AudioEngine &audioEngine, int w, int h)
     : m_renderer{w, h, a}, m_vampireAnimator{&a.danceAnimation},
       m_physics{physics} {
   m_teapotMat.set("Material.K", glm::vec3{0.793f, 0.218f, 0.071f});
@@ -144,7 +146,9 @@ void DeferredScene::drawUI() {
   ImGui::Separator();
 
   ImGui::Checkbox("Show colliders", &m_showColliders);
+  ImGui::Checkbox("Rain", &m_isRaining);
 }
+void DeferredScene::reset() {}
 
 void DeferredScene::addBody(Drawable &d, std::unique_ptr<Collider> collider,
                             const glm::vec3 &velocity, float inverseMass) {
@@ -180,7 +184,6 @@ void DeferredScene::updateColliders(std::vector<Drawable> &drawables) {
 }
 
 void DeferredScene::updateMouseRayCast(const FrameContext &f) {
-
   const ImGuiIO &io{ImGui::GetIO()};
   if (ImGui::IsMouseClicked(0) && !io.WantCaptureMouse &&
       ImGui::IsMousePosValid()) {

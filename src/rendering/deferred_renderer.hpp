@@ -33,6 +33,8 @@ constexpr int randomDirTextureSize{4};
 constexpr int kernelSize{64};
 const int shadowLights{
     std::min<int>(SceneLights::kMaxShadowLights, SceneLights::pLights.size())};
+
+constexpr glm::vec3 rainEmitterPos{glm::vec3{0.0f, 12.0f, 0.0f}};
 } // namespace
 
 class DeferredRenderer {

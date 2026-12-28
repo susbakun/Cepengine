@@ -2,14 +2,17 @@
 
 #include "animator.hpp"
 #include "assets.hpp"
+#include "audio_engine.hpp"
 #include "debug_draw.hpp"
 #include "deferred_renderer.hpp"
 #include "frame_context.hpp"
 #include "material.hpp"
 #include "physics_engine.hpp"
 #include "scene.hpp"
+#include "sound.hpp"
 #include "transform.hpp"
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -54,11 +57,13 @@ constexpr glm::vec3 still{0.0f};
 
 class DeferredScene : public Scene {
 public:
-  DeferredScene(Assets &a, PhysicsEngine &physics, int w, int h);
+  DeferredScene(Assets &a, PhysicsEngine &physics, AudioEngine &audioEngine,
+                int w, int h);
 
   void update(const FrameContext &f) override;
   void render(const FrameContext &f) override;
   void drawUI() override;
+  void reset() override;
 
 private:
   void addBody(Drawable &d, std::unique_ptr<Collider> collider,
@@ -69,6 +74,9 @@ private:
   void updateMouseRayCast(const FrameContext &f);
 
   PhysicsEngine &m_physics;
+
+  std::unique_ptr<Sound> m_sound;
+
   // Materials
   Material m_teapotMat;
   Material m_groundMat;
@@ -90,4 +98,6 @@ private:
 
   bool m_showColliders{false};
   std::optional<std::size_t> m_picked;
+
+  bool m_isRaining{false};
 };
