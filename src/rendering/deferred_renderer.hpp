@@ -66,23 +66,23 @@ private:
   void textPass(const FrameContext &f);
 
   // Framebuffers
-  Framebuffer hdrFBO;
-  Framebuffer brightPassFBO;
-  Framebuffer horizontalBlurFBO;
-  Framebuffer verticalBlurFBO;
-  Framebuffer logFBO;
-  Framebuffer ssaoFBO;
-  Framebuffer ssaoBlurFBO;
-  Framebuffer oitFBO;
-  Framebuffer pointShadowFBO{
+  Framebuffer m_hdrFBO;
+  Framebuffer m_brightPassFBO;
+  Framebuffer m_horizontalBlurFBO;
+  Framebuffer m_verticalBlurFBO;
+  Framebuffer m_logFBO;
+  Framebuffer m_ssaoFBO;
+  Framebuffer m_ssaoBlurFBO;
+  Framebuffer m_oitFBO;
+  Framebuffer m_pointShadowFBO{
       1024,
       1024,
       {},
       DepthKind::CubeArrayTexture,
       SceneLights::kMaxShadowLights * 6,
   };
-  Framebuffer spotShadowFBO{2048, 2048, {}, DepthKind::Texture};
-  GBuffer gbuffer;
+  Framebuffer m_spotShadowFBO{2048, 2048, {}, DepthKind::Texture};
+  GBuffer m_gbuffer;
 
   // Textures, kernels and skybox
   Texture m_noiseTex;  // SSAO random directions
