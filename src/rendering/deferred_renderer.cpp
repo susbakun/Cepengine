@@ -440,10 +440,8 @@ void DeferredRenderer::waterPass(const FrameContext &f,
   glDisable(GL_BLEND);
   glDisable(GL_CULL_FACE);
 
-  m_moveFactor += 0.03f * f.dt;
+  m_moveFactor += waveSpeed * f.dt;
   m_moveFactor = std::fmod(m_moveFactor, 1.0f);
-
-  std::cout << m_moveFactor << '\n';
 
   m_waterProgram.use();
   for (const auto &water : water) {

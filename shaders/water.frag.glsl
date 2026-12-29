@@ -2,6 +2,8 @@
 
 in vec4 ClipSpacePos;
 in vec2 TexCoords;
+in vec3 ToCameraVector;
+in vec3 Normal;
 
 
 uniform sampler2D ReflectTex;
@@ -33,5 +35,10 @@ void main() {
     vec4 reflect = texture(ReflectTex, reflectTexCoords);
     vec4 refract = texture(RefractTex, refractTexCoords);
 
-    FragColor = mix(reflect, refract, 0.5);
+    vec3 viewVector = normalize(ToCameraVector);
+    float refractiveFactor = dot(viewVector, Normal);
+    refractiveFactor = pow(refractiveFactor, 2.0);
+
+    FragColor = mix(reflect, refract, refractiveFactor);
+    FragColor = mix(FragColor, vec4(0.0, 0.3, 0.5, 1.0), 0.2);
 }

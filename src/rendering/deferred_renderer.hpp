@@ -36,6 +36,8 @@ const int shadowLights{
     std::min<int>(SceneLights::kMaxShadowLights, SceneLights::pLights.size())};
 
 constexpr glm::vec3 rainEmitterPos{glm::vec3{0.0f, 12.0f, 0.0f}};
+
+constexpr float waveSpeed{0.03f};
 } // namespace
 
 class DeferredRenderer {
