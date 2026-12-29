@@ -82,6 +82,8 @@ private:
       SceneLights::kMaxShadowLights * 6,
   };
   Framebuffer m_spotShadowFBO{2048, 2048, {}, DepthKind::Texture};
+  Framebuffer m_reflectionFBO;
+  Framebuffer m_refractionFBO;
   GBuffer m_gbuffer;
 
   // Textures, kernels and skybox

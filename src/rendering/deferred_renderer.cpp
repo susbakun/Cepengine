@@ -4,6 +4,7 @@
 #include "math.hpp"
 #include "scene_lights.hpp"
 #include "texture_helpers.hpp"
+#include "texture_presets.hpp"
 #include <format>
 
 DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
@@ -17,6 +18,9 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
       m_ssaoBlurFBO{width, height, {TexturePresets::AoTarget}},
       m_oitFBO{
           width, height, {TexturePresets::OitAccum, TexturePresets::OitReveal}},
+      m_reflectionFBO{width / 4, height / 4, {TexturePresets::WaterColor}},
+      m_refractionFBO{
+          width * 3 / 4, height * 3 / 4, {TexturePresets::WaterColor}},
       m_gbuffer{width, height},
       m_noiseTex{randDirTex(randomDirTextureSize, assets.rand)},
       m_offsetTex{buildOffsetTex(8, 4, 8)},

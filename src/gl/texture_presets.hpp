@@ -148,4 +148,14 @@ constexpr TextureDesc GlyphTexture{
     .generateMipmaps = false,
 };
 
+constexpr TextureDesc WaterColor{
+    .internalFormat = GL_RGBA16F,
+    .minFilter = GL_LINEAR,
+    .magFilter = GL_LINEAR,
+    .wrapS = GL_CLAMP_TO_EDGE,
+    .wrapT = GL_CLAMP_TO_EDGE,
+    .generateMipmaps = false,
+    .sRGB = false,
+};
+
 } // namespace TexturePresets
