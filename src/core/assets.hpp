@@ -60,6 +60,9 @@ struct Assets {
   std::shared_ptr<Texture> dudvTexture{std::make_shared<Texture>(
       "assets/textures/other/dudv.png", TexturePresets::Data)};
 
+  std::shared_ptr<Texture> waterNormalTex{std::make_shared<Texture>(
+      "assets/textures/normal/water_normalmap.png", TexturePresets::Data)};
+
   Model teapot;
   Model dragon;
   Model ogre;

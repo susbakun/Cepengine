@@ -92,6 +92,7 @@ private:
   Material m_dragonMat;
   Material m_sphereMat1;
   Material m_sphereMat2;
+  Material m_waterMat;
 
   // Animations
   bool m_paused{false};

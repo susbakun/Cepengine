@@ -149,9 +149,15 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_rainRender.setUniform("ParticleSize", 0.5f);
 
   m_waterProgram.use();
-  m_waterProgram.setUniform("ReflectTex", 0);
-  m_waterProgram.setUniform("RefractTex", 1);
+  m_waterProgram.setLightConstants();
+  m_waterProgram.setUniform("Radius", 8.0f / 2048.0f);
+  m_waterProgram.setUniform("ReflectTex", 1); // 0 for NormalMap
+  m_waterProgram.setUniform("RefractTex", 2);
   m_waterProgram.setUniform("DuDvMap", 3);
+  m_waterProgram.setUniform("AoTex", 4);
+  m_waterProgram.setUniform("SpotShadowMap", 5);
+  m_waterProgram.setUniform("OffsetTex", 6);
+  m_waterProgram.setUniform("PointShadowMap", 7);
 }
 
 void DeferredRenderer::render(const FrameContext &f,
@@ -159,6 +165,7 @@ void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &transparent,
                               const std::vector<Drawable> &water,
                               bool is_raining) {
+  shadowPass(opaque, f);
 
   // Water pass
   FrameContext r{f};
@@ -166,9 +173,6 @@ void DeferredRenderer::render(const FrameContext &f,
   r.cc.front.y = -f.cc.front.y;
   r.cc.up = {-f.cc.up.x, f.cc.up.y, -f.cc.up.z};
   r.cc.view = glm::lookAt(r.cc.pos, r.cc.pos + r.cc.front, r.cc.up);
-
-  const bool flashlight{SceneLights::spLight.isEnabled};
-  SceneLights::spLight.isEnabled = false; // it follows the camera
 
   skyPass(r);
   m_gbufferProgram.use();
@@ -179,13 +183,11 @@ void DeferredRenderer::render(const FrameContext &f,
   ssaoPass(r);
   lightingPass(r);
   m_hdrFBO.blitColorTo(m_reflectionFBO);
-  SceneLights::spLight.isEnabled = flashlight;
   ///////////////////////////////////////////////////
 
   skyPass(f);
   geometryPass(f, opaque);
   ssaoPass(f);
-  shadowPass(opaque, f);
   lightingPass(f);
 
   m_gbuffer.blitDepthTo(m_hdrFBO);
@@ -204,10 +206,6 @@ void DeferredRenderer::render(const FrameContext &f,
 
   bloomPass();
   tonemapPass();
-
-  // const int w{m_width / 4}, h{m_height / 4};
-  // m_reflectionFBO.blitToScreen(0, 0, w, h);           // bottom left
-  // m_refractionFBO.blitToScreen(m_width - w, 0, w, h); // bottom right
 
   textPass(f);
 }
@@ -447,9 +445,15 @@ void DeferredRenderer::waterPass(const FrameContext &f,
   for (const auto &water : water) {
     m_waterProgram.setCameraUniforms(f);
     m_waterProgram.setObjectUniforms(f, water.transform.getMatrix());
-    m_reflectionFBO.bindTexture(0, 0);
-    m_refractionFBO.bindTexture(0, 1);
+    m_waterProgram.setLightUniforms(f, false);
+    water.material->bind(m_waterProgram);
+    m_reflectionFBO.bindTexture(0, 1);
+    m_refractionFBO.bindTexture(0, 2);
     m_a.dudvTexture->useTexture(3);
+    m_ssaoBlurFBO.bindTexture(0, 4);
+    m_spotShadowFBO.bindDepthTexture(5);
+    m_offsetTex.useTexture(6);
+    m_pointShadowFBO.bindDepthTexture(7);
     m_waterProgram.setUniform("MoveFactor", m_moveFactor);
     water.draw(m_waterProgram);
   }

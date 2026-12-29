@@ -58,6 +58,9 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
   m_sphereMat2.set("NormalMap", a.gnormalTex);
   m_sphereMat2.set("HeightMap", a.whiteTex);
 
+  m_waterMat.set("NormalMap", a.waterNormalTex);
+  m_waterMat.set("Material.Shininess", 256.0f);
+
   m_opaque = {
       {[&a](GLSLProgram &shader) { a.teapot.renderModel(shader); },
        &m_teapotMat, teapotTransform}, // 0
@@ -79,7 +82,7 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
   };
 
   m_water = {
-      {[&a](GLSLProgram &shader) { a.water.renderMesh(); }, nullptr,
+      {[&a](GLSLProgram &shader) { a.water.renderMesh(); }, &m_waterMat,
        waterTransform}, // 6
   };
 

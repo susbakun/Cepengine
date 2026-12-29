@@ -137,8 +137,12 @@ private:
   }};
   GLSLProgram m_compositeProgram{
       {"shaders/postp.vert.glsl", "shaders/oit_composite.frag.glsl"}};
-  GLSLProgram m_waterProgram{
-      {"shaders/water.vert.glsl", "shaders/water.frag.glsl"}};
+  GLSLProgram m_waterProgram{{
+      "shaders/water.vert.glsl",
+      "shaders/water.frag.glsl",
+      "shaders/common/shade.frag.glsl",
+      "shaders/common/shadow.frag.glsl",
+  }};
 
   // Noise programs
   GLSLProgram m_woodProgram{

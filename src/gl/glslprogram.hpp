@@ -61,7 +61,7 @@ public:
 
   void setCameraUniforms(const FrameContext &f);
   void setObjectUniforms(const FrameContext &f, const glm::mat4 &modelMatrix);
-  void setLightUniforms(const FrameContext &f);
+  void setLightUniforms(const FrameContext &f, bool updateSpot = true);
   void setLightConstants();
   void setShadowUniforms(const glm::mat4 &lightVP, const glm::mat4 &model);
 
