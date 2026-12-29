@@ -32,7 +32,9 @@ public:
 
   void use() const;
 
+  void blitColorTo(const Framebuffer &dst) const;
   void blitDepthTo(const Framebuffer &dst) const;
+  void blitToScreen(int x, int y, int w, int h);
 
   ~Framebuffer();
 

@@ -20,6 +20,8 @@ uniform mat4 ViewMatrix;
 uniform mat3 NormalMatrix;
 uniform mat4 ProjectionMatrix;
 
+uniform vec4 ClipPlane;
+
 const int MAX_BONES = 100;
 const int MAX_BONE_INFLUENCE = 4;
 uniform mat4 FinalBonesMatrices[MAX_BONES];
@@ -69,6 +71,8 @@ void main() {
     TexCoords = VertexTextures;
 
     ViewDir = transpose(TBN) * normalize(-viewPosition.xyz); // View space -> Tangent space
+
+    gl_ClipDistance[0] = dot(ModelMatrix * localPosition, ClipPlane);
 
     gl_Position = ProjectionMatrix * viewPosition;
 }

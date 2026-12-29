@@ -117,11 +117,26 @@ void Framebuffer::use() const {
   glViewport(0, 0, m_width, m_height);
 }
 
+void Framebuffer::blitColorTo(const Framebuffer &dst) const {
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, m_fbo);
+  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dst.m_fbo);
+  glBlitFramebuffer(0, 0, m_width, m_height, 0, 0, dst.m_width, dst.m_height,
+                    GL_COLOR_BUFFER_BIT, GL_LINEAR);
+}
+
 void Framebuffer::blitDepthTo(const Framebuffer &dst) const {
   glBindFramebuffer(GL_READ_FRAMEBUFFER, m_fbo);
   glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dst.m_fbo);
   glBlitFramebuffer(0, 0, m_width, m_height, 0, 0, dst.m_width, dst.m_height,
                     GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+}
+
+void Framebuffer::blitToScreen(int x, int y, int w, int h) {
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, m_fbo);
+  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+  glBlitFramebuffer(0, 0, m_width, m_height, x, y, w + x, h + y,
+                    GL_COLOR_BUFFER_BIT, GL_LINEAR);
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
 Framebuffer::~Framebuffer() { glDeleteFramebuffers(1, &m_fbo); }

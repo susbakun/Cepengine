@@ -152,6 +152,26 @@ void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &opaque,
                               const std::vector<Drawable> &transparent,
                               bool is_raining) {
+  FrameContext r{f};
+  r.cc.pos.y = 2.0f * 0.5f - f.cc.pos.y;
+  r.cc.front.y = -f.cc.front.y;
+  r.cc.up = {-f.cc.up.x, f.cc.up.y, -f.cc.up.z};
+  r.cc.view = glm::lookAt(r.cc.pos, r.cc.pos + r.cc.front, r.cc.up);
+
+  const bool flashlight{SceneLights::spLight.isEnabled};
+  SceneLights::spLight.isEnabled = false; // it follows the camera
+
+  skyPass(r);
+  m_gbufferProgram.use();
+  m_gbufferProgram.setUniform("ClipPlane", glm::vec4{0, 1, 0, -0.5f});
+  glEnable(GL_CLIP_DISTANCE0);
+  geometryPass(r, opaque);
+  glDisable(GL_CLIP_DISTANCE0);
+  ssaoPass(r);
+  lightingPass(r);
+  m_hdrFBO.blitColorTo(m_reflectionFBO);
+  SceneLights::spLight.isEnabled = flashlight;
+
   skyPass(f);
   geometryPass(f, opaque);
   ssaoPass(f);
@@ -165,11 +185,18 @@ void DeferredRenderer::render(const FrameContext &f,
   if (!transparent.empty())
     transparencyPass(f, transparent);
 
+  m_hdrFBO.blitColorTo(m_refractionFBO);
+
   if (is_raining)
     rainPass(f);
 
   bloomPass();
   tonemapPass();
+
+  // const int w{m_width / 4}, h{m_height / 4};
+  // m_reflectionFBO.blitToScreen(0, 0, w, h);           // bottom left
+  // m_refractionFBO.blitToScreen(m_width - w, 0, w, h); // bottom right
+
   textPass(f);
 }
 
