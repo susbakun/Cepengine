@@ -8,6 +8,7 @@
 #include "glslprogram.hpp"
 #include "material.hpp"
 #include "math.hpp"
+#include "mesh.hpp"
 #include "particle_data.hpp"
 #include "particle_system.hpp"
 #include "scene_lights.hpp"

@@ -25,6 +25,7 @@ struct Assets {
   Mesh line{getLine()};
   Mesh teapotPatches{getTeapotPatches()};
   Mesh plane{getPlane(10.0f, 10.0f, 200, 200)};
+  Mesh water{getQuad(1.0f)};
 
   std::shared_ptr<Texture> whiteTex{std::make_shared<Texture>(
       "assets/textures/other/white.png", TexturePresets::Diffuse)};

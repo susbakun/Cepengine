@@ -71,6 +71,8 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
        &m_sphereMat1, sphere1Transform}, // 4
       {[&a](GLSLProgram &shader) { a.sphere2.renderModel(shader); },
        &m_sphereMat2, sphere2Transform}, // 5
+      {[&a](GLSLProgram &shader) { a.water.renderMesh(); }, nullptr,
+       waterTransform}, // 6
   };
 
   m_transparent = {

@@ -53,6 +53,12 @@ const Transform sphere2Transform{glm::vec3{10.0f, 10.0f, -8.0f},
                                  glm::quat{1.0f, 0.0f, 0.0f, 0.0f},
                                  glm::vec3{0.05f}};
 
+constexpr float waterY{0.5f};
+const Transform waterTransform{
+    glm::vec3{1.5f, waterY, -4.0f},
+    glm::angleAxis(glm::radians(-90.0f), glm::vec3{1.0f, 0.0f, 0.0f}),
+    glm::vec3{10.0f}};
+
 // constant values
 constexpr glm::vec3 still{0.0f};
 } // namespace
