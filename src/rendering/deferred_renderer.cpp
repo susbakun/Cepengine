@@ -5,6 +5,7 @@
 #include "scene_lights.hpp"
 #include "texture_helpers.hpp"
 #include "texture_presets.hpp"
+#include <cmath>
 #include <format>
 
 DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
@@ -146,12 +147,20 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_rainRender.use();
   m_rainRender.setUniform("ParticleLifetime", 3.0f);
   m_rainRender.setUniform("ParticleSize", 0.5f);
+
+  m_waterProgram.use();
+  m_waterProgram.setUniform("ReflectTex", 0);
+  m_waterProgram.setUniform("RefractTex", 1);
+  m_waterProgram.setUniform("DuDvMap", 3);
 }
 
 void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &opaque,
                               const std::vector<Drawable> &transparent,
+                              const std::vector<Drawable> &water,
                               bool is_raining) {
+
+  // Water pass
   FrameContext r{f};
   r.cc.pos.y = 2.0f * 0.5f - f.cc.pos.y;
   r.cc.front.y = -f.cc.front.y;
@@ -171,6 +180,7 @@ void DeferredRenderer::render(const FrameContext &f,
   lightingPass(r);
   m_hdrFBO.blitColorTo(m_reflectionFBO);
   SceneLights::spLight.isEnabled = flashlight;
+  ///////////////////////////////////////////////////
 
   skyPass(f);
   geometryPass(f, opaque);
@@ -186,6 +196,8 @@ void DeferredRenderer::render(const FrameContext &f,
     transparencyPass(f, transparent);
 
   m_hdrFBO.blitColorTo(m_refractionFBO);
+  m_hdrFBO.use();
+  waterPass(f, water);
 
   if (is_raining)
     rainPass(f);
@@ -418,6 +430,32 @@ void DeferredRenderer::rainPass(const FrameContext &f) {
 
   if (!blend)
     glDisable(GL_BLEND);
+}
+
+void DeferredRenderer::waterPass(const FrameContext &f,
+                                 const std::vector<Drawable> &water) {
+
+  glEnable(GL_DEPTH_TEST);
+  glDepthMask(GL_TRUE);
+  glDisable(GL_BLEND);
+  glDisable(GL_CULL_FACE);
+
+  m_moveFactor += 0.03f * f.dt;
+  m_moveFactor = std::fmod(m_moveFactor, 1.0f);
+
+  std::cout << m_moveFactor << '\n';
+
+  m_waterProgram.use();
+  for (const auto &water : water) {
+    m_waterProgram.setCameraUniforms(f);
+    m_waterProgram.setObjectUniforms(f, water.transform.getMatrix());
+    m_reflectionFBO.bindTexture(0, 0);
+    m_refractionFBO.bindTexture(0, 1);
+    m_a.dudvTexture->useTexture(3);
+    m_waterProgram.setUniform("MoveFactor", m_moveFactor);
+    water.draw(m_waterProgram);
+  }
+  checkGL("After water pass");
 }
 
 void DeferredRenderer::bloomPass() {

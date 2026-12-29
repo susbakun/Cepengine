@@ -101,6 +101,7 @@ private:
 
   std::vector<Drawable> m_opaque;
   std::vector<Drawable> m_transparent;
+  std::vector<Drawable> m_water;
 
   DeferredRenderer m_renderer;
 

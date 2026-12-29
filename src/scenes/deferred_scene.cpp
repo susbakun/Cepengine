@@ -71,13 +71,16 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
        &m_sphereMat1, sphere1Transform}, // 4
       {[&a](GLSLProgram &shader) { a.sphere2.renderModel(shader); },
        &m_sphereMat2, sphere2Transform}, // 5
-      {[&a](GLSLProgram &shader) { a.water.renderMesh(); }, nullptr,
-       waterTransform}, // 6
   };
 
   m_transparent = {
       {[&a](GLSLProgram &shader) { a.dragon.renderModel(shader); },
        &m_dragonMat, dragonTransform},
+  };
+
+  m_water = {
+      {[&a](GLSLProgram &shader) { a.water.renderMesh(); }, nullptr,
+       waterTransform}, // 6
   };
 
   // static boxes (inverse mass 0)
@@ -132,7 +135,7 @@ void DeferredScene::update(const FrameContext &f) {
 }
 
 void DeferredScene::render(const FrameContext &f) {
-  m_renderer.render(f, m_opaque, m_transparent, m_isRaining);
+  m_renderer.render(f, m_opaque, m_transparent, m_water, m_isRaining);
   if (m_showColliders)
     m_debug.draw(m_physics, f.cc.proj * f.cc.view, m_picked);
 }

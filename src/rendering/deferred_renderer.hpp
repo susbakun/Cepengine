@@ -44,7 +44,7 @@ public:
 
   void render(const FrameContext &f, const std::vector<Drawable> &opaque,
               const std::vector<Drawable> &transparent = {},
-              bool is_raining = false);
+              const std::vector<Drawable> &water = {}, bool is_raining = false);
 
 private:
   Assets &m_a;
@@ -62,6 +62,7 @@ private:
   void transparencyPass(const FrameContext &f,
                         const std::vector<Drawable> &opaque);
   void rainPass(const FrameContext &f);
+  void waterPass(const FrameContext &f, const std::vector<Drawable> &water);
   void bloomPass();
   void tonemapPass();
   void textPass(const FrameContext &f);
@@ -92,6 +93,8 @@ private:
   Texture m_offsetTex; // soft-shadow jitter table
   Skybox m_skybox{"assets/textures/skybox/mountain", ".jpg"};
   std::vector<float> m_kern;
+
+  float m_moveFactor{0.0f};
 
   // Programs
   GLSLProgram m_skyboxProgram{
@@ -132,6 +135,8 @@ private:
   }};
   GLSLProgram m_compositeProgram{
       {"shaders/postp.vert.glsl", "shaders/oit_composite.frag.glsl"}};
+  GLSLProgram m_waterProgram{
+      {"shaders/water.vert.glsl", "shaders/water.frag.glsl"}};
 
   // Noise programs
   GLSLProgram m_woodProgram{

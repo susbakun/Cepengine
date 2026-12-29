@@ -57,6 +57,9 @@ struct Assets {
   std::shared_ptr<Texture> noiseTexture{std::make_shared<Texture>(
       NoiseTex::generate2DTex(200.0f, 0.5f, 512, 512, true))};
 
+  std::shared_ptr<Texture> dudvTexture{std::make_shared<Texture>(
+      "assets/textures/other/dudv.png", TexturePresets::Data)};
+
   Model teapot;
   Model dragon;
   Model ogre;
