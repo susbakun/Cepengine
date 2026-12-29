@@ -134,6 +134,8 @@ void DeferredScene::update(const FrameContext &f) {
   updateColliders(m_transparent);
   updateMouseRayCast(f);
 
+  updateLights(f);
+
   updateSound();
 }
 
@@ -235,6 +237,9 @@ void DeferredScene::updateMouseRayCast(const FrameContext &f) {
                              ImGuizmo::WORLD, glm::value_ptr(m)))
       m_physics.getObject(*m_picked)->setPosition(glm::vec3{m[3]});
   }
+}
+void DeferredScene::updateLights(const FrameContext &f) {
+  SceneLights::updateSpot(f.cc.view);
 }
 
 void DeferredScene::updateSound() {

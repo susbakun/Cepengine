@@ -445,7 +445,7 @@ void DeferredRenderer::waterPass(const FrameContext &f,
   for (const auto &water : water) {
     m_waterProgram.setCameraUniforms(f);
     m_waterProgram.setObjectUniforms(f, water.transform.getMatrix());
-    m_waterProgram.setLightUniforms(f, false);
+    m_waterProgram.setLightUniforms(f);
     water.material->bind(m_waterProgram);
     m_reflectionFBO.bindTexture(0, 1);
     m_refractionFBO.bindTexture(0, 2);

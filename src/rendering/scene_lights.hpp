@@ -53,6 +53,7 @@ inline constexpr std::array<PointLight, 3> pLights{{
     },
 }};
 
+inline glm::vec3 spotUp{0.0f, 1.0f, 0.0f};
 inline SpotLight spLight{
     .pos{0.0f, 1.0f, 2.0f},
     .target{0.0f, 0.0f, -1.0f},
@@ -66,6 +67,13 @@ inline SpotLight spLight{
     .cutoff = 0.2617994f, // 15 degrees in radians
     .isEnabled = true,
 };
+
+inline void updateSpot(const glm::mat4 &view) {
+  const glm::mat4 inv{glm::inverse(view)};
+  spLight.pos = glm::vec3{inv[3]} - glm::vec3{0.0f, 1.0f, 0.0f};
+  spLight.target = spLight.pos - glm::vec3{inv[2]};
+  spotUp = glm::vec3{inv[1]};
+}
 
 inline const glm::mat4 spotViewProj(const glm::vec3 &up) {
   return glm::perspective(glm::radians(35.0f), 1.0f, 1.0f, 30.0f) *

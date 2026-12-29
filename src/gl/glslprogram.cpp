@@ -289,7 +289,7 @@ void GLSLProgram::setObjectUniforms(const FrameContext &f,
   setUniform("ModelMatrix", modelMatrix);
 }
 
-void GLSLProgram::setLightUniforms(const FrameContext &f, bool updateSpot) {
+void GLSLProgram::setLightUniforms(const FrameContext &f) {
   using namespace SceneLights;
 
   for (std::size_t i{}; i < pLights.size(); i++)
@@ -305,22 +305,14 @@ void GLSLProgram::setLightUniforms(const FrameContext &f, bool updateSpot) {
 
   setUniform("InvViewMatrix", invView);
 
-  spLight.pos = glm::vec3(invView[3]);
-  spLight.pos.y -= 1.0f;
-  spLight.target = spLight.pos - glm::vec3(invView[2]);
-  glm::vec3 up = glm::vec3(invView[1]);
-
-  if (updateSpot) {
-    glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
-                   glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
-    setUniform("Spot.Position", f.cc.view * glm::vec4{spLight.pos, 1.0f});
-    setUniform("Spot.Direction",
-               glm::mat3(f.cc.view) *
-                   glm::normalize(spLight.target - spLight.pos));
-    setUniform("Spot.Enabled", spLight.isEnabled);
-    setUniform("SpotShadowMatrix",
-               bias * spotViewProj(up) * glm::inverse(f.cc.view));
-  }
+  glm::mat4 bias{glm::translate(glm::mat4{1.0f}, glm::vec3{0.5f}) *
+                 glm::scale(glm::mat4{1.0f}, glm::vec3{0.5f})};
+  setUniform("Spot.Position", f.cc.view * glm::vec4{spLight.pos, 1.0f});
+  setUniform("Spot.Direction",
+             glm::mat3(f.cc.view) *
+                 glm::normalize(spLight.target - spLight.pos));
+  setUniform("Spot.Enabled", spLight.isEnabled);
+  setUniform("SpotShadowMatrix", bias * spotViewProj(spotUp) * invView);
 }
 
 void GLSLProgram::setLightConstants() {
