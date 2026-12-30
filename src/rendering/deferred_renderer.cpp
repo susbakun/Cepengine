@@ -21,7 +21,11 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
           width, height, {TexturePresets::OitAccum, TexturePresets::OitReveal}},
       m_reflectionFBO{width / 4, height / 4, {TexturePresets::WaterColor}},
       m_refractionFBO{
-          width * 3 / 4, height * 3 / 4, {TexturePresets::WaterColor}},
+          width * 3 / 4,
+          height * 3 / 4,
+          {TexturePresets::WaterColor},
+          DepthKind::Texture,
+      },
       m_gbuffer{width, height},
       m_noiseTex{randDirTex(randomDirTextureSize, assets.rand)},
       m_offsetTex{buildOffsetTex(8, 4, 8)},
@@ -158,6 +162,7 @@ DeferredRenderer::DeferredRenderer(int width, int height, Assets &assets)
   m_waterProgram.setUniform("SpotShadowMap", 5);
   m_waterProgram.setUniform("OffsetTex", 6);
   m_waterProgram.setUniform("PointShadowMap", 7);
+  m_waterProgram.setUniform("DepthMap", 8);
 }
 
 void DeferredRenderer::render(const FrameContext &f,
@@ -166,7 +171,7 @@ void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &water,
                               bool is_raining) {
   if (!water.empty())
-    reflectionPass(f, opaque);
+    reflectionPass(f, opaque, transparent);
 
   skyPass(f);
   geometryPass(f, opaque);
@@ -198,11 +203,13 @@ void DeferredRenderer::render(const FrameContext &f,
 
 void DeferredRenderer::refractionPass() {
   m_hdrFBO.blitColorTo(m_refractionFBO);
+  m_hdrFBO.blitDepthTo(m_refractionFBO);
   m_hdrFBO.use();
 }
 
-void DeferredRenderer::reflectionPass(const FrameContext &f,
-                                      const std::vector<Drawable> &opaque) {
+void DeferredRenderer::reflectionPass(
+    const FrameContext &f, const std::vector<Drawable> &opaque,
+    const std::vector<Drawable> &transparent) {
   FrameContext r{f};
   r.cc.pos.y = 2.0f * 0.5f - f.cc.pos.y;
   r.cc.front.y = -f.cc.front.y;
@@ -217,6 +224,10 @@ void DeferredRenderer::reflectionPass(const FrameContext &f,
   glDisable(GL_CLIP_DISTANCE0);
   ssaoPass(r);
   lightingPass(r);
+  glEnable(GL_CLIP_DISTANCE0);
+  transparencyPass(r, transparent);
+  glDisable(GL_CLIP_DISTANCE0);
+
   m_hdrFBO.blitColorTo(m_reflectionFBO);
 }
 
@@ -445,7 +456,7 @@ void DeferredRenderer::waterPass(const FrameContext &f,
 
   glEnable(GL_DEPTH_TEST);
   glDepthMask(GL_TRUE);
-  glDisable(GL_BLEND);
+  glEnable(GL_BLEND);
   glDisable(GL_CULL_FACE);
 
   m_moveFactor += waveSpeed * f.dt;
@@ -464,10 +475,13 @@ void DeferredRenderer::waterPass(const FrameContext &f,
     m_spotShadowFBO.bindDepthTexture(5);
     m_offsetTex.useTexture(6);
     m_pointShadowFBO.bindDepthTexture(7);
+    m_refractionFBO.bindDepthTexture(8);
     m_waterProgram.setUniform("MoveFactor", m_moveFactor);
     water.draw(m_waterProgram);
   }
   checkGL("After water pass");
+
+  glDisable(GL_BLEND);
 }
 
 void DeferredRenderer::bloomPass() {

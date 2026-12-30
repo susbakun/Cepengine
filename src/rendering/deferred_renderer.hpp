@@ -57,7 +57,8 @@ private:
 
   void refractionPass();
   void reflectionPass(const FrameContext &f,
-                      const std::vector<Drawable> &opaque);
+                      const std::vector<Drawable> &opaque,
+                      const std::vector<Drawable> &transparent);
   void skyPass(const FrameContext &f);
   void geometryPass(const FrameContext &f, const std::vector<Drawable> &opaque);
   void ssaoPass(const FrameContext &f);

@@ -82,7 +82,8 @@ DeferredScene::DeferredScene(Assets &a, PhysicsEngine &physics,
   };
 
   m_water = {
-
+      {[&a](GLSLProgram &shader) { a.water.renderMesh(); }, &m_waterMat,
+       waterTransform}, // 6
   };
 
   // static boxes (inverse mass 0)

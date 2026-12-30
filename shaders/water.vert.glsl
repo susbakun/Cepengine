@@ -5,7 +5,6 @@ layout (location = 1 ) in vec3 VertexNormal;
 layout (location = 3) in vec4 VertexTangent;
 
 
-
 uniform mat4 ModelViewMatrix;
 uniform mat4 MVP;
 uniform vec3 CameraPosition;
