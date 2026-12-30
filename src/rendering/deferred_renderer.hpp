@@ -53,8 +53,11 @@ private:
   int m_width, m_height;
 
   bool m_pointShadowsDirty{true}; // We only need to update the point light
-                                  // shadow maps when something's changed
+  // shadow maps when something's changed
 
+  void refractionPass();
+  void reflectionPass(const FrameContext &f,
+                      const std::vector<Drawable> &opaque);
   void skyPass(const FrameContext &f);
   void geometryPass(const FrameContext &f, const std::vector<Drawable> &opaque);
   void ssaoPass(const FrameContext &f);

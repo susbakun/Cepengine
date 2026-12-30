@@ -165,9 +165,44 @@ void DeferredRenderer::render(const FrameContext &f,
                               const std::vector<Drawable> &transparent,
                               const std::vector<Drawable> &water,
                               bool is_raining) {
+  if (!water.empty())
+    reflectionPass(f, opaque);
+
+  skyPass(f);
+  geometryPass(f, opaque);
+  ssaoPass(f);
+  lightingPass(f);
+
+  m_gbuffer.blitDepthTo(m_hdrFBO);
+  m_hdrFBO.use();
+  emissivePass(f);
+
+  if (!transparent.empty())
+    transparencyPass(f, transparent);
+
   shadowPass(opaque, f);
 
-  // Water pass
+  if (!water.empty()) {
+    refractionPass();
+    waterPass(f, water);
+  }
+
+  if (is_raining)
+    rainPass(f);
+
+  bloomPass();
+  tonemapPass();
+
+  textPass(f);
+}
+
+void DeferredRenderer::refractionPass() {
+  m_hdrFBO.blitColorTo(m_refractionFBO);
+  m_hdrFBO.use();
+}
+
+void DeferredRenderer::reflectionPass(const FrameContext &f,
+                                      const std::vector<Drawable> &opaque) {
   FrameContext r{f};
   r.cc.pos.y = 2.0f * 0.5f - f.cc.pos.y;
   r.cc.front.y = -f.cc.front.y;
@@ -183,31 +218,6 @@ void DeferredRenderer::render(const FrameContext &f,
   ssaoPass(r);
   lightingPass(r);
   m_hdrFBO.blitColorTo(m_reflectionFBO);
-  ///////////////////////////////////////////////////
-
-  skyPass(f);
-  geometryPass(f, opaque);
-  ssaoPass(f);
-  lightingPass(f);
-
-  m_gbuffer.blitDepthTo(m_hdrFBO);
-  m_hdrFBO.use();
-  emissivePass(f);
-
-  if (!transparent.empty())
-    transparencyPass(f, transparent);
-
-  m_hdrFBO.blitColorTo(m_refractionFBO);
-  m_hdrFBO.use();
-  waterPass(f, water);
-
-  if (is_raining)
-    rainPass(f);
-
-  bloomPass();
-  tonemapPass();
-
-  textPass(f);
 }
 
 void DeferredRenderer::skyPass(const FrameContext &f) {
