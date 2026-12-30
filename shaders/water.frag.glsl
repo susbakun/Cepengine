@@ -44,9 +44,11 @@ void main() {
     float surfaceDist = viewDistance(gl_FragCoord.z);
     float waterDepth = floorDist - surfaceDist;
 
+    float shoreFade = clamp(waterDepth / 1.0, 0.0, 1.0);
+
     vec2 distortedTexCoords = texture(DuDvMap, vec2(TexCoords.x + MoveFactor, TexCoords.y)).rg * 0.1;
 	distortedTexCoords = TexCoords + vec2(distortedTexCoords.x, distortedTexCoords.y + MoveFactor);
-	vec2 totalDistortion = (texture(DuDvMap, distortedTexCoords).rg * 2.0 - 1.0) * WaveStrength;
+	vec2 totalDistortion = (texture(DuDvMap, distortedTexCoords).rg * 2.0 - 1.0) * WaveStrength * shoreFade;
 
 
     reflectTexCoords += totalDistortion;
@@ -59,17 +61,18 @@ void main() {
     vec4 reflect = texture(ReflectTex, reflectTexCoords);
     vec4 refract = texture(RefractTex, refractTexCoords);
 
-    vec3 v = normalize(-ViewPos);
-    float refractiveFactor = pow(max(dot(v, TBN[2]), 0.0), Reflectivity);
-
     vec3 normal = texture(NormalMap, distortedTexCoords).rgb;
     normal = normal * 2.0 - 1.0;
     normal = normalize(TBN * normal);
 
+    vec3 v = normalize(-ViewPos);
+    float refractiveFactor = pow(max(dot(v, normal * 0.5), 0.0), Reflectivity);
+
+
     vec3 water = mix(reflect.rgb, refract.rgb, refractiveFactor);
     water = mix(water, vec3(0.0, 0.3, 0.5), 0.2);
 
-    vec3 glints = shade(ViewPos, normal, vec3(0.0), Material.Shininess, 0.5); // shininess, strength
+    vec3 glints = shade(ViewPos, normal, vec3(0.0), Material.Shininess, 0.5) * shoreFade; // shininess, strength
 
     vec4 final = vec4(water + glints, 1.0);
 
